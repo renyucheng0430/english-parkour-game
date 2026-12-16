@@ -12,7 +12,8 @@ extends RefCounted
 ## 抽题策略：先把词表洗成一轮牌组顺序抽，抽完再重建；最近 RECENT_MEMORY 题涉及的
 ## 单词不重复出现，避免同一局里连续撞到同一个词。
 ## 复习路径由 review_question_from_key() 提供：错题本 key 为「题干 + 换行 + 答案」，
-## 用末行答案反查词表即可复原一道单词题；反查不到的（题库题目）由调用方回退题库复习。
+## 用末行答案反查词表即可复原一道单词题；反查不到（比如错题本是题库题）时返回 null，
+## 由 GameManager 回落到正常词表出题（背单词局不会因此冒出题库题）。
 
 ## 词表访问层：用 preload 而不是全局类名，避免新脚本尚未进入类缓存时解析失败。
 const Bank = preload("res://data/VocabBank.gd")
@@ -72,7 +73,8 @@ static func next_question(unit_no: int) -> QuestionData:
 	return _make_question(entry, _pick_type(entry))
 
 ## 从错题本 key（题干 + 换行 + 答案）复原一道单词题。
-## 末行答案按英文反查词表；反查不到返回 null，由 GameManager 回退题库复习。
+## 末行答案按英文反查词表；反查不到返回 null，由 GameManager 回落正常词表出题
+## （不回落题库，保证背单词局全是词表题）。
 static func review_question_from_key(key: String) -> QuestionData:
 	var lines: PackedStringArray = key.split("\n")
 	if lines.is_empty():

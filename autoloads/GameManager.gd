@@ -341,6 +341,8 @@ func _pick_question(prefer_rarity: String) -> QuestionData:
 ## 背单词局的复习抽题：取错题本里「错误次数最高」的一批 key，随机挑一道能反查到词条的重做。
 ## 同分候选必须打乱 —— 否则永远拿 rows[0]，一局里会反复出同一个词。
 ## 全部反查不到（题库题）时返回 null，由调用方回落到正常词表出题。
+## 注：quiz_source 与 review_mode 同时为真属于防御性混合态 —— 正常入口（菜单「用单词题进入地图」）
+## 已经清掉复习标记，这里的分支只为兜住手工改状态 / 将来新增入口的情况。
 func _vocab_review_question() -> QuestionData:
 	var rows: Array[Dictionary] = StudyTracker.wrong_questions()
 	if rows.is_empty():

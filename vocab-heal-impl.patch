@@ -1,0 +1,1012 @@
+diff --git a/autoloads/EventBus.gd b/autoloads/EventBus.gd
+index 4905300..cce5ab6 100644
+--- a/autoloads/EventBus.gd
++++ b/autoloads/EventBus.gd
+@@ -9,6 +9,9 @@ signal score_changed(new_score: int)
+ ## 生命变化。[param new_health] 为最新生命值。
+ signal health_changed(new_health: int)
+ 
++## 玩家实际回复生命。[param amount] 为实际回复量（满血消耗回血道具时为 0 且不会发出）。
++signal player_healed(amount: int)
++
+ ## 游戏结束。
+ signal game_over
+ 
+diff --git a/autoloads/GameManager.gd b/autoloads/GameManager.gd
+index b4dfe3a..6ad557a 100644
+--- a/autoloads/GameManager.gd
++++ b/autoloads/GameManager.gd
+@@ -8,6 +8,10 @@ const BASE_MAX_HEALTH: int = 3
+ ## 默认死亡原因（生命耗尽）。坠落身亡等其它结束路径会覆盖它。
+ const DEFAULT_DEATH_REASON: String = "生命耗尽"
+ 
++## 背单词词表出题器（背单词模式进地图时使用）。
++## 用 preload 而不是全局类名，避免新脚本尚未进入类缓存时解析失败。
++const VocabQuizScript = preload("res://data/VocabQuiz.gd")
++
+ var score: int = 0
+ var health: int = BASE_MAX_HEALTH
+ var max_health: int = BASE_MAX_HEALTH
+@@ -56,6 +60,13 @@ var selected_wordpack: String = ""
+ ## 开启后本局抽题优先来自 StudyTracker 错题本；抽不到错题时回退普通抽题。
+ var review_mode: bool = false
+ 
++## 本局题目来源："bank" 题库（刷题模式）/ "vocab" 背单词词表（背单词模式进地图）。
++## 与 review_mode 同理由菜单在进场景前写入，reset() 不清理 ——
++## Game._ready / PlatformGame._ready 都是进场景后才调 reset()，清掉会丢本局模式。
++var quiz_source: String = "bank"
++## 背单词模式的出题范围（单元号，0 = 全部单元），仅 quiz_source == "vocab" 时生效。
++var vocab_unit: int = 0
++
+ ## 当前玩家节点引用（由 Game 场景在 _ready 中写入），供宝箱定位玩家。
+ var player: Node3D = null
+ 
+@@ -73,6 +84,8 @@ var _active_gate: QuizGate = null
+ func reset() -> void:
+ 	# 本局学习统计重新开始；全局累计与错题明细不受影响。
+ 	StudyTracker.reset_session()
++	# 背单词出题器一并复位（牌组 / 最近出题记录 / 错词队列）。
++	VocabQuizScript.reset_session()
+ 	score = 0
+ 	max_health = BASE_MAX_HEALTH
+ 	health = max_health
+@@ -236,6 +249,21 @@ func damage(amount: int, ignore_cooldown: bool = false) -> int:
+ 		trigger_game_over()
+ 	return real_damage
+ 
++## 回复生命；返回实际回复量（满血 / 已结束 / 已通关时返回 0）。
++## 上限读 max_health：跑酷地图为 BASE_MAX_HEALTH（3），平台跳跃地图由场景改成 5，
++## 这里不写死数值，两种模式共用同一套回血逻辑。
++func heal(amount: int) -> int:
++	if game_over or run_finished:
++		return 0
++	# 实际回复量按剩余上限封顶，避免满血时提示「+2」却一点没加。
++	var real: int = mini(amount, max_health - health)
++	if real <= 0:
++		return 0
++	health += real
++	EventBus.health_changed.emit(health)
++	EventBus.player_healed.emit(real)
++	return real
++
+ ## 触发游戏结束：「生命耗尽」与「坠落深渊」两条路径共用的收尾逻辑。
+ ## [param reason] 为结束原因文案（显示在结束遮罩上）；传空字符串则保留当前原因。
+ ## 幂等：已经结束时直接返回，避免重复发信号 / 重复写档。
+@@ -291,15 +319,47 @@ func quiz_stage() -> int:
+ 		s += 1
+ 	return clampi(s, 0, 4)
+ 
+-## 统一抽题入口：复习模式优先错题本，抽不到时回退原有进度抽题。
++## 统一抽题入口：背单词模式走词表，复习模式优先错题本，其余按进度从题库抽。
+ ## 只改变题目来源，不影响冻结 / 奖励 / 闸门 / 宝箱行为。
+ func _pick_question(prefer_rarity: String) -> QuestionData:
++	# 复习模式优先；背单词局只从错题本反查词表题，反查不到就正常出单词题 ——
++	# 绝不回落到题库，保证背单词局里不会突然冒出一道题库题。
+ 	if review_mode:
++		if quiz_source == "vocab":
++			var vocab_q: QuestionData = _vocab_review_question()
++			if vocab_q != null:
++				return vocab_q
++			return VocabQuizScript.next_question(vocab_unit)
+ 		var review_q: QuestionData = QuizBank.get_review_question()
+ 		if review_q != null:
+ 			return review_q
++	# 背单词模式：题目全部来自所选单元的词表（unit 0 = 全部单元）。
++	if quiz_source == "vocab":
++		return VocabQuizScript.next_question(vocab_unit)
+ 	return QuizBank.get_question_by_progress(quiz_stage(), prefer_rarity)
+ 
++## 背单词局的复习抽题：取错题本里「错误次数最高」的一批 key，随机挑一道能反查到词条的重做。
++## 同分候选必须打乱 —— 否则永远拿 rows[0]，一局里会反复出同一个词。
++## 全部反查不到（题库题）时返回 null，由调用方回落到正常词表出题。
++## 注：quiz_source 与 review_mode 同时为真属于防御性混合态 —— 正常入口（菜单「用单词题进入地图」）
++## 已经清掉复习标记，这里的分支只为兜住手工改状态 / 将来新增入口的情况。
++func _vocab_review_question() -> QuestionData:
++	var rows: Array[Dictionary] = StudyTracker.wrong_questions()
++	if rows.is_empty():
++		return null
++	var top_wrong: int = int(rows[0].get("wrong", 0))
++	var keys: Array[String] = []
++	for row in rows:
++		if int(row.get("wrong", 0)) != top_wrong:
++			break
++		keys.append(str(row.get("key", "")))
++	keys.shuffle()
++	for k in keys:
++		var q: QuestionData = VocabQuizScript.review_question_from_key(k)
++		if q != null:
++			return q
++	return null
++
+ ## 请求「I to fly」：飞行中 / 冻结中 / 已结束直接忽略，否则抽一道题并冻结，弹出技能答题。
+ func request_fly() -> void:
+ 	if fly_time > 0.0 or frozen or game_over:
+diff --git a/data/AnswerNormalizer.gd b/data/AnswerNormalizer.gd
+index 2e729d7..0bd7511 100644
+--- a/data/AnswerNormalizer.gd
++++ b/data/AnswerNormalizer.gd
+@@ -233,9 +233,11 @@ static func accepted_answers(q: QuestionData) -> Array[String]:
+ 
+ ## 多答案比对：answers 里任一答案判对即返回 true。
+ ## 选择题（is_fill == false）时每个答案仍走严格选项文本比对。
+-static func is_correct_any(given: String, answers: Array, is_fill: bool) -> bool:
++## [param strict] 为 true 时填空题只做归一化相等比较（见 is_correct）。
++static func is_correct_any(given: String, answers: Array, is_fill: bool,
++		strict: bool = false) -> bool:
+ 	for a in answers:
+-		if is_correct(given, str(a), is_fill):
++		if is_correct(given, str(a), is_fill, strict):
+ 			return true
+ 	return false
+ 
+@@ -243,7 +245,11 @@ static func is_correct_any(given: String, answers: Array, is_fill: bool) -> bool
+ ## [param given] 玩家输入，[param answer] 标准答案，
+ ## [param is_fill] 为 true 时启用填空题的归一化与词形宽容；
+ ## 选择题传 false，按选项文本精确比对（忽略大小写与首尾空白），不做任何放宽。
+-static func is_correct(given: String, answer: String, is_fill: bool) -> bool:
++## [param strict] 为 true 时只做 normalize(given) == normalize(answer) 的归一化相等比较
++## （仍容忍大小写、空格、连字符、末尾标点），跳过词序 / 同义词 / 词形三级宽容。
++## 背单词模式用它保证「差一个字母就判错」。
++static func is_correct(given: String, answer: String, is_fill: bool,
++		strict: bool = false) -> bool:
+ 	if not is_fill:
+ 		return given.strip_edges().to_lower() == answer.strip_edges().to_lower()
+ 
+@@ -253,6 +259,8 @@ static func is_correct(given: String, answer: String, is_fill: bool) -> bool:
+ 		return false
+ 	if a == b:
+ 		return true
++	if strict:
++		return false
+ 
+ 	var input_words: PackedStringArray = a.split(" ", false)
+ 	var answer_words: PackedStringArray = b.split(" ", false)
+diff --git a/data/QuestionData.gd b/data/QuestionData.gd
+index 7c74f21..e199c2e 100644
+--- a/data/QuestionData.gd
++++ b/data/QuestionData.gd
+@@ -23,6 +23,11 @@ enum Type { CHOICE, FILL }
+ ## 解析说明（可选，答题后可展示）。
+ @export var explanation: String = ""
+ 
++## 严格判题：为 true 时填空题只做归一化相等比较（容忍大小写 / 空格 / 连字符 / 末尾标点），
++## 不走词序忽略、同义词与词形宽容。默认为 false，现有题库行为保持不变；
++## 背单词模式生成的单词题会置为 true —— 写错一个字母就该判错。
++@export var strict_answer: bool = false
++
+ @export var alt_answers: Array[String] = []   ## 其它可接受的正确答案（填空题多答案）
+ @export var level: int = 0                    ## CEFR 难度层级 0=A1 / 1=A2 / 2=B1
+ ## 知识点标签（用于错题本薄弱知识点统计；空值归入「未分类」）。
+diff --git a/data/VocabQuiz.gd b/data/VocabQuiz.gd
+new file mode 100644
+index 0000000..1c7a0c6
+--- /dev/null
++++ b/data/VocabQuiz.gd
+@@ -0,0 +1,307 @@
++class_name VocabQuiz
++extends RefCounted
++
++## 背单词模式下进地图时的出题器（纯静态，风格对齐 QuizBank）。
++##
++## 题目全部由 data/VocabBank.gd 的词表现场生成，不引入任何外部 JSON：
++##   * zh2en_fill     看汉语写单词（FILL，答案为英文）
++##   * scramble_fill  字母拼词（FILL，题面给出打乱后的字母）
++##   * en2zh_choice   看英文选中文（CHOICE，答案为中文）
++##   * zh2en_choice   看中文选英文（CHOICE，答案为英文）
++##
++## 抽题策略：先把词表洗成一轮牌组顺序抽，抽完再重建；最近 RECENT_MEMORY 题涉及的
++## 单词不重复出现，避免同一局里连续撞到同一个词。
++## 复习路径由 review_question_from_key() 提供：错题本 key 为「题干 + 换行 + 答案」，
++## 用末行答案反查词表即可复原一道单词题；反查不到（比如错题本是题库题）时返回 null，
++## 由 GameManager 回落到正常词表出题（背单词局不会因此冒出题库题）。
++
++## 词表访问层：用 preload 而不是全局类名，避免新脚本尚未进入类缓存时解析失败。
++const Bank = preload("res://data/VocabBank.gd")
++
++## 最近抽中的单词数量（按英文去重，4 类题型共用同一套记录）。
++const RECENT_MEMORY: int = 5
++## 字母拼词的最大重试次数：同字母重复的词（如 see）容易打乱回原样。
++const SCRAMBLE_RETRIES: int = 8
++## 字母拼词只处理单个英文单词，长度落在这个区间才有练习价值且题干放得下。
++const SCRAMBLE_MIN_LEN: int = 3
++const SCRAMBLE_MAX_LEN: int = 12
++## 选择题干扰项数量（加上正确答案共 4 个选项）。
++const DISTRACTOR_COUNT: int = 3
++
++## 不规则词条兜底表：键为小写英文。
++##   alt —— 额外可接受的答案（缩写展开、词组去掉连字符 / 空格的常见写法）。
++## 多义项（中文含「；」）与括号补充说明由 _primary_zh() 统一裁剪，不必逐条登记。
++const OVERRIDES: Dictionary = {
++	"doesn't": {"alt": ["does not"]},
++	"hard-working": {"zh": "工作努力的", "alt": ["hardworking"]},
++	"science museum": {"alt": ["sciencemuseum"]},
++	"post office": {"alt": ["postoffice"]},
++	"on foot": {"alt": ["onfoot"]},
++	"traffic light": {"alt": ["trafficlight"]},
++}
++
++## 当前牌组（词条字典）与下一张的下标。
++static var _deck: Array[Dictionary] = []
++static var _deck_index: int = 0
++## 牌组对应的单元号（-1 = 尚未构建），单元切换时强制重建。
++static var _deck_unit: int = -1
++## 最近抽中的单词（英文），用于「最近 N 题不重复」。
++static var _recent_words: Array[String] = []
++## 错词队列：错题本反查到的词条先排队，下一次重建牌组时优先出，形成最简单的间隔复习。
++static var _wrong_queue: Array[Dictionary] = []
++
++## 清空一局的开局状态（切图 / 重开 / reset 时调用）。
++static func reset_session() -> void:
++	_deck.clear()
++	_deck_index = 0
++	_deck_unit = -1
++	_recent_words.clear()
++	_wrong_queue.clear()
++
++## 抽下一道单词题。[param unit_no] 为 0 表示全部单元。
++## 牌组抽空后自动重建；最近 RECENT_MEMORY 题涉及过的词优先跳过。
++static func next_question(unit_no: int) -> QuestionData:
++	var pool: Array[Dictionary] = Bank.words_of_unit(unit_no)
++	if pool.is_empty():
++		# 单元号非法时退回全部单元，保证任何入口都不会抽不到题。
++		pool = Bank.words_of_unit(0)
++	if pool.is_empty():
++		return _fallback_question()
++	if unit_no != _deck_unit or _deck.is_empty() or _deck_index >= _deck.size():
++		_build_deck(pool, unit_no)
++	var entry: Dictionary = _draw_entry()
++	return _make_question(entry, _pick_type(entry))
++
++## 从错题本 key（题干 + 换行 + 答案）复原一道单词题。
++## 末行答案按英文反查词表；反查不到返回 null，由 GameManager 回落正常词表出题
++## （不回落题库，保证背单词局全是词表题）。
++static func review_question_from_key(key: String) -> QuestionData:
++	var lines: PackedStringArray = key.split("\n")
++	if lines.is_empty():
++		return null
++	var answer: String = str(lines[lines.size() - 1]).strip_edges()
++	if answer.is_empty():
++		return null
++	var entry: Dictionary = _find_entry_by_en(answer)
++	if entry.is_empty():
++		return null
++	# 反查命中的词条同时进入错词队列：下一轮牌组重建时优先再问一次。
++	if not _has_queued_word(str(entry.get("en", ""))):
++		_wrong_queue.append(entry)
++	# 复习统一回到「看汉语写单词」：错词最需要练的是从中文主动回忆英文拼写。
++	return _make_question(entry, "zh2en_fill")
++
++## ── 牌组 ─────────────────────────────────────────────────────────
++
++## 重建牌组：错词队列里的词条排在前面，其余洗牌。
++static func _build_deck(pool: Array[Dictionary], unit_no: int) -> void:
++	_deck_unit = unit_no
++	_deck_index = 0
++	var front: Array[Dictionary] = []
++	for e in _wrong_queue:
++		var en: String = str(e.get("en", ""))
++		if _contains_word(pool, en) and not _contains_word(front, en):
++			front.append(e)
++	_wrong_queue.clear()
++	var rest: Array[Dictionary] = pool.duplicate()
++	rest.shuffle()
++	_deck.clear()
++	_deck.append_array(front)
++	_deck.append_array(rest)
++
++## 错词队列里是否已有该单词（避免同一个错词被反复排队、挤占牌组前段）。
++static func _has_queued_word(en: String) -> bool:
++	for e in _wrong_queue:
++		if str(e.get("en", "")) == en:
++			return true
++	return false
++
++## 取下一张词条：跳过最近出过的词，整副牌都在最近记录里时直接取当前位置的词。
++static func _draw_entry() -> Dictionary:
++	var count: int = _deck.size()
++	# 牌组词数不足 RECENT_MEMORY 时，「最近 N 题不重复」会把所有词都算成最近出过，
++	# 每次都要走完整圈才落在一处：直接清空记录，保证小牌组也能正常轮转。
++	if count <= RECENT_MEMORY:
++		_recent_words.clear()
++	var start: int = _deck_index % count
++	var picked: Dictionary = _deck[start]
++	var picked_index: int = start
++	for offset in range(count):
++		var idx: int = (_deck_index + offset) % count
++		var candidate: Dictionary = _deck[idx]
++		picked = candidate
++		picked_index = idx
++		if not _recent_words.has(str(candidate.get("en", ""))):
++			break
++	_deck_index = picked_index + 1
++	_remember_recent(str(picked.get("en", "")))
++	return picked
++
++## 记录最近出过的单词，只保留最近 RECENT_MEMORY 个。
++static func _remember_recent(en: String) -> void:
++	_recent_words.append(en)
++	while _recent_words.size() > RECENT_MEMORY:
++		_recent_words.remove_at(0)
++
++## 列表中是否存在该英文词条。
++static func _contains_word(list: Array, en: String) -> bool:
++	for e in list:
++		if str((e as Dictionary).get("en", "")) == en:
++			return true
++	return false
++
++## 按英文反查词条（忽略大小写与首尾空白）；找不到返回空字典。
++static func _find_entry_by_en(en: String) -> Dictionary:
++	var target: String = en.strip_edges().to_lower()
++	for e in Bank.words_of_unit(0):
++		if str(e.get("en", "")).strip_edges().to_lower() == target:
++			return e
++	return {}
++
++## ── 出题 ─────────────────────────────────────────────────────────
++
++## 随机题型：字母拼词只对单个英文单词开放，其余词条在另外三类里等概率抽。
++static func _pick_type(entry: Dictionary) -> String:
++	var types: Array[String] = ["zh2en_fill", "en2zh_choice", "zh2en_choice"]
++	if _can_scramble(str(entry.get("en", ""))):
++		types.append("scramble_fill")
++	return types[randi() % types.size()]
++
++## 组装一道 QuestionData：统一写入 rarity / topic / unit / strict_answer / explanation。
++static func _make_question(entry: Dictionary, type: String) -> QuestionData:
++	var en: String = str(entry.get("en", ""))
++	var zh_full: String = str(entry.get("zh", ""))
++	var zh: String = _primary_zh(zh_full)
++	var unit: int = int(entry.get("unit", 0))
++
++	var q := QuestionData.new()
++	q.rarity = "common"
++	q.topic = "单词"
++	q.unit = unit
++	q.strict_answer = true
++	q.explanation = "%s = %s（Unit %d）" % [en, zh_full, unit]
++	q.alt_answers = _alt_answers(en)
++
++	if type == "scramble_fill":
++		var letters: String = _scramble(en)
++		if not letters.is_empty():
++			q.type = QuestionData.Type.FILL
++			q.prompt = "【字母拼词】Unit %d · 请把字母拼成单词（汉语：%s）\n乱序字母：%s" % [
++				unit, zh, letters]
++			q.answer = en
++			return q
++		# 打乱失败（重试次数内始终等于原词）时回退成「看汉语写单词」。
++
++	match type:
++		"en2zh_choice":
++			q.type = QuestionData.Type.CHOICE
++			q.prompt = "【看英文选中文】Unit %d · %s" % [unit, en]
++			q.answer = zh
++			q.options = _choice_options(unit, "zh", zh)
++		"zh2en_choice":
++			q.type = QuestionData.Type.CHOICE
++			q.prompt = "【看中文选英文】Unit %d · %s" % [unit, zh]
++			q.answer = en
++			q.options = _choice_options(unit, "en", en)
++		_:
++			q.type = QuestionData.Type.FILL
++			q.prompt = "【看汉语写单词】Unit %d · %s" % [unit, zh]
++			q.answer = en
++	return q
++
++## 中文释义裁剪：多义项只取第一个（用于题干与选项），并去掉括号补充说明。
++static func _primary_zh(zh: String) -> String:
++	var s: String = zh
++	var cut: int = s.find("；")
++	if cut >= 0:
++		s = s.substr(0, cut)
++	var paren: int = s.find("（")
++	if paren >= 0:
++		s = s.substr(0, paren)
++	return s.strip_edges()
++
++## 额外可接受答案：来自 OVERRIDES 的 alt 列表（无登记时返回空数组）。
++static func _alt_answers(en: String) -> Array[String]:
++	var out: Array[String] = []
++	var ov: Dictionary = OVERRIDES.get(en.strip_edges().to_lower(), {})
++	for a in (ov.get("alt", []) as Array):
++		out.append(str(a))
++	return out
++
++## 字母拼词：只接受单个纯字母英文单词，长度 3–12。
++static func _can_scramble(en: String) -> bool:
++	if en.length() < SCRAMBLE_MIN_LEN or en.length() > SCRAMBLE_MAX_LEN:
++		return false
++	for i in en.length():
++		var c: String = en[i]
++		if not ((c >= "a" and c <= "z") or (c >= "A" and c <= "Z")):
++			return false
++	return true
++
++## 打乱字母；统一按小写打乱，避免 Italian 变成 ilatIan 这种大小写混杂的题面。
++## 重试 SCRAMBLE_RETRIES 次仍与原词相同则返回空字符串（由调用方回退题型）。
++static func _scramble(word: String) -> String:
++	var lower: String = word.to_lower()
++	for _attempt in SCRAMBLE_RETRIES:
++		var letters: Array[String] = []
++		for i in lower.length():
++			letters.append(lower[i])
++		letters.shuffle()
++		var out: String = ""
++		for c in letters:
++			out += c
++		if out != lower:
++			return out
++	return ""
++
++## 组装选择题选项：正确答案 + DISTRACTOR_COUNT 个干扰项，顺序随机。
++## 干扰项优先取同单元、长度接近的其它释义；不足时跨单元补齐。
++static func _choice_options(unit: int, field: String, answer: String) -> Array[String]:
++	var picks: Array[String] = []
++	_collect_distractors(Bank.words_of_unit(unit), field, answer, picks)
++	if picks.size() < DISTRACTOR_COUNT:
++		_collect_distractors(Bank.words_of_unit(0), field, answer, picks)
++	var options: Array[String] = picks.duplicate()
++	options.append(answer)
++	options.shuffle()
++	return options
++
++## 收集干扰项：[param field] 为 "zh"（取裁剪后的中文）或 "en"（取英文）。
++## 相同文本去重；按与正确答案的长度差升序（长度接近更像同一个层级），同长度随机。
++static func _collect_distractors(entries: Array[Dictionary], field: String,
++		answer: String, out: Array[String]) -> void:
++	var candidates: Array[Dictionary] = []
++	for e in entries:
++		var text: String = _field_text(e, field)
++		if text.is_empty() or text == answer or out.has(text):
++			continue
++		candidates.append({"text": text, "gap": absi(text.length() - answer.length())})
++	candidates.shuffle()
++	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
++		return int(a["gap"]) < int(b["gap"]))
++	for c in candidates:
++		if out.size() >= DISTRACTOR_COUNT:
++			return
++		var text: String = str(c["text"])
++		if out.has(text):
++			continue
++		out.append(text)
++
++## 词条在指定字段上的展示文本。
++static func _field_text(entry: Dictionary, field: String) -> String:
++	if field == "zh":
++		return _primary_zh(str(entry.get("zh", "")))
++	return str(entry.get("en", ""))
++
++## 内置兜底题：词表意外为空时返回，保证游戏不崩溃。
++static func _fallback_question() -> QuestionData:
++	var q := QuestionData.new()
++	q.prompt = "【看汉语写单词】Unit 1 · 邮局"
++	q.type = QuestionData.Type.FILL
++	q.answer = "post office"
++	q.rarity = "common"
++	q.topic = "单词"
++	q.unit = 1
++	q.strict_answer = true
++	q.explanation = "post office = 邮局（Unit 1）"
++	return q
+diff --git a/ui/HUD.gd b/ui/HUD.gd
+index 5625722..f00a615 100644
+--- a/ui/HUD.gd
++++ b/ui/HUD.gd
+@@ -139,6 +139,7 @@ func _ready() -> void:
+ 	EventBus.game_over.connect(_on_over)
+ 	EventBus.player_hit.connect(_on_player_hit)
+ 	EventBus.player_damaged.connect(_on_player_damaged)
++	EventBus.player_healed.connect(_on_player_healed)
+ 	EventBus.player_blocked.connect(_on_player_blocked)
+ 	EventBus.godmode_blocked.connect(_on_godmode_blocked)
+ 	EventBus.bomb_detonated.connect(_on_bomb_detonated)
+@@ -292,21 +293,39 @@ func _fly_idle_text() -> String:
+ func _on_fly_quiz_opened(_question: QuestionData) -> void:
+ 	_on_quiz_opened(_question)
+ 
+-func _process(_d: float) -> void:
++func _process(d: float) -> void:
++	# 回血提示倒计时：状态行每帧重建，用剩余时间驱动「显示一会儿再消失」。
++	if _heal_note_time > 0.0:
++		_heal_note_time = maxf(0.0, _heal_note_time - d)
+ 	_update_status()
+ 
+ ## 状态栏缓存：只有文案真的变化时才写 label，避免每帧重建字符串 + 触发 UI 重排。
+ var _status_cache: String = ""
++## 回血提示（绿色加号道具）：状态行短暂显示「生命 +2」。
++var _heal_note: String = ""
++var _heal_note_time: float = 0.0
+ 
++## 状态栏：回血提示 + 飞行剩余时间（两者可同时显示）。
+ func _update_status() -> void:
+ 	var text: String = ""
++	if _heal_note_time > 0.0:
++		text = _heal_note
+ 	if GameManager.fly_time > 0.0:
+-		text = "[飞行 %.1fs]" % GameManager.fly_time
++		if text != "":
++			text += " · "
++		text += "[飞行 %.1fs]" % GameManager.fly_time
+ 	if text == _status_cache:
+ 		return
+ 	_status_cache = text
+ 	_status.text = text
+ 
++## 实际回血：状态行短暂显示「生命 +2」。
++func _on_player_healed(amount: int) -> void:
++	if amount <= 0:
++		return
++	_heal_note = "生命 +%d" % amount
++	_heal_note_time = 1.6
++
+ ## 覆盖操作提示文案（供平台跳跃等其它模式复用 HUD）。
+ func set_hint_text(t: String) -> void:
+ 	if _hint != null:
+diff --git a/ui/Menu.gd b/ui/Menu.gd
+index 19fd820..d7dbf07 100644
+--- a/ui/Menu.gd
++++ b/ui/Menu.gd
+@@ -307,6 +307,15 @@ func _build_ui(maps: Array[MapConfig]) -> void:
+ 	_vocab_section.visible = false
+ 	_vocab_section.connect("quiz_mode_requested", _on_mode_switch.bind("quiz"))
+ 	root.add_child(_vocab_section)
++	# 背单词模式也能进地图：把地图清单交给面板（只传 {id, name}），
++	# 玩家在设置页选好地图后点「用单词题进入地图」，题目改为来自所选单元的词表。
++	var vocab_maps: Array[Dictionary] = []
++	for m in Maps.all():
++		vocab_maps.append({"id": m.id, "name": m.name})
++	var platform_map: MapConfig = Maps.platform()
++	vocab_maps.append({"id": platform_map.id, "name": platform_map.name})
++	_vocab_section.call("set_maps", vocab_maps)
++	_vocab_section.connect("play_map_requested", _on_vocab_play)
+ 
+ 	# 首页最下方：AI 英语老师对话面板（固定底部，叠加在菜单内容之上）。
+ 	# 无 AI 版直接跳过构建，也不创建 HTTPRequest 节点。
+@@ -1145,7 +1154,7 @@ func _on_report_clear() -> void:
+ ## 报告弹层里的复习入口：即使没有错题也允许进入，抽不到错题会回退普通题。
+ func _on_review_start() -> void:
+ 	StudyTracker.set_review_mode(true)
+-	_enter_selected_map()
++	_enter_selected_map("bank")
+ 
+ ## 构建单张地图卡片（PanelContainer + 内部信息 + 点击选择）。
+ ## 视觉：玻璃暗底 + 赛道霓虹描边 + 外发光，顶条是渐变光带（不再是纯色块）。
+@@ -1351,10 +1360,41 @@ func _select(m: MapConfig, panel: PanelContainer) -> void:
+ ## 普通开局：先关掉复习标记，再带普通模式进入地图。
+ func _on_start() -> void:
+ 	StudyTracker.set_review_mode(false)
+-	_enter_selected_map()
++	_enter_selected_map("bank")
++
++## 背单词模式进地图：题目来源切到所选单元的词表（GameManager.quiz_source = "vocab"）。
++## 与刷题模式共用同一份选中地图，返回菜单后卡片高亮仍然一致。
++## 这里必须像 _on_start 一样清掉复习标记：否则会拿错题本的 key 去反查词表，
++## 抽不到时来回回落，既可能串成题库题，也容易反复出同一个词。
++func _on_vocab_play(map_id: String) -> void:
++	StudyTracker.set_review_mode(false)
++	var target: MapConfig = _find_map(map_id)
++	if target == null:
++		target = Maps.all()[0]
++	_selected = target
++	for c in _cards:
++		var cm: MapConfig = c["map"]
++		_paint_card(c, cm.id == target.id, false)
++	_enter_selected_map("vocab")
++
++## 按 id 找地图（含平台跳跃图）；找不到返回 null。
++func _find_map(map_id: String) -> MapConfig:
++	for m in Maps.all():
++		if m.id == map_id:
++			return m
++	var platform_map: MapConfig = Maps.platform()
++	if platform_map.id == map_id:
++		return platform_map
++	return null
+ 
+ ## 统一进入地图：把 StudyTracker 的复习开关同步给 GameManager 的抽题开关。
+-func _enter_selected_map() -> void:
++## [param source] 为题目来源："bank" 题库（刷题模式）/ "vocab" 背单词词表。
++## 背单词模式下同时写入所选单元；返菜单后再点「开始游戏」会显式写回 "bank"，两种模式不会串。
++func _enter_selected_map(source: String = "bank") -> void:
+ 	GameManager.review_mode = StudyTracker.is_review_mode()
+ 	GameManager.selected_map = _selected
++	GameManager.quiz_source = "vocab" if source == "vocab" else "bank"
++	GameManager.vocab_unit = 0
++	if GameManager.quiz_source == "vocab" and _vocab_section != null:
++		GameManager.vocab_unit = int(_vocab_section.call("selected_unit"))
+ 	get_tree().change_scene_to_file(_selected.scene_path)
+diff --git a/ui/QuizUI.gd b/ui/QuizUI.gd
+index 5ef90f6..82c1df1 100644
+--- a/ui/QuizUI.gd
++++ b/ui/QuizUI.gd
+@@ -586,8 +586,10 @@ func _submit_answer(given: String) -> void:
+ 	# 判定：填空题走归一化 + 词形宽容（大小写/首尾空格/末尾标点/词序/原形变形都容忍），
+ 	# 并支持多答案（accepted_answers 汇总 answer + alt_answers）；
+ 	# 选择题按选项文本精确比对（选项就是原文，不该放宽）。
++	# strict_answer（背单词模式的单词题）只保留归一化相等，写错一个字母即判错。
+ 	var is_fill: bool = question.type == QuestionData.Type.FILL
+-	var correct: bool = AnswerNormalizer.is_correct_any(text, AnswerNormalizer.accepted_answers(question), is_fill)
++	var correct: bool = AnswerNormalizer.is_correct_any(text,
++		AnswerNormalizer.accepted_answers(question), is_fill, question.strict_answer)
+ 	# 学习统计的唯一记录点：覆盖宝箱 / 闸门 / I to fly 三条答题路径。
+ 	# 空答案与重复提交已在上方提前 return，不会被记成一次作答。
+ 	StudyTracker.note_answer(question, text, correct)
+diff --git a/ui/VocabMode.gd b/ui/VocabMode.gd
+index 905512f..328ca3c 100644
+--- a/ui/VocabMode.gd
++++ b/ui/VocabMode.gd
+@@ -8,6 +8,8 @@ extends VBoxContainer
+ ## 词表来自 data/VocabBank.gd（人教版新版六年级上册，与网页版 g6a.js 同源）。
+ 
+ signal quiz_mode_requested
++## 「用单词题进入地图」：把选中的地图 id 交给菜单，由菜单切场景。
++signal play_map_requested(map_id: String)
+ 
+ enum Phase { SETUP, STUDYING, DONE }
+ 
+@@ -37,6 +39,10 @@ var _body: VBoxContainer
+ var _unit_opt: OptionButton
+ var _order_opt: OptionButton
+ var _limit_opt: OptionButton
++## 地图入口：可选地图列表（由菜单注入，只含 {id, name}）与当前选中的地图 id。
++var _maps: Array[Dictionary] = []
++var _map_id: String = ""
++var _map_opt: OptionButton
+ 
+ func _ready() -> void:
+ 	alignment = BoxContainer.ALIGNMENT_CENTER
+@@ -114,6 +120,30 @@ func _build_setup() -> void:
+ 	filters.add_child(_filter_column("顺序", _order_opt, 210))
+ 	filters.add_child(_filter_column("数量", _limit_opt, 170))
+ 
++	# 地图入口：背单词模式也能直接进地图跑酷，题目由当前所选单元的词表现场生成。
++	var map_row := HBoxContainer.new()
++	map_row.alignment = BoxContainer.ALIGNMENT_CENTER
++	map_row.add_theme_constant_override("separation", 14)
++	vb.add_child(map_row)
++
++	var map_label := Label.new()
++	map_label.text = "地图"
++	map_label.add_theme_font_size_override("font_size", 14)
++	map_label.add_theme_color_override("font_color", TEXT_SUB)
++	map_row.add_child(map_label)
++
++	_map_opt = OptionButton.new()
++	_map_opt.custom_minimum_size = Vector2(360, 44)
++	_map_opt.add_theme_font_size_override("font_size", 17)
++	_map_opt.item_selected.connect(_on_map_selected)
++	map_row.add_child(_map_opt)
++	_fill_map_options()
++
++	var play_btn := _button("用单词题进入地图", 240, 20,
++		Color(0.14, 0.34, 0.22), Color(0.40, 0.92, 0.58), Color(1.0, 1.0, 1.0))
++	play_btn.pressed.connect(_on_play_map)
++	map_row.add_child(play_btn)
++
+ 	var actions := HBoxContainer.new()
+ 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+ 	actions.add_theme_constant_override("separation", 16)
+@@ -130,7 +160,8 @@ func _build_setup() -> void:
+ 	actions.add_child(back_btn)
+ 
+ 	var hint := Label.new()
+-	hint.text = "看英文想中文，翻开卡片核对答案；没记住的词本轮结束可以再复习一遍。"
++	hint.text = "看英文想中文，翻开卡片核对答案；没记住的词本轮结束可以再复习一遍。\n" \
++		+ "本次地图内题目来自所选单元的词表（填单词要求拼写完全正确）。"
+ 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ 	hint.add_theme_font_size_override("font_size", 15)
+@@ -208,6 +239,53 @@ func _on_limit_selected(index: int) -> void:
+ 	if _limit_opt != null and index >= 0 and index < _limit_opt.item_count:
+ 		_limit = _limit_opt.get_item_id(index)
+ 
++## ── 地图入口（背单词模式直接进地图）────────────────────────────────
++
++## 由菜单注入可选地图；每行只读 id / name 两项，避免本面板依赖 MapConfig 细节。
++func set_maps(rows: Array[Dictionary]) -> void:
++	_maps.clear()
++	for row in rows:
++		_maps.append({"id": str(row.get("id", "")), "name": str(row.get("name", ""))})
++	_fill_map_options()
++
++## 当前单词题范围（0 = 全部单元），供菜单写入 GameManager.vocab_unit。
++func selected_unit() -> int:
++	return _unit
++
++## 重建地图下拉框：尽量保留上次的选择，没选过时默认第一张。
++func _fill_map_options() -> void:
++	if _map_opt == null:
++		return
++	_map_opt.clear()
++	for row in _maps:
++		var idx: int = _map_opt.item_count
++		_map_opt.add_item(str(row.get("name", "")))
++		_map_opt.set_item_metadata(idx, str(row.get("id", "")))
++	var keep: String = _map_id
++	_map_id = ""
++	for i in range(_map_opt.item_count):
++		if str(_map_opt.get_item_metadata(i)) == keep:
++			_map_id = keep
++			_map_opt.select(i)
++			break
++	if _map_id == "" and _map_opt.item_count > 0:
++		_map_id = str(_map_opt.get_item_metadata(0))
++		_map_opt.select(0)
++
++func _on_map_selected(index: int) -> void:
++	if _map_opt == null or index < 0 or index >= _map_opt.item_count:
++		return
++	_map_id = str(_map_opt.get_item_metadata(index))
++
++## 点「用单词题进入地图」：把选中地图 id 交给菜单（切场景与写题目来源都由菜单负责）。
++func _on_play_map() -> void:
++	var map_id: String = _map_id
++	if map_id == "" and _maps.size() > 0:
++		map_id = str(_maps[0].get("id", ""))
++	if map_id == "":
++		return
++	play_map_requested.emit(map_id)
++
+ ## 开始本轮：按设置构建牌组并进入速记阶段。
+ func _start() -> void:
+ 	_deck = Bank.build_deck(_unit, _order, _limit)
+diff --git a/world/HealthPickup.gd b/world/HealthPickup.gd
+new file mode 100644
+index 0000000..b5fb7ef
+--- /dev/null
++++ b/world/HealthPickup.gd
+@@ -0,0 +1,99 @@
++class_name HealthPickup
++extends Area3D
++
++## 绿色加号回血道具：跑酷途中触碰即回复 HEAL_AMOUNT 点生命。
++##
++## 外观全部由代码构建（与 Chest 同一套做法）：两个发光扁盒拼成十字 + 中心小球 + 地面光环，
++## 自转 + 上下浮动，让人一眼看出「这是能捡的」。
++## 触发体刻意比宝箱（1.6 × 1.2 × 1.4）小一圈，避免同一格内抢宝箱的触发。
++## 满血时仍然会被消耗（飘字「生命已满」），避免玩家带着残血的错觉继续躲避。
++
++## 单次回复量。
++const HEAL_AMOUNT: int = 2
++## 主题色（亮绿）。
++const COLOR: Color = Color(0.25, 0.95, 0.45)
++
++var _visual: Node3D
++## 是否已被拾取（防止同一次接触重复回血）。
++var _used: bool = false
++
++func _ready() -> void:
++	_build()
++	body_entered.connect(_on_body_entered)
++
++## 构建触发体与「绿色加号」外观。
++func _build() -> void:
++	var col := CollisionShape3D.new()
++	var shape := BoxShape3D.new()
++	shape.size = Vector3(1.2, 1.2, 1.2)
++	col.shape = shape
++	add_child(col)
++
++	_visual = Node3D.new()
++	add_child(_visual)
++
++	# 发光材质：unshaded + 自发光，逆光角度下也保持亮绿。
++	var mat := StandardMaterial3D.new()
++	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
++	mat.albedo_color = COLOR
++	mat.emission_enabled = true
++	mat.emission = COLOR
++	mat.emission_energy = 0.9
++
++	# 十字：一横一竖两块扁盒。
++	for box_size in [Vector3(0.86, 0.26, 0.26), Vector3(0.26, 0.86, 0.26)]:
++		var bar := MeshInstance3D.new()
++		var bm := BoxMesh.new()
++		bm.size = box_size
++		bar.mesh = bm
++		bar.material_override = mat
++		_visual.add_child(bar)
++
++	# 中心小球：让十字中心有个亮核，远看更醒目。
++	var core := MeshInstance3D.new()
++	var sm := SphereMesh.new()
++	sm.radius = 0.15
++	sm.height = 0.3
++	core.mesh = sm
++	core.material_override = mat
++	_visual.add_child(core)
++
++	# 地面光环（写法对齐 Chest）：贴在跑道顶面之上，标示落点。
++	# 本节点整体挂在 y_off + 0.9，地面盒顶面在 y_off + 0.5，
++	# 故本地 -0.38 正好落在 y_off + 0.52（地面上方约 0.02 米），不会被地面盒体包住。
++	# 光环单独挂在触发体下（不随十字浮动），否则上下浮动时会有一半时间埋进地面。
++	var halo := MeshInstance3D.new()
++	var hm := CylinderMesh.new()
++	hm.top_radius = 0.62
++	hm.bottom_radius = 0.62
++	hm.height = 0.04
++	halo.mesh = hm
++	halo.position = Vector3(0.0, -0.38, 0.0)
++	halo.material_override = mat
++	add_child(halo)
++
++## 自转 + 上下浮动（与 Chest 的节奏保持一致）。
++func _process(delta: float) -> void:
++	if _visual == null:
++		return
++	_visual.rotation.y += delta * 1.8
++	_visual.position.y = sin(Time.get_ticks_msec() / 380.0) * 0.12
++
++## 玩家接触：回血、飘字、音效，然后移除自身。
++func _on_body_entered(body: Node3D) -> void:
++	if _used:
++		return
++	if not (body is Player):
++		return
++	_used = true
++	var real: int = GameManager.heal(HEAL_AMOUNT)
++	# 飘字挂在段节点上（与宝箱特效同理），避免随道具自身立即释放而看不见。
++	var parent: Node = get_parent()
++	if parent != null and is_instance_valid(parent):
++		if real > 0:
++			DamagePopup.spawn(parent, global_position + Vector3.UP * 1.4, "+%d" % real, COLOR)
++		else:
++			DamagePopup.spawn(parent, global_position + Vector3.UP * 1.4, "生命已满",
++				Color(0.78, 0.96, 0.80))
++	SoundFX.play_power()
++	queue_free()
+diff --git a/world/MapConfig.gd b/world/MapConfig.gd
+index 23de065..a12fb53 100644
+--- a/world/MapConfig.gd
++++ b/world/MapConfig.gd
+@@ -16,6 +16,9 @@ var accent: Color
+ var speed_mult: float
+ var density_mult: float
+ ## 答题闸门间隔（米）：越小越频繁，难度越高。
++## 取值必须是 TrackConfig.SEG_LEN（20 米）的整数倍，例如 140 / 120 / 100 / 80 米；
++## 计数器从 N = gate_interval / SEG_LEN 起算、首道闸门落在第 N+1 段，
++## 因此实际节奏是每 8 / 7 / 6 / 5 段一道（160 / 140 / 120 / 100 米）。
+ var gate_interval: float
+ ## 断裂地形倍率：同时影响缺口宽度与出现频率。
+ ## 1.0 = 标准（缺口 6.0 米、每 7 段一次）；越大缺口越宽、来得越频繁。
+diff --git a/world/Maps.gd b/world/Maps.gd
+index bffac85..388e907 100644
+--- a/world/Maps.gd
++++ b/world/Maps.gd
+@@ -6,6 +6,10 @@ extends RefCounted
+ ## 每张地图通过配色与难度倍率（速度、障碍密度）区分体验，关卡逻辑（跑道/障碍/宝箱）共用同一套代码。
+ ## 平台跳跃地图是独立条目（platform()），走独立场景 res://main/PlatformGame.tscn，
+ ## 它保留《蛋仔派对》糖果配色，与前四张写实风格互不影响。
++##
++## 答题闸门间隔（gate_interval）统一取 TrackConfig.SEG_LEN（20 米）的整数倍：
++## 140 / 120 / 100 / 80 米。TrackGenerator 的计数器从 N = gate_interval / SEG_LEN 起算，
++## 首道闸门落在第 N+1 段，所以实际节奏是每 8 / 7 / 6 / 5 段一道（160 / 140 / 120 / 100 米）。
+ 
+ static func all() -> Array[MapConfig]:
+ 	var list: Array[MapConfig] = []
+@@ -16,7 +20,7 @@ static func all() -> Array[MapConfig]:
+ 		"grass", "草原绿洲", "简单",
+ 		Color(0.30, 0.50, 0.32), Color(0.20, 0.45, 0.85), Color(0.82, 0.95, 0.82),
+ 		Color(0.80, 0.90, 0.82), Color(1.0, 1.0, 0.92), Color(0.25, 0.90, 0.45),
+-		1.0, 0.8, 110.0, 0.85, 0.9, 0.35, 0.25,
++		1.0, 0.8, 140.0, 0.85, 0.9, 0.35, 0.25,
+ 		"runner", "res://main/Game.tscn", 900.0))
+ 	# 冰雪世界：清冷、普通。断桥标准难度（1.0 → 缺口 6.0 米、每 7 段一次）。
+ 	# 装饰密度 1.0（松树/冰晶/雪丘，中等密度）。
+@@ -25,7 +29,7 @@ static func all() -> Array[MapConfig]:
+ 		"snow", "冰雪世界", "普通",
+ 		Color(0.80, 0.88, 0.95), Color(0.40, 0.62, 0.92), Color(0.95, 0.98, 1.0),
+ 		Color(0.90, 0.95, 1.0), Color(0.85, 0.92, 1.0), Color(0.45, 0.85, 1.0),
+-		1.1, 1.0, 95.0, 1.0, 1.0, 0.55, 0.5,
++		1.1, 1.0, 120.0, 1.0, 1.0, 0.55, 0.5,
+ 		"runner", "res://main/Game.tscn", 980.0))
+ 	# 熔岩险境：炽热、困难。断桥更宽更密（1.15 → 缺口 6.9 米、每 6 段一次）。
+ 	# 装饰密度 1.1（熔岩岩/黑曜石柱/熔岩柱，较密，炽热氛围）。
+@@ -34,7 +38,7 @@ static func all() -> Array[MapConfig]:
+ 		"volcano", "熔岩险境", "困难",
+ 		Color(0.36, 0.16, 0.13), Color(0.18, 0.06, 0.10), Color(0.65, 0.28, 0.12),
+ 		Color(0.42, 0.13, 0.09), Color(1.0, 0.72, 0.50), Color(1.0, 0.42, 0.10),
+-		1.25, 1.2, 80.0, 1.15, 1.1, 0.7, 0.7,
++		1.25, 1.2, 100.0, 1.15, 1.1, 0.7, 0.7,
+ 		"runner", "res://main/Game.tscn", 1060.0))
+ 	# 星际轨道：暗紫、极限。断桥频率与宽度都拉满（1.3 → 缺口 7.0 米、每 6 段一次）。
+ 	# 该图速度 22.4 m/s，跳跃距离约 17 米，7 米缺口依然有充足余量。
+@@ -44,7 +48,7 @@ static func all() -> Array[MapConfig]:
+ 		"space", "星际轨道", "极限",
+ 		Color(0.16, 0.11, 0.32), Color(0.05, 0.02, 0.22), Color(0.32, 0.16, 0.55),
+ 		Color(0.20, 0.11, 0.36), Color(0.80, 0.72, 1.0), Color(0.62, 0.32, 1.0),
+-		1.4, 1.4, 65.0, 1.3, 1.2, 0.9, 0.9,
++		1.4, 1.4, 80.0, 1.3, 1.2, 0.9, 0.9,
+ 		"runner", "res://main/Game.tscn", 1140.0))
+ 	return list
+ 
+diff --git a/world/TrackGenerator.gd b/world/TrackGenerator.gd
+index de76341..a40eab0 100644
+--- a/world/TrackGenerator.gd
++++ b/world/TrackGenerator.gd
+@@ -21,8 +21,11 @@ extends Node3D
+ 
+ @export var player: Node3D
+ 
++## 回血道具脚本：用 preload 而不是全局类名，避免新脚本尚未进入类缓存时解析失败。
++const HealthPickupScript = preload("res://world/HealthPickup.gd")
++
+ ## 宝箱出现的段间隔：每 CHEST_EVERY 段生成一个宝箱。
+-const CHEST_EVERY: int = 5
++const CHEST_EVERY: int = 4
+ ## 宝箱相对段中心的 z 偏移（米，负值 = 向前/-z 方向）。
+ const CHEST_Z_OFFSET: float = -3.0
+ ## 断桥的基础出现间隔（段数）。
+@@ -31,6 +34,11 @@ const GAP_BASE_EVERY: float = 7.0
+ const GAP_WIDTH_MIN: float = 5.0
+ const GAP_WIDTH_MAX: float = 7.0
+ 
++## 绿色加号回血道具：每段生成概率与两次生成之间的最小段间隔。
++## 段间隔用于避免连着好几段都有回血道具（那样血量就失去意义了）。
++const HEAL_CHANCE: float = 0.16
++const HEAL_MIN_GAP_SEGS: int = 5
++
+ ## 垂直事件状态机：NONE 平地 / RAMP_UP 上坡 / ELEVATED 高台 / RAMP_DOWN 下坡 /
+ ## DROP 下降到下层 / RECOVER 从下层爬回。
+ const HEV_NONE: int = 0
+@@ -53,7 +61,9 @@ var accent: Color = Color(0.1, 0.8, 0.9)
+ var density_mult: float = 1.0
+ ## 动态道具密度倍率（随地图难度提升，控制出现概率）。
+ var moving_density: float = 1.0
+-## 答题闸门间隔（米），由 Game 按所选地图赋值。
++## 答题闸门间隔（米），由 Game 按所选地图赋值（四张跑酷图依次为 140 / 120 / 100 / 80 米）。
++## 实际闸门节奏是每 8 / 7 / 6 / 5 段一道（160 / 140 / 120 / 100 米）：
++## 计数器从 N = gate_interval / SEG_LEN 开始，首道闸门落在第 N+1 段，之后同样按 N+1 段循环。
+ var gate_interval: float = 90.0
+ ## 断裂地形倍率（由地图难度决定）。
+ var gap_mult: float = 1.0
+@@ -92,6 +102,8 @@ var _segments: Array[Node3D] = []
+ var _gates: Array[QuizGate] = []
+ ## 宝箱顺延标记。
+ var _chest_pending: bool = false
++## 距上次生成回血道具还剩几段（0 表示本段允许生成）。
++var _heal_gap: int = 0
+ ## 断桥节奏。
+ var _gap_every: int = 7
+ var _gap_timer: int = 7
+@@ -1044,9 +1056,38 @@ func _populate(seg: Node3D, is_gap: bool = false, hev: int = HEV_NONE) -> void:
+ 		occupied.append(step_lane)
+ 	if has_chest:
+ 		_spawn_chest(seg, chest_lane)
++	# 回血道具：静态障碍与台阶之后、动态障碍之前 —— 只挑一条尚未被占用的车道。
++	_maybe_spawn_heal(seg, occupied, reserved_lane)
+ 	if allow_static:
+ 		_maybe_spawn_moving(seg, occupied, reserved_lane)
+ 
++## 绿色加号回血道具：按概率生成在一条空闲车道上。
++## 调用点已排除闸门段 / 断桥段 / 斜坡段 / 出生 3 段 / 终点前 40 米（那些在上游 return），
++## 这里只需保证车道不与宝箱、静态台阶、动态障碍抢同一格。
++## 满血时仍会生成（拾取后由 GameManager.heal 返回 0，道具自己飘「生命已满」），
++## 这样回血点对玩家来说是稳定可见的地形，而不是「满血就时有时无」。
++func _maybe_spawn_heal(seg: Node3D, occupied: Array[int], reserved_lane: int) -> void:
++	if _heal_gap > 0:
++		_heal_gap -= 1
++		return
++	if randf() > HEAL_CHANCE:
++		return
++	var free_lanes: Array[int] = []
++	for i in TrackConfig.LANE_COUNT:
++		if i == reserved_lane or occupied.has(i):
++			continue
++		free_lanes.append(i)
++	if free_lanes.is_empty():
++		return
++	var lane: int = free_lanes.pick_random()
++	var y_off: float = float(seg.get_meta("y_off", 0.0))
++	var pickup := HealthPickupScript.new()
++	seg.add_child(pickup)
++	# z 与宝箱一致（CHEST_Z_OFFSET，约 -3 米）：避开滑块 / 旋转臂在段中心 z≈0 的横扫面。
++	pickup.position = Vector3(TrackConfig.lane_x(lane), y_off + 0.9, CHEST_Z_OFFSET)
++	occupied.append(lane)
++	_heal_gap = HEAL_MIN_GAP_SEGS
++
+ ## 选择可站立物（台阶 / 楼梯 / 大平台）的车道与类型。
+ ## 返回 [lane:int, kind:String]；kind 为 "step" / "stairs" / "platform" / "none"。
+ func _pick_standable_lane(reserved_lane: int) -> Array:

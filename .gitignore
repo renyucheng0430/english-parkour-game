@@ -1,0 +1,34 @@
+# Godot 4 编辑器缓存与本地配置（含 export_credentials.cfg 等敏感/机器相关文件）
+.godot/
+
+# 导出产物（根目录）
+/build/
+/dist/
+/export_templates/
+*.tmp
+*.log
+*.exe
+*.pck
+*.zip
+
+# Android 导出模板的构建产物（内含 godot-lib 的 aar，单个上百 MB，导出时由编辑器重新生成）
+/android/build/libs/
+/android/build/.gradle/
+*.aar
+
+# 项目报告等本地文档（保留在本地，不入库）
+/项目报告.md
+
+# 系统与编辑器临时文件
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 一次性验证脚本（以 _ 开头的 headless 诊断脚本，用完即删，不应入库）
+_*.gd
+_*.gd.uid
+_*.tscn
+
+# 文档截图由编辑器自动生成的导入元数据（游戏不引用这些截图，无需入库）
+screenshots/*.import

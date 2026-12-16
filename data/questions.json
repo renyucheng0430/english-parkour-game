@@ -1,0 +1,3894 @@
+{
+  "questions": [
+	{
+	  "prompt": "You want to see a film with your friends. Where should you go?",
+	  "type": "choice",
+	  "options": [
+		"hospital",
+		"post office",
+		"bookstore",
+        "cinema"
+	  ],
+	  "answer": "cinema",
+	  "rarity": "common",
+	  "explanation": "看电影要去电影院 cinema。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "场所词汇"
+	},
+	{
+	  "prompt": "You want to send a letter to your friend. Where should you go?",
+	  "type": "choice",
+	  "options": [
+		"cinema",
+		"science museum",
+		"post office",
+        "hospital"
+	  ],
+	  "answer": "post office",
+	  "rarity": "common",
+	  "explanation": "寄信要去邮局 post office。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "场所词汇"
+	},
+	{
+	  "prompt": "You are ill and need to see a doctor. Where should you go?",
+	  "type": "choice",
+	  "options": [
+		"crossing",
+		"bookstore",
+		"cinema",
+        "hospital"
+	  ],
+	  "answer": "hospital",
+	  "rarity": "common",
+	  "explanation": "生病看医生要去医院 hospital。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "场所词汇"
+	},
+	{
+	  "prompt": "You want to buy a new storybook. Which place should you go to?",
+	  "type": "choice",
+	  "options": [
+		"post office",
+		"park",
+		"bookstore",
+        "hospital"
+	  ],
+	  "answer": "bookstore",
+	  "rarity": "common",
+	  "explanation": "买书要去书店 bookstore。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "场所词汇"
+	},
+	{
+	  "prompt": "You want to see robots and old things. Which place is right?",
+	  "type": "choice",
+	  "options": [
+		"science museum",
+		"bookstore",
+		"cinema",
+        "post office"
+	  ],
+	  "answer": "science museum",
+	  "rarity": "common",
+	  "explanation": "看机器人和文物要去科技馆 science museum。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "场所词汇"
+	},
+	{
+	  "prompt": "Which word means “十字路口” in English?",
+	  "type": "choice",
+	  "options": [
+		"crossing",
+		"restaurant",
+		"museum",
+        "street"
+	  ],
+	  "answer": "crossing",
+	  "rarity": "common",
+	  "explanation": "crossing 表示十字路口。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "场所词汇"
+	},
+	{
+	  "prompt": "Turn ___ at the crossing. (向左转)",
+	  "type": "choice",
+	  "options": [
+		"right",
+		"near",
+		"straight",
+        "left"
+	  ],
+	  "answer": "left",
+	  "rarity": "common",
+	  "explanation": "“向左转”是 turn left，left 表示左边。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "问路词汇"
+	},
+	{
+	  "prompt": "Go ___ along this street. Don't turn left or right.",
+	  "type": "choice",
+	  "options": [
+		"crossing",
+		"left",
+		"right",
+        "straight"
+	  ],
+	  "answer": "straight",
+	  "rarity": "common",
+	  "explanation": "既不左转也不右转，就是直走 go straight。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "问路词汇"
+	},
+	{
+	  "prompt": "—How can I get ___ the hospital? —Go straight and you will see it.",
+	  "type": "choice",
+	  "options": [
+		"to",
+		"on",
+		"for",
+        "at"
+	  ],
+	  "answer": "to",
+	  "rarity": "common",
+	  "explanation": "get to 表示到达某地，介词固定用 to。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "问路句型"
+	},
+	{
+	  "prompt": "The cinema is next ___ the bank.",
+	  "type": "choice",
+	  "options": [
+		"in",
+		"at",
+		"on",
+        "to"
+	  ],
+	  "answer": "to",
+	  "rarity": "common",
+	  "explanation": "next to 表示在……旁边，是固定搭配。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "方位介词"
+	},
+	{
+	  "prompt": "The park is in front ___ our school.",
+	  "type": "choice",
+	  "options": [
+		"of",
+		"to",
+		"on",
+        "at"
+	  ],
+	  "answer": "of",
+	  "rarity": "common",
+	  "explanation": "in front of 表示在……前面，不能漏掉 of。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "方位介词"
+	},
+	{
+	  "prompt": "—Excuse me. ___ is the post office? —It's over there, next to the bank.",
+	  "type": "choice",
+	  "options": [
+		"Who",
+		"Where",
+		"What",
+        "How"
+	  ],
+	  "answer": "Where",
+	  "rarity": "common",
+	  "explanation": "答语说的是地点，问地点用 Where。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "问路句型"
+	},
+	{
+	  "prompt": "Which word sounds different from the other three?",
+	  "type": "choice",
+	  "options": [
+		"name",
+		"cake",
+		"game",
+        "cat"
+	  ],
+	  "answer": "cat",
+	  "rarity": "common",
+	  "explanation": "cake、name、game 中 a 发 /eɪ/，cat 中 a 发 /æ/。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "语音"
+	},
+	{
+	  "prompt": "—Where is the museum? —___",
+	  "type": "choice",
+	  "options": [
+		"Yes, it is.",
+		"It's next to the cinema.",
+		"It's a big museum.",
+        "I like the museum."
+	  ],
+	  "answer": "It's next to the cinema.",
+	  "rarity": "common",
+	  "explanation": "Where 问地点，答语要说明位置，用 It's next to the cinema。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "The library is ___ (在……附近) the park.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "near",
+	  "rarity": "common",
+	  "explanation": "near 表示在……附近，后接地点名词。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "方位介词",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "Go ___ (直走) and you can see the hospital.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "straight",
+	  "rarity": "common",
+	  "explanation": "直走是 go straight，straight 是副词。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "问路词汇",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "The bank is ___ (在……旁边) the supermarket.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "next to",
+	  "rarity": "common",
+	  "explanation": "在……旁边用 next to，注意不能漏掉 to。",
+	  "level": 0,
+	  "unit": 1,
+	  "topic": "方位介词",
+	  "alt_answers": [
+        "beside"
+	  ]
+	},
+	{
+	  "prompt": "—___ is the science museum? —It's next to the bookstore.",
+	  "type": "choice",
+	  "options": [
+		"Where",
+		"Who",
+		"What",
+        "When"
+	  ],
+	  "answer": "Where",
+	  "rarity": "rare",
+	  "explanation": "答语给的是位置，问句用 Where 提问。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "问路句型"
+	},
+	{
+	  "prompt": "Turn left ___ the crossing, and you will see the bank.",
+	  "type": "choice",
+	  "options": [
+		"to",
+		"in",
+		"at",
+        "on"
+	  ],
+	  "answer": "at",
+	  "rarity": "rare",
+	  "explanation": "在十字路口这一“点”上用 at the crossing。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "方位介词"
+	},
+	{
+	  "prompt": "—Is there a cinema near here? —Yes, ___.",
+	  "type": "choice",
+	  "options": [
+		"there are",
+		"there is",
+		"it is",
+        "there isn't"
+	  ],
+	  "answer": "there is",
+	  "rarity": "rare",
+	  "explanation": "Is there 的肯定答语是 Yes, there is。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "there be"
+	},
+	{
+	  "prompt": "There ___ a bookstore and two schools on this street.",
+	  "type": "choice",
+	  "options": [
+		"am",
+		"be",
+		"are",
+        "is"
+	  ],
+	  "answer": "is",
+	  "rarity": "rare",
+	  "explanation": "There be 句型就近看第一个名词 a bookstore，单数用 is。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "there be"
+	},
+	{
+	  "prompt": "There ___ two cinemas and a park near my home.",
+	  "type": "choice",
+	  "options": [
+		"has",
+		"have",
+		"is",
+        "are"
+	  ],
+	  "answer": "are",
+	  "rarity": "rare",
+	  "explanation": "离 be 最近的名词 two cinemas 是复数，用 are。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "there be"
+	},
+	{
+	  "prompt": "The hospital is ___ the bookstore and the bank.",
+	  "type": "choice",
+	  "options": [
+		"near",
+		"behind",
+		"between",
+        "next"
+	  ],
+	  "answer": "between",
+	  "rarity": "rare",
+	  "explanation": "在两者之间用 between，结构是 between A and B。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "方位介词"
+	},
+	{
+	  "prompt": "—How can I get to the museum? —You can ___ a bus.",
+	  "type": "choice",
+	  "options": [
+		"on",
+		"take",
+		"ride",
+        "by"
+	  ],
+	  "answer": "take",
+	  "rarity": "rare",
+	  "explanation": "take a bus 表示乘公交车，by bus 不能直接接在 can 后。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "问路句型"
+	},
+	{
+	  "prompt": "—Thank you for your help. —___",
+	  "type": "choice",
+	  "options": [
+		"You're welcome.",
+		"Sorry.",
+		"Goodbye.",
+        "Excuse me."
+	  ],
+	  "answer": "You're welcome.",
+	  "rarity": "rare",
+	  "explanation": "回应感谢用 You're welcome.。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "You want to ask a stranger the way. What should you say first?",
+	  "type": "choice",
+	  "options": [
+		"Excuse me.",
+		"Good night.",
+		"You're welcome.",
+        "Thank you."
+	  ],
+	  "answer": "Excuse me.",
+	  "rarity": "rare",
+	  "explanation": "向陌生人问路先说 Excuse me. 才礼貌。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "The museum is ___ Green Street.",
+	  "type": "choice",
+	  "options": [
+		"on",
+		"in",
+		"at",
+        "to"
+	  ],
+	  "answer": "on",
+	  "rarity": "rare",
+	  "explanation": "在街道上用介词 on，on Green Street。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "方位介词"
+	},
+	{
+	  "prompt": "—Where is the Italian restaurant? —It's ___ the cinema, so you can't see it from here.",
+	  "type": "choice",
+	  "options": [
+		"near",
+		"next",
+		"between",
+        "behind"
+	  ],
+	  "answer": "behind",
+	  "rarity": "rare",
+	  "explanation": "从这儿看不到，说明它在电影院后面 behind。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "方位介词"
+	},
+	{
+	  "prompt": "Which sentence about the cinema is correct?",
+	  "type": "choice",
+	  "options": [
+		"The cinema next to hospital.",
+		"The cinema is next to the hospital.",
+		"The cinema is next the hospital.",
+        "The cinema is next of the hospital."
+	  ],
+	  "answer": "The cinema is next to the hospital.",
+	  "rarity": "rare",
+	  "explanation": "next to 是固定搭配，不能省略 to，且单数名词前要加 the。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "句子改错"
+	},
+	{
+	  "prompt": "—Is this the way to the post office? —Yes. Go straight ___ five minutes.",
+	  "type": "choice",
+	  "options": [
+		"on",
+		"in",
+		"for",
+        "at"
+	  ],
+	  "answer": "for",
+	  "rarity": "rare",
+	  "explanation": "for + 一段时间表示持续多久，go straight for five minutes。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "问路句型"
+	},
+	{
+	  "prompt": "There ___ any milk in the shop.",
+	  "type": "choice",
+	  "options": [
+		"don't",
+		"isn't",
+		"aren't",
+        "not"
+	  ],
+	  "answer": "isn't",
+	  "rarity": "rare",
+	  "explanation": "milk 不可数，there be 用单数 isn't。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "there be"
+	},
+	{
+	  "prompt": "—Are there any bookstores on this street? —No, there ___.",
+	  "type": "choice",
+	  "options": [
+		"not",
+		"aren't any",
+		"aren't",
+        "isn't"
+	  ],
+	  "answer": "aren't",
+	  "rarity": "rare",
+	  "explanation": "Are there 的否定答语是 No, there aren't。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "there be"
+	},
+	{
+	  "prompt": "—Where ___ the hospital? —It's over there.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "is",
+	  "rarity": "rare",
+	  "explanation": "主语 the hospital 是单数，be 动词用 is。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "问路句型",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "—How can I get to the cinema? —Go straight and turn left ___ the crossing. (填介词)",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "at",
+	  "rarity": "rare",
+	  "explanation": "在十字路口用 at the crossing。",
+	  "level": 1,
+	  "unit": 1,
+	  "topic": "方位介词",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "Ann: Where is the science museum?\nBen: Go straight for two minutes. Turn left at the crossing. It's on your right, next to a park.\nQuestion: Where is the science museum?",
+	  "type": "choice",
+	  "options": [
+		"On the left, behind a park.",
+		"On the right, next to a park.",
+		"Next to the post office.",
+        "At the crossing."
+	  ],
+	  "answer": "On the right, next to a park.",
+	  "rarity": "epic",
+	  "explanation": "Ben 说它在你的右边、公园旁边，选 On the right, next to a park。",
+	  "level": 2,
+	  "unit": 1,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "—Excuse me, is this the way to the hospital? —Yes. Go straight and turn right at the crossing. —___",
+	  "type": "choice",
+	  "options": [
+		"That's all right.",
+		"You're welcome.",
+		"Thank you very much.",
+        "I'm sorry to hear that."
+	  ],
+	  "answer": "Thank you very much.",
+	  "rarity": "epic",
+	  "explanation": "别人指路后要道谢，用 Thank you very much。",
+	  "level": 2,
+	  "unit": 1,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "Which sentence tells you how to turn at the crossing?",
+	  "type": "choice",
+	  "options": [
+		"Turn left on the crossing, and you can see the bank.",
+		"Turn left to the crossing, and you can see the bank.",
+		"Turn left in the crossing, and you can see the bank.",
+        "Turn left at the crossing, and you can see the bank."
+	  ],
+	  "answer": "Turn left at the crossing, and you can see the bank.",
+	  "rarity": "epic",
+	  "explanation": "十字路口是地点上的一个点，介词用 at。",
+	  "level": 2,
+	  "unit": 1,
+	  "topic": "句子改错"
+	},
+	{
+	  "prompt": "Which question is right when you ask for directions?",
+	  "type": "choice",
+	  "options": [
+		"How can I get to the museum?",
+		"How I can get to the museum?",
+		"How can I get the museum?",
+        "How do I can get to the museum?"
+	  ],
+	  "answer": "How can I get to the museum?",
+	  "rarity": "epic",
+	  "explanation": "特殊疑问句要倒装，且 get to 不能漏掉 to。",
+	  "level": 2,
+	  "unit": 1,
+	  "topic": "问路句型"
+	},
+	{
+	  "prompt": "—Is there a park near here? —___ It's next to the museum.",
+	  "type": "choice",
+	  "options": [
+		"Yes, it is.",
+		"Yes, there is.",
+		"Yes, there are.",
+        "No, there isn't."
+	  ],
+	  "answer": "Yes, there is.",
+	  "rarity": "epic",
+	  "explanation": "Is there 的肯定答语用 Yes, there is，不能用 it 代替。",
+	  "level": 2,
+	  "unit": 1,
+	  "topic": "there be"
+	},
+	{
+	  "prompt": "Amy: How can I get to the Italian restaurant?\nMike: Go straight along this street. Turn right at the second crossing. It's next to the cinema.\nQuestion: What should Amy do first?",
+	  "type": "choice",
+	  "options": [
+		"Turn right at the first crossing.",
+		"Go straight along the street.",
+		"Turn left at the cinema.",
+        "Take a bus."
+	  ],
+	  "answer": "Go straight along the street.",
+	  "rarity": "epic",
+	  "explanation": "Mike 先让她沿着这条街直走，再在第二个十字路口右转。",
+	  "level": 2,
+	  "unit": 1,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "The word “interesting” in “The film is interesting” means ___.",
+	  "type": "choice",
+	  "options": [
+		"危险的",
+		"有趣的",
+		"安静的",
+        "无聊的"
+	  ],
+	  "answer": "有趣的",
+	  "rarity": "epic",
+	  "explanation": "interesting 表示有趣的，修饰电影说明好看。",
+	  "level": 2,
+	  "unit": 1,
+	  "topic": "词义辨析"
+	},
+	{
+	  "prompt": "—___ (be) there a hospital near the park? —Yes, there is.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "Is",
+	  "rarity": "epic",
+	  "explanation": "一般疑问句把 be 动词提前，there be 句型主语是单数 hospital，用 Is。",
+	  "level": 2,
+	  "unit": 1,
+	  "topic": "there be",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "—How do you come to school? —I usually come ___ foot.",
+	  "type": "choice",
+	  "options": [
+		"at",
+		"by",
+		"in",
+        "on"
+	  ],
+	  "answer": "on",
+	  "rarity": "common",
+	  "explanation": "步行是固定搭配 on foot。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通方式"
+	},
+	{
+	  "prompt": "My father goes to work ___ bus.",
+	  "type": "choice",
+	  "options": [
+		"in",
+		"at",
+		"on",
+        "by"
+	  ],
+	  "answer": "by",
+	  "rarity": "common",
+	  "explanation": "by + 交通工具表示乘某种交通工具，by bus。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通方式"
+	},
+	{
+	  "prompt": "We go to Beijing ___ plane.",
+	  "type": "choice",
+	  "options": [
+		"by",
+		"in",
+		"with",
+        "on"
+	  ],
+	  "answer": "by",
+	  "rarity": "common",
+	  "explanation": "乘飞机用 by plane，by 后直接跟交通工具。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通方式"
+	},
+	{
+	  "prompt": "You can go to school ___ bike.",
+	  "type": "choice",
+	  "options": [
+		"at",
+		"on",
+		"in",
+        "by"
+	  ],
+	  "answer": "by",
+	  "rarity": "common",
+	  "explanation": "骑自行车用 by bike，注意不是 on bike。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通方式"
+	},
+	{
+	  "prompt": "Which one is a kind of transportation?",
+	  "type": "choice",
+	  "options": [
+		"street",
+		"train",
+		"crossing",
+        "museum"
+	  ],
+	  "answer": "train",
+	  "rarity": "common",
+	  "explanation": "train 是交通工具，其余是地点或道路名词。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通词汇"
+	},
+	{
+	  "prompt": "Which one travels on water?",
+	  "type": "choice",
+	  "options": [
+		"bus",
+		"subway",
+		"ship",
+        "train"
+	  ],
+	  "answer": "ship",
+	  "rarity": "common",
+	  "explanation": "ship 是轮船，在水中行驶。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通词汇"
+	},
+	{
+	  "prompt": "Which one travels under the ground?",
+	  "type": "choice",
+	  "options": [
+		"bike",
+		"ship",
+		"plane",
+        "subway"
+	  ],
+	  "answer": "subway",
+	  "rarity": "common",
+	  "explanation": "subway 是地铁，在地下行驶。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通词汇"
+	},
+	{
+	  "prompt": "___ at a red light.",
+	  "type": "choice",
+	  "options": [
+		"Run",
+		"Go",
+		"Wait",
+        "Stop"
+	  ],
+	  "answer": "Stop",
+	  "rarity": "common",
+	  "explanation": "红灯停，所以用 Stop。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通规则"
+	},
+	{
+	  "prompt": "___ at a yellow light.",
+	  "type": "choice",
+	  "options": [
+		"Go",
+		"Stop",
+		"Run",
+        "Wait"
+	  ],
+	  "answer": "Wait",
+	  "rarity": "common",
+	  "explanation": "黄灯要等一等，用 Wait。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通规则"
+	},
+	{
+	  "prompt": "Go at a ___ light.",
+	  "type": "choice",
+	  "options": [
+		"green",
+		"red",
+		"yellow",
+        "blue"
+	  ],
+	  "answer": "green",
+	  "rarity": "common",
+	  "explanation": "绿灯行，green light。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通规则"
+	},
+	{
+	  "prompt": "—How do you come to school? —I come ___.",
+	  "type": "choice",
+	  "options": [
+		"in foot",
+		"by foot",
+		"on foot",
+        "with foot"
+	  ],
+	  "answer": "on foot",
+	  "rarity": "common",
+	  "explanation": "步行只能是 on foot，不能说 by foot。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通方式"
+	},
+	{
+	  "prompt": "—How does your mother go to work? —She ___ to work by car every day.",
+	  "type": "choice",
+	  "options": [
+		"going",
+		"went",
+		"goes",
+        "go"
+	  ],
+	  "answer": "goes",
+	  "rarity": "common",
+	  "explanation": "every day 表一般现在时，主语 She 是第三人称单数，用 goes。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "—How do you go to the park? —___",
+	  "type": "choice",
+	  "options": [
+		"With bike.",
+		"On bike.",
+		"In bike.",
+        "By bike."
+	  ],
+	  "answer": "By bike.",
+	  "rarity": "common",
+	  "explanation": "询问交通方式，答语用 By bike。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "—How does Amy come to school? —She comes ___.",
+	  "type": "choice",
+	  "options": [
+		"by bus",
+		"in bus",
+		"by a bus",
+        "on bus"
+	  ],
+	  "answer": "by bus",
+	  "rarity": "common",
+	  "explanation": "by bus 中间不加冠词，也不能用 on/in。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通方式"
+	},
+	{
+	  "prompt": "I usually go to school ___ (步行).",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "on foot",
+	  "rarity": "common",
+	  "explanation": "步行是固定短语 on foot，不能写成 by foot。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通方式",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "My father goes to work ___ (乘) bus.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "by",
+	  "rarity": "common",
+	  "explanation": "乘某种交通工具用 by + 名词，中间不加冠词。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通方式",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "Stop at a red ___.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "light",
+	  "rarity": "common",
+	  "explanation": "交通灯是 traffic light，红灯是 red light。",
+	  "level": 0,
+	  "unit": 2,
+	  "topic": "交通规则",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "—___ do you come to school? —I come on foot.",
+	  "type": "choice",
+	  "options": [
+		"When",
+		"What",
+		"Where",
+        "How"
+	  ],
+	  "answer": "How",
+	  "rarity": "rare",
+	  "explanation": "问交通方式用 How。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "交通方式"
+	},
+	{
+	  "prompt": "—How ___ your father go to work? —By car.",
+	  "type": "choice",
+	  "options": [
+		"does",
+		"are",
+		"do",
+        "is"
+	  ],
+	  "answer": "does",
+	  "rarity": "rare",
+	  "explanation": "主语 your father 是第三人称单数，助动词用 does。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "My sister ___ to school by bus every day.",
+	  "type": "choice",
+	  "options": [
+		"go",
+		"goes",
+		"went",
+        "going"
+	  ],
+	  "answer": "goes",
+	  "rarity": "rare",
+	  "explanation": "every day 表习惯，主语是第三人称单数，go 变 goes。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "We should slow ___ at the crossing.",
+	  "type": "choice",
+	  "options": [
+		"up",
+		"on",
+		"down",
+        "in"
+	  ],
+	  "answer": "down",
+	  "rarity": "rare",
+	  "explanation": "slow down 表示减速，是固定搭配。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "交通规则"
+	},
+	{
+	  "prompt": "We must wait ___ a yellow light.",
+	  "type": "choice",
+	  "options": [
+		"in",
+		"at",
+		"on",
+        "by"
+	  ],
+	  "answer": "at",
+	  "rarity": "rare",
+	  "explanation": "在黄灯前等待用 at a yellow light。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "交通规则"
+	},
+	{
+	  "prompt": "—Is your home near the school? —Yes. I go to school ___.",
+	  "type": "choice",
+	  "options": [
+		"by ship",
+		"by plane",
+		"on foot",
+        "by train"
+	  ],
+	  "answer": "on foot",
+	  "rarity": "rare",
+	  "explanation": "家离学校近，所以步行 on foot。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "交通方式"
+	},
+	{
+	  "prompt": "In Alaska, some children go to school ___ sled.",
+	  "type": "choice",
+	  "options": [
+		"on",
+		"in",
+		"with",
+        "by"
+	  ],
+	  "answer": "by",
+	  "rarity": "rare",
+	  "explanation": "乘雪橇是 by sled，by 后直接跟交通工具。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "交通方式"
+	},
+	{
+	  "prompt": "—How do you go to the museum? —I go there ___ subway.",
+	  "type": "choice",
+	  "options": [
+		"in",
+		"on",
+		"by",
+        "take"
+	  ],
+	  "answer": "by",
+	  "rarity": "rare",
+	  "explanation": "乘地铁用 by subway，不能用 on 或 in。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "交通方式"
+	},
+	{
+	  "prompt": "Which sentence about going to school is correct?",
+	  "type": "choice",
+	  "options": [
+		"I go to school on bus.",
+		"I go to school by a bus.",
+		"I go to school by bus.",
+        "I go to school with bus."
+	  ],
+	  "answer": "I go to school by bus.",
+	  "rarity": "rare",
+	  "explanation": "by + 交通工具中间不加冠词，也不用 on / with。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "句子改错"
+	},
+	{
+	  "prompt": "Which sentence has the same meaning as “I go to school on foot”?",
+	  "type": "choice",
+	  "options": [
+		"I walk to school.",
+		"I run to school.",
+		"I go to school by bus.",
+        "I go to school by bike."
+	  ],
+	  "answer": "I walk to school.",
+	  "rarity": "rare",
+	  "explanation": "on foot 就是步行，与 walk to school 意思相同。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "同义句"
+	},
+	{
+	  "prompt": "—Look at the traffic lights. It's red. —We must ___.",
+	  "type": "choice",
+	  "options": [
+		"go quickly",
+		"run fast",
+		"turn left",
+        "stop and wait"
+	  ],
+	  "answer": "stop and wait",
+	  "rarity": "rare",
+	  "explanation": "红灯必须停下等待。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "交通规则"
+	},
+	{
+	  "prompt": "My uncle often goes to Shanghai ___ plane.",
+	  "type": "choice",
+	  "options": [
+		"on",
+		"in",
+		"at",
+        "by"
+	  ],
+	  "answer": "by",
+	  "rarity": "rare",
+	  "explanation": "乘飞机用 by plane。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "交通方式"
+	},
+	{
+	  "prompt": "—___ is your school? —It's near the park.",
+	  "type": "choice",
+	  "options": [
+		"Where",
+		"How",
+		"Who",
+        "What"
+	  ],
+	  "answer": "Where",
+	  "rarity": "rare",
+	  "explanation": "答语说的是位置，问句用 Where。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "问路句型"
+	},
+	{
+	  "prompt": "—How does Mike come to school? —He ___ to school by bike.",
+	  "type": "choice",
+	  "options": [
+		"came",
+		"coming",
+		"comes",
+        "come"
+	  ],
+	  "answer": "comes",
+	  "rarity": "rare",
+	  "explanation": "主语 He 是第三人称单数，come 变 comes。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "A subway runs ___ the ground.",
+	  "type": "choice",
+	  "options": [
+		"on",
+		"under",
+		"at",
+        "in"
+	  ],
+	  "answer": "under",
+	  "rarity": "rare",
+	  "explanation": "地铁在地下行驶，用 under the ground。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "交通词汇"
+	},
+	{
+	  "prompt": "—How ___ (do) your sister go to school? —By bus.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "does",
+	  "rarity": "rare",
+	  "explanation": "主语 your sister 是第三人称单数，助动词用 does。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "三单",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "We should slow ___ (向下) when the light is yellow.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "down",
+	  "rarity": "rare",
+	  "explanation": "减速是 slow down。",
+	  "level": 1,
+	  "unit": 2,
+	  "topic": "交通规则",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "In Venice, some children go to school by boat. In Alaska, some go by sled. In Beijing, many go by subway.\nQuestion: How do some children in Alaska go to school?",
+	  "type": "choice",
+	  "options": [
+		"By subway.",
+		"On foot.",
+		"By boat.",
+        "By sled."
+	  ],
+	  "answer": "By sled.",
+	  "rarity": "epic",
+	  "explanation": "短文说阿拉斯加的孩子乘雪橇上学，选 By sled。",
+	  "level": 2,
+	  "unit": 2,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "Tom lives near school, so he goes to school on foot. His mother works in a hospital and goes to work by bus.\nQuestion: How does Tom's mother go to work?",
+	  "type": "choice",
+	  "options": [
+		"By car.",
+		"By bus.",
+		"By subway.",
+        "On foot."
+	  ],
+	  "answer": "By bus.",
+	  "rarity": "epic",
+	  "explanation": "短文中说 Tom 的妈妈乘公交车上班。",
+	  "level": 2,
+	  "unit": 2,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "Which sentence is correct?",
+	  "type": "choice",
+	  "options": [
+		"He goes to work by subway.",
+		"He goes to work on subway.",
+		"He go to work by subway.",
+        "He goes to work by a subway."
+	  ],
+	  "answer": "He goes to work by subway.",
+	  "rarity": "epic",
+	  "explanation": "主语 He 用 goes，且 by subway 中间不加冠词。",
+	  "level": 2,
+	  "unit": 2,
+	  "topic": "句子改错"
+	},
+	{
+	  "prompt": "—Excuse me, how can I get to the science museum? —___",
+	  "type": "choice",
+	  "options": [
+		"It's a big museum.",
+		"I like the museum.",
+		"Yes, you can.",
+        "You can take the No. 5 bus."
+	  ],
+	  "answer": "You can take the No. 5 bus.",
+	  "rarity": "epic",
+	  "explanation": "问怎么去，要给出交通方式，选 You can take the No. 5 bus。",
+	  "level": 2,
+	  "unit": 2,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "Which is NOT a traffic rule?",
+	  "type": "choice",
+	  "options": [
+		"Wait at a yellow light.",
+		"Run at a red light.",
+		"Go at a green light.",
+        "Stop at a red light."
+	  ],
+	  "answer": "Run at a red light.",
+	  "rarity": "epic",
+	  "explanation": "红灯奔跑违反交通规则，其余三项都是正确的交通规则。",
+	  "level": 2,
+	  "unit": 2,
+	  "topic": "交通规则"
+	},
+	{
+	  "prompt": "Which word does NOT have the same vowel sound as “bike”?",
+	  "type": "choice",
+	  "options": [
+		"big",
+		"nice",
+		"like",
+        "kite"
+	  ],
+	  "answer": "big",
+	  "rarity": "epic",
+	  "explanation": "bike、like、nice、kite 中 i 发 /aɪ/，big 中 i 发 /ɪ/。",
+	  "level": 2,
+	  "unit": 2,
+	  "topic": "语音"
+	},
+	{
+	  "prompt": "Sarah's home is far from school. She goes to school by subway every day.\nQuestion: Why does Sarah go to school by subway?",
+	  "type": "choice",
+	  "options": [
+		"Because she has no bike.",
+		"Because her school is near.",
+		"Because her home is far from school.",
+        "Because she likes walking."
+	  ],
+	  "answer": "Because her home is far from school.",
+	  "rarity": "epic",
+	  "explanation": "短文说家离学校远，所以乘地铁上学。",
+	  "level": 2,
+	  "unit": 2,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "In some places, children go to school ___ (乘) boat.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "by",
+	  "rarity": "epic",
+	  "explanation": "乘船用 by boat，by 后直接跟交通工具。",
+	  "level": 2,
+	  "unit": 2,
+	  "topic": "交通方式",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "I'm going to ___ my grandparents this weekend.",
+	  "type": "choice",
+	  "options": [
+		"visits",
+		"visit",
+		"visited",
+        "visiting"
+	  ],
+	  "answer": "visit",
+	  "rarity": "common",
+	  "explanation": "be going to 后接动词原形，所以用 visit。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "计划活动"
+	},
+	{
+	  "prompt": "We are going to ___ a film tonight.",
+	  "type": "choice",
+	  "options": [
+		"see",
+		"seeing",
+		"saw",
+        "sees"
+	  ],
+	  "answer": "see",
+	  "rarity": "common",
+	  "explanation": "be going to 后接动词原形 see。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "计划活动"
+	},
+	{
+	  "prompt": "She is going to ___ a trip next week.",
+	  "type": "choice",
+	  "options": [
+		"takes",
+		"take",
+		"taking",
+        "took"
+	  ],
+	  "answer": "take",
+	  "rarity": "common",
+	  "explanation": "take a trip 表示去旅行，be going to 后用原形。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "计划活动"
+	},
+	{
+	  "prompt": "—What are you going to do? —I'm going to ___ the supermarket.",
+	  "type": "choice",
+	  "options": [
+		"went",
+		"go to",
+		"go",
+        "going"
+	  ],
+	  "answer": "go to",
+	  "rarity": "common",
+	  "explanation": "去某地用 go to，be going to 后接动词原形。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "计划活动"
+	},
+	{
+	  "prompt": "—When are you going? —___",
+	  "type": "choice",
+	  "options": [
+		"Tomorrow.",
+		"With my mother.",
+		"In the supermarket.",
+        "By bus."
+	  ],
+	  "answer": "Tomorrow.",
+	  "rarity": "common",
+	  "explanation": "When 问时间，答语要用时间词 Tomorrow。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "时间表达"
+	},
+	{
+	  "prompt": "—Where are you going? —___",
+	  "type": "choice",
+	  "options": [
+		"By bike.",
+		"Next week.",
+		"To the bookstore.",
+        "Yes, I am."
+	  ],
+	  "answer": "To the bookstore.",
+	  "rarity": "common",
+	  "explanation": "Where 问地点，答语要说明去哪里。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "地点问答"
+	},
+	{
+	  "prompt": "—What are you going to do this evening? —I'm going to ___ my homework.",
+	  "type": "choice",
+	  "options": [
+		"does",
+		"did",
+		"doing",
+        "do"
+	  ],
+	  "answer": "do",
+	  "rarity": "common",
+	  "explanation": "be going to 后接动词原形 do。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "计划活动"
+	},
+	{
+	  "prompt": "—Are you going to see a film? —Yes, I ___.",
+	  "type": "choice",
+	  "options": [
+		"is",
+		"are",
+		"am",
+        "do"
+	  ],
+	  "answer": "am",
+	  "rarity": "common",
+	  "explanation": "主语 I 搭配 be 动词 am。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "be going to"
+	},
+	{
+	  "prompt": "We ___ going to have a picnic tomorrow.",
+	  "type": "choice",
+	  "options": [
+		"is",
+		"be",
+		"are",
+        "am"
+	  ],
+	  "answer": "are",
+	  "rarity": "common",
+	  "explanation": "主语 We 是复数，be 动词用 are。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "be going to"
+	},
+	{
+	  "prompt": "My mother is going to ___ dinner tonight.",
+	  "type": "choice",
+	  "options": [
+		"cooks",
+		"cooking",
+		"cooked",
+        "cook"
+	  ],
+	  "answer": "cook",
+	  "rarity": "common",
+	  "explanation": "be going to 后接动词原形 cook。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "计划活动"
+	},
+	{
+	  "prompt": "Amy is going to ___ a comic book tomorrow.",
+	  "type": "choice",
+	  "options": [
+		"buying",
+		"bought",
+		"buy",
+        "buys"
+	  ],
+	  "answer": "buy",
+	  "rarity": "common",
+	  "explanation": "be going to 后接动词原形 buy。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "计划活动"
+	},
+	{
+	  "prompt": "I'm going to visit my grandparents ___ Saturday.",
+	  "type": "choice",
+	  "options": [
+		"to",
+		"in",
+		"at",
+        "on"
+	  ],
+	  "answer": "on",
+	  "rarity": "common",
+	  "explanation": "具体某一天用介词 on，on Saturday。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "时间表达"
+	},
+	{
+	  "prompt": "—What are you going to do? —___",
+	  "type": "choice",
+	  "options": [
+		"I'm reading now.",
+		"I'm going to read a book.",
+		"I like books.",
+        "I read a book yesterday."
+	  ],
+	  "answer": "I'm going to read a book.",
+	  "rarity": "common",
+	  "explanation": "问将来的计划，答语要用 be going to。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "—Is she going to visit her aunt? —No, she ___.",
+	  "type": "choice",
+	  "options": [
+		"aren't",
+		"won't",
+		"doesn't",
+        "isn't"
+	  ],
+	  "answer": "isn't",
+	  "rarity": "common",
+	  "explanation": "Is she 的否定答语是 No, she isn't。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "be going to"
+	},
+	{
+	  "prompt": "I'm going to ___ (拜访) my grandparents.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "visit",
+	  "rarity": "common",
+	  "explanation": "拜访某人用 visit，be going to 后接动词原形。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "计划活动",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "—What are you going to do tomorrow? —I'm going to ___ (看) a film.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "see",
+	  "rarity": "common",
+	  "explanation": "看电影用 see a film。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "计划活动",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "We are going to have a picnic ___ (明天).",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "tomorrow",
+	  "rarity": "common",
+	  "explanation": "明天是 tomorrow，表示将来时间。",
+	  "level": 0,
+	  "unit": 3,
+	  "topic": "时间表达",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "—What are you going to do next week? —I ___ visit my uncle.",
+	  "type": "choice",
+	  "options": [
+		"go to",
+		"are going to",
+		"am going to",
+        "is going to"
+	  ],
+	  "answer": "am going to",
+	  "rarity": "rare",
+	  "explanation": "主语 I 用 am going to。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "be going to"
+	},
+	{
+	  "prompt": "—What ___ Sarah going to do this evening?",
+	  "type": "choice",
+	  "options": [
+		"am",
+		"is",
+		"does",
+        "are"
+	  ],
+	  "answer": "is",
+	  "rarity": "rare",
+	  "explanation": "主语 Sarah 是第三人称单数，be 动词用 is。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "be going to"
+	},
+	{
+	  "prompt": "They ___ going to take a trip next month.",
+	  "type": "choice",
+	  "options": [
+		"am",
+		"is",
+		"are",
+        "be"
+	  ],
+	  "answer": "are",
+	  "rarity": "rare",
+	  "explanation": "主语 They 是复数，be 动词用 are。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "be going to"
+	},
+	{
+	  "prompt": "—___ are you going? —I'm going to the cinema.",
+	  "type": "choice",
+	  "options": [
+		"When",
+		"How",
+		"What",
+        "Where"
+	  ],
+	  "answer": "Where",
+	  "rarity": "rare",
+	  "explanation": "答语是地点，用 Where 提问。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "疑问词"
+	},
+	{
+	  "prompt": "—___ are you going to do? —I'm going to clean my room.",
+	  "type": "choice",
+	  "options": [
+		"What",
+		"Where",
+		"When",
+        "Who"
+	  ],
+	  "answer": "What",
+	  "rarity": "rare",
+	  "explanation": "答语是做的事情，用 What 提问。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "疑问词"
+	},
+	{
+	  "prompt": "—When are you going to the supermarket? —___",
+	  "type": "choice",
+	  "options": [
+		"Next Sunday.",
+		"By bus.",
+		"With my sister.",
+        "At the supermarket."
+	  ],
+	  "answer": "Next Sunday.",
+	  "rarity": "rare",
+	  "explanation": "When 问时间，答语用 Next Sunday。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "时间表达"
+	},
+	{
+	  "prompt": "My father is going to ___ me to the zoo.",
+	  "type": "choice",
+	  "options": [
+		"taking",
+		"took",
+		"take",
+        "takes"
+	  ],
+	  "answer": "take",
+	  "rarity": "rare",
+	  "explanation": "be going to 后接动词原形 take。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "计划活动"
+	},
+	{
+	  "prompt": "We're going to visit the Great Wall ___ week.",
+	  "type": "choice",
+	  "options": [
+		"next",
+		"last",
+		"yesterday",
+        "now"
+	  ],
+	  "answer": "next",
+	  "rarity": "rare",
+	  "explanation": "be going to 表将来，时间状语用 next week。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "时间表达"
+	},
+	{
+	  "prompt": "—Are they going to have a picnic? —Yes, they ___.",
+	  "type": "choice",
+	  "options": [
+		"do",
+		"is",
+		"am",
+        "are"
+	  ],
+	  "answer": "are",
+	  "rarity": "rare",
+	  "explanation": "Are they 的肯定答语是 Yes, they are。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "be going to"
+	},
+	{
+	  "prompt": "She is going to buy a gift ___ her mother.",
+	  "type": "choice",
+	  "options": [
+		"to",
+		"at",
+		"of",
+        "for"
+	  ],
+	  "answer": "for",
+	  "rarity": "rare",
+	  "explanation": "buy sth. for sb. 表示为某人买某物。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "介词"
+	},
+	{
+	  "prompt": "Look at the clouds! It ___ going to rain.",
+	  "type": "choice",
+	  "options": [
+		"are",
+		"is",
+		"am",
+        "be"
+	  ],
+	  "answer": "is",
+	  "rarity": "rare",
+	  "explanation": "主语 It 是第三人称单数，be 动词用 is。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "be going to"
+	},
+	{
+	  "prompt": "—What is Mike going to do on the weekend? —He ___ his grandparents.",
+	  "type": "choice",
+	  "options": [
+		"are going to visit",
+		"is visit",
+		"going to visit",
+        "is going to visit"
+	  ],
+	  "answer": "is going to visit",
+	  "rarity": "rare",
+	  "explanation": "主语 He 用 is going to，后接动词原形 visit。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "be going to"
+	},
+	{
+	  "prompt": "I'm going to read a story ___ the evening.",
+	  "type": "choice",
+	  "options": [
+		"in",
+		"to",
+		"at",
+        "on"
+	  ],
+	  "answer": "in",
+	  "rarity": "rare",
+	  "explanation": "在晚上用 in the evening。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "介词"
+	},
+	{
+	  "prompt": "—Are you going to see a film tonight? —No, I'm ___.",
+	  "type": "choice",
+	  "options": [
+		"isn't",
+		"not",
+		"no",
+        "don't"
+	  ],
+	  "answer": "not",
+	  "rarity": "rare",
+	  "explanation": "be 动词的否定在 be 后加 not，I'm not。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "be going to"
+	},
+	{
+	  "prompt": "We are going to ___ a picnic in the park.",
+	  "type": "choice",
+	  "options": [
+		"has",
+		"have",
+		"having",
+        "had"
+	  ],
+	  "answer": "have",
+	  "rarity": "rare",
+	  "explanation": "have a picnic 表示野餐，be going to 后用原形。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "计划活动"
+	},
+	{
+	  "prompt": "—What ___ (be) you going to do? —I'm going to swim.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "are",
+	  "rarity": "rare",
+	  "explanation": "主语 you 搭配 be 动词 are，构成 are going to。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "be going to",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "—___ (be) she going to visit her aunt? —Yes, she is.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "Is",
+	  "rarity": "rare",
+	  "explanation": "一般疑问句把 be 动词提前，主语 she 用 Is。",
+	  "level": 1,
+	  "unit": 3,
+	  "topic": "be going to",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "Mike is going to visit his grandparents on Saturday morning. On Sunday evening, he is going to see a film with his parents.\nQuestion: When is Mike going to see a film?",
+	  "type": "choice",
+	  "options": [
+		"On Sunday evening.",
+		"On Sunday morning.",
+		"On Saturday morning.",
+        "Next Saturday."
+	  ],
+	  "answer": "On Sunday evening.",
+	  "rarity": "epic",
+	  "explanation": "短文说周日晚他要和父母看电影。",
+	  "level": 2,
+	  "unit": 3,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "Lily: What are you going to do this weekend?\nTom: I'm going to take a trip to the lake by bike.\nQuestion: How is Tom going to the lake?",
+	  "type": "choice",
+	  "options": [
+		"On foot.",
+		"By bus.",
+		"By train.",
+        "By bike."
+	  ],
+	  "answer": "By bike.",
+	  "rarity": "epic",
+	  "explanation": "Tom 说骑自行车去湖边，选 By bike。",
+	  "level": 2,
+	  "unit": 3,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "—What are you going to do ___? —I'm going to visit my grandparents.",
+	  "type": "choice",
+	  "options": [
+		"last weekend",
+		"next weekend",
+		"last Monday",
+        "yesterday"
+	  ],
+	  "answer": "next weekend",
+	  "rarity": "epic",
+	  "explanation": "答语用 be going to 表将来，时间状语也要用将来时间 next weekend。",
+	  "level": 2,
+	  "unit": 3,
+	  "topic": "时间表达"
+	},
+	{
+	  "prompt": "Which sentence about Amy's plan is correct?",
+	  "type": "choice",
+	  "options": [
+		"She going to visit her aunt tomorrow.",
+		"She are going to visit her aunt tomorrow.",
+		"She is going to visits her aunt tomorrow.",
+        "She is going to visit her aunt tomorrow."
+	  ],
+	  "answer": "She is going to visit her aunt tomorrow.",
+	  "rarity": "epic",
+	  "explanation": "be going to 后接动词原形，且主语 She 用 is。",
+	  "level": 2,
+	  "unit": 3,
+	  "topic": "句子改错"
+	},
+	{
+	  "prompt": "—What is he going to do? —He ___ see a film.",
+	  "type": "choice",
+	  "options": [
+		"is going to",
+		"goes to",
+		"go to",
+        "are going to"
+	  ],
+	  "answer": "is going to",
+	  "rarity": "epic",
+	  "explanation": "主语 He 用 is going to + 动词原形。",
+	  "level": 2,
+	  "unit": 3,
+	  "topic": "be going to"
+	},
+	{
+	  "prompt": "Tom and Amy ___ going to take a trip next week.",
+	  "type": "choice",
+	  "options": [
+		"am",
+		"are",
+		"be",
+        "is"
+	  ],
+	  "answer": "are",
+	  "rarity": "epic",
+	  "explanation": "主语是两个人，be 动词用 are。",
+	  "level": 2,
+	  "unit": 3,
+	  "topic": "be going to"
+	},
+	{
+	  "prompt": "—Are you going to the bookstore? —___",
+	  "type": "choice",
+	  "options": [
+		"Yes, I will.",
+		"Yes, I do.",
+		"Yes, I am.",
+        "Yes, I can."
+	  ],
+	  "answer": "Yes, I am.",
+	  "rarity": "epic",
+	  "explanation": "Are you 的答语要用 am，不能换成 do / will / can。",
+	  "level": 2,
+	  "unit": 3,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "—What ___ (be) they going to do this afternoon? —They're going to play football.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "are",
+	  "rarity": "epic",
+	  "explanation": "主语 they 是复数，be 动词用 are。",
+	  "level": 2,
+	  "unit": 3,
+	  "topic": "be going to",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "—What are your hobbies? —I like ___.",
+	  "type": "choice",
+	  "options": [
+		"reading stories",
+		"reads stories",
+		"to reading stories",
+        "read stories"
+	  ],
+	  "answer": "reading stories",
+	  "rarity": "common",
+	  "explanation": "like 后接动名词，read 变 reading。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "爱好词汇"
+	},
+	{
+	  "prompt": "My hobby is ___ kung fu.",
+	  "type": "choice",
+	  "options": [
+		"doing",
+		"do",
+		"did",
+        "does"
+	  ],
+	  "answer": "doing",
+	  "rarity": "common",
+	  "explanation": "do kung fu 的动名词形式是 doing kung fu。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "爱好词汇"
+	},
+	{
+	  "prompt": "He likes ___ football after school.",
+	  "type": "choice",
+	  "options": [
+		"plays",
+		"played",
+		"play",
+        "playing"
+	  ],
+	  "answer": "playing",
+	  "rarity": "common",
+	  "explanation": "like 后接动词 -ing 形式，play 变 playing。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "爱好词汇"
+	},
+	{
+	  "prompt": "—Do you like singing? —Yes, I ___.",
+	  "type": "choice",
+	  "options": [
+		"am",
+		"does",
+		"do",
+        "is"
+	  ],
+	  "answer": "do",
+	  "rarity": "common",
+	  "explanation": "Do you 的肯定答语是 Yes, I do。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "一般现在时"
+	},
+	{
+	  "prompt": "—Does he live in Beijing? —Yes, he ___.",
+	  "type": "choice",
+	  "options": [
+		"do",
+		"does",
+		"am",
+        "is"
+	  ],
+	  "answer": "does",
+	  "rarity": "common",
+	  "explanation": "Does he 的肯定答语是 Yes, he does。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "一般现在时"
+	},
+	{
+	  "prompt": "She ___ in Shanghai.",
+	  "type": "choice",
+	  "options": [
+		"live",
+		"living",
+		"lives",
+        "lived"
+	  ],
+	  "answer": "lives",
+	  "rarity": "common",
+	  "explanation": "主语 She 是第三人称单数，live 变 lives。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "I have a pen pal. He ___ in Canada.",
+	  "type": "choice",
+	  "options": [
+		"lives",
+		"live",
+		"living",
+        "is live"
+	  ],
+	  "answer": "lives",
+	  "rarity": "common",
+	  "explanation": "主语 He 是第三人称单数，用 lives。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "—What is your hobby? —My hobby is ___.",
+	  "type": "choice",
+	  "options": [
+		"danced",
+		"dances",
+		"dance",
+        "dancing"
+	  ],
+	  "answer": "dancing",
+	  "rarity": "common",
+	  "explanation": "hobby 后接动名词，dance 去 e 加 ing。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "爱好词汇"
+	},
+	{
+	  "prompt": "We like ___ pictures.",
+	  "type": "choice",
+	  "options": [
+		"draws",
+		"draw",
+		"drawing",
+        "drew"
+	  ],
+	  "answer": "drawing",
+	  "rarity": "common",
+	  "explanation": "like 后接动名词 drawing。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "爱好词汇"
+	},
+	{
+	  "prompt": "He ___ reading stories.",
+	  "type": "choice",
+	  "options": [
+		"likes",
+		"liked",
+		"liking",
+        "like"
+	  ],
+	  "answer": "likes",
+	  "rarity": "common",
+	  "explanation": "主语 He 是第三人称单数，like 变 likes。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "—What is his hobby? —He likes ___.",
+	  "type": "choice",
+	  "options": [
+		"sang",
+		"sing",
+		"singing",
+        "sings"
+	  ],
+	  "answer": "singing",
+	  "rarity": "common",
+	  "explanation": "like 后接动名词 singing。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "爱好词汇"
+	},
+	{
+	  "prompt": "Do you ___ TV every evening?",
+	  "type": "choice",
+	  "options": [
+		"watching",
+		"watched",
+		"watches",
+        "watch"
+	  ],
+	  "answer": "watch",
+	  "rarity": "common",
+	  "explanation": "Do 引导的疑问句后用动词原形 watch。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "一般现在时"
+	},
+	{
+	  "prompt": "—Does your sister like music? —No, she ___.",
+	  "type": "choice",
+	  "options": [
+		"isn't",
+		"don't",
+		"doesn't",
+        "aren't"
+	  ],
+	  "answer": "doesn't",
+	  "rarity": "common",
+	  "explanation": "Does she 的否定答语用 doesn't。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "一般现在时"
+	},
+	{
+	  "prompt": "Which one is a hobby?",
+	  "type": "choice",
+	  "options": [
+		"the library",
+		"reading books",
+		"a book",
+        "read"
+	  ],
+	  "answer": "reading books",
+	  "rarity": "common",
+	  "explanation": "reading books 是动名词短语，表示爱好。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "词义辨析"
+	},
+	{
+	  "prompt": "He likes ___ (游泳) in summer.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "swimming",
+	  "rarity": "common",
+	  "explanation": "like 后接动名词，swim 双写 m 加 ing 变成 swimming。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "爱好词汇",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "My pen pal ___ (居住) in Australia.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "lives",
+	  "rarity": "common",
+	  "explanation": "主语 My pen pal 是第三人称单数，live 变 lives。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "三单",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "—Do you like playing the piano? —Yes, I ___.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "do",
+	  "rarity": "common",
+	  "explanation": "Do you 的肯定答语用 Yes, I do。",
+	  "level": 0,
+	  "unit": 4,
+	  "topic": "一般现在时",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "—___ your pen pal live in London?",
+	  "type": "choice",
+	  "options": [
+		"Are",
+		"Is",
+		"Do",
+        "Does"
+	  ],
+	  "answer": "Does",
+	  "rarity": "rare",
+	  "explanation": "主语 your pen pal 是第三人称单数，助动词用 Does。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "一般现在时"
+	},
+	{
+	  "prompt": "—What ___ your hobbies?",
+	  "type": "choice",
+	  "options": [
+		"does",
+		"are",
+		"is",
+        "do"
+	  ],
+	  "answer": "are",
+	  "rarity": "rare",
+	  "explanation": "hobbies 是复数，be 动词用 are。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "be 动词"
+	},
+	{
+	  "prompt": "My pen pal ___ English in a school.",
+	  "type": "choice",
+	  "options": [
+		"teach",
+		"teaches",
+		"teaching",
+        "taught"
+	  ],
+	  "answer": "teaches",
+	  "rarity": "rare",
+	  "explanation": "主语是第三人称单数，teach 加 es 变 teaches。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "He likes playing football, ___ he doesn't like playing basketball.",
+	  "type": "choice",
+	  "options": [
+		"but",
+		"and",
+		"so",
+        "or"
+	  ],
+	  "answer": "but",
+	  "rarity": "rare",
+	  "explanation": "前后意思相反，用转折连词 but。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "连词"
+	},
+	{
+	  "prompt": "—Does Amy live in Sydney? —No, she ___.",
+	  "type": "choice",
+	  "options": [
+		"aren't",
+		"don't",
+		"doesn't",
+        "isn't"
+	  ],
+	  "answer": "doesn't",
+	  "rarity": "rare",
+	  "explanation": "Does she 的否定答语是 No, she doesn't。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "一般现在时"
+	},
+	{
+	  "prompt": "I'm writing ___ email to my pen pal.",
+	  "type": "choice",
+	  "options": [
+		"/",
+		"an",
+		"the",
+        "a"
+	  ],
+	  "answer": "an",
+	  "rarity": "rare",
+	  "explanation": "email 以元音音素开头，泛指一封用 an。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "冠词"
+	},
+	{
+	  "prompt": "My pen pal is a boy. ___ name is Peter.",
+	  "type": "choice",
+	  "options": [
+		"He",
+		"Him",
+		"Her",
+        "His"
+	  ],
+	  "answer": "His",
+	  "rarity": "rare",
+	  "explanation": "Peter 是男孩，修饰 name 用 His。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "物主代词"
+	},
+	{
+	  "prompt": "She likes ___ stories to children.",
+	  "type": "choice",
+	  "options": [
+		"read",
+		"reads",
+		"reading",
+        "readed"
+	  ],
+	  "answer": "reading",
+	  "rarity": "rare",
+	  "explanation": "like 后接动名词 reading。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "爱好词汇"
+	},
+	{
+	  "prompt": "My brother likes doing kung fu. He ___ it every morning.",
+	  "type": "choice",
+	  "options": [
+		"does",
+		"did",
+		"doing",
+        "do"
+	  ],
+	  "answer": "does",
+	  "rarity": "rare",
+	  "explanation": "every morning 表习惯，主语 He 用 does。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "—Does he teach maths? —Yes, he ___.",
+	  "type": "choice",
+	  "options": [
+		"is",
+		"teaches",
+		"does",
+        "do"
+	  ],
+	  "answer": "does",
+	  "rarity": "rare",
+	  "explanation": "Does he 的肯定答语是 Yes, he does。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "一般现在时"
+	},
+	{
+	  "prompt": "My friends ___ playing basketball.",
+	  "type": "choice",
+	  "options": [
+		"like",
+		"likes",
+		"liking",
+        "is like"
+	  ],
+	  "answer": "like",
+	  "rarity": "rare",
+	  "explanation": "主语 My friends 是复数，动词用原形 like。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "主谓一致"
+	},
+	{
+	  "prompt": "Tom ___ not like reading stories.",
+	  "type": "choice",
+	  "options": [
+		"does",
+		"is",
+		"are",
+        "do"
+	  ],
+	  "answer": "does",
+	  "rarity": "rare",
+	  "explanation": "主语 Tom 是第三人称单数，否定用 does not。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "助动词"
+	},
+	{
+	  "prompt": "—What are your hobbies? —I like swimming ___ singing.",
+	  "type": "choice",
+	  "options": [
+		"so",
+		"or",
+		"but",
+        "and"
+	  ],
+	  "answer": "and",
+	  "rarity": "rare",
+	  "explanation": "两者都喜欢的并列关系用 and。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "连词"
+	},
+	{
+	  "prompt": "He lives ___ a small town.",
+	  "type": "choice",
+	  "options": [
+		"in",
+		"to",
+		"at",
+        "on"
+	  ],
+	  "answer": "in",
+	  "rarity": "rare",
+	  "explanation": "住在某个城镇里用 live in。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "介词"
+	},
+	{
+	  "prompt": "—Does she study English? —Yes, she ___ English every day.",
+	  "type": "choice",
+	  "options": [
+		"study",
+		"studied",
+		"studies",
+        "studying"
+	  ],
+	  "answer": "studies",
+	  "rarity": "rare",
+	  "explanation": "主语 she 是第三人称单数，study 变 studies。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "He ___ (teach) us English.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "teaches",
+	  "rarity": "rare",
+	  "explanation": "主语 He 是第三人称单数，teach 加 es 变 teaches。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "三单",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "—___ (do) your pen pal live in China? —Yes, he does.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "Does",
+	  "rarity": "rare",
+	  "explanation": "主语 your pen pal 是第三人称单数，助动词用 Does。",
+	  "level": 1,
+	  "unit": 4,
+	  "topic": "一般现在时",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "I have a new pen pal. His name is John. He lives in New York. He likes playing football and reading stories. He doesn't like singing.\nQuestion: What doesn't John like?",
+	  "type": "choice",
+	  "options": [
+		"Reading stories.",
+		"Singing.",
+		"Living in New York.",
+        "Playing football."
+	  ],
+	  "answer": "Singing.",
+	  "rarity": "epic",
+	  "explanation": "短文最后一句说他不喜欢唱歌。",
+	  "level": 2,
+	  "unit": 4,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "Amy is my pen pal. She lives in London. She likes dancing and swimming. She often teaches me English on the computer.\nQuestion: What does Amy often do on the computer?",
+	  "type": "choice",
+	  "options": [
+		"She plays football.",
+		"She teaches me English.",
+		"She sings songs.",
+        "She reads stories."
+	  ],
+	  "answer": "She teaches me English.",
+	  "rarity": "epic",
+	  "explanation": "短文说她常在电脑上教我英语。",
+	  "level": 2,
+	  "unit": 4,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "Which sentence about hobbies is correct?",
+	  "type": "choice",
+	  "options": [
+		"He likes playing the piano.",
+		"He likes play the piano.",
+		"He likes plays the piano.",
+        "He like playing the piano."
+	  ],
+	  "answer": "He likes playing the piano.",
+	  "rarity": "epic",
+	  "explanation": "like 后接动名词，且主语 He 要用 likes。",
+	  "level": 2,
+	  "unit": 4,
+	  "topic": "句子改错"
+	},
+	{
+	  "prompt": "—What are Peter's hobbies? —___",
+	  "type": "choice",
+	  "options": [
+		"He is doing kung fu.",
+		"He likes doing kung fu.",
+		"He can kung fu.",
+        "He does kung fu yesterday."
+	  ],
+	  "answer": "He likes doing kung fu.",
+	  "rarity": "epic",
+	  "explanation": "问爱好要答 like + 动名词，其余选项语法或时态不对。",
+	  "level": 2,
+	  "unit": 4,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "—Does your pen pal live in Australia? —___",
+	  "type": "choice",
+	  "options": [
+		"No, he doesn't live.",
+		"Yes, he live in Canada.",
+		"No, he lives in Canada.",
+        "No, he don't."
+	  ],
+	  "answer": "No, he lives in Canada.",
+	  "rarity": "epic",
+	  "explanation": "否定回答要说明实际居住地，且 live 要用第三人称单数 lives。",
+	  "level": 2,
+	  "unit": 4,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "The word “hobby” means ___.",
+	  "type": "choice",
+	  "options": [
+		"天气",
+		"职业",
+		"爱好",
+        "地点"
+	  ],
+	  "answer": "爱好",
+	  "rarity": "epic",
+	  "explanation": "hobby 表示业余爱好。",
+	  "level": 2,
+	  "unit": 4,
+	  "topic": "词义辨析"
+	},
+	{
+	  "prompt": "—What does your pen pal like? —___",
+	  "type": "choice",
+	  "options": [
+		"He like swimming.",
+		"He is like swimming.",
+		"He likes swimming and reading.",
+        "He likes swim."
+	  ],
+	  "answer": "He likes swimming and reading.",
+	  "rarity": "epic",
+	  "explanation": "主语 He 用 likes，后面接动名词 swimming 和 reading。",
+	  "level": 2,
+	  "unit": 4,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "She likes ___ (sing) and dancing.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "singing",
+	  "rarity": "epic",
+	  "explanation": "like 后接动名词，sing 变 singing。",
+	  "level": 2,
+	  "unit": 4,
+	  "topic": "爱好词汇",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "My father makes cars in a big building. He is a ___.",
+	  "type": "choice",
+	  "options": [
+		"factory worker",
+		"fisherman",
+		"postman",
+        "pilot"
+	  ],
+	  "answer": "factory worker",
+	  "rarity": "common",
+	  "explanation": "在工厂里造汽车的工人是 factory worker。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "职业词汇"
+	},
+	{
+	  "prompt": "A ___ works in a school and teaches students.",
+	  "type": "choice",
+	  "options": [
+		"teacher",
+		"pilot",
+		"postman",
+        "fisherman"
+	  ],
+	  "answer": "teacher",
+	  "rarity": "common",
+	  "explanation": "在学校教学生的是老师 teacher。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "职业词汇"
+	},
+	{
+	  "prompt": "A ___ delivers letters and newspapers.",
+	  "type": "choice",
+	  "options": [
+		"pilot",
+		"scientist",
+		"coach",
+        "postman"
+	  ],
+	  "answer": "postman",
+	  "rarity": "common",
+	  "explanation": "送信和报纸的是邮递员 postman。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "职业词汇"
+	},
+	{
+	  "prompt": "A ___ flies a plane.",
+	  "type": "choice",
+	  "options": [
+		"pilot",
+		"postman",
+		"coach",
+        "scientist"
+	  ],
+	  "answer": "pilot",
+	  "rarity": "common",
+	  "explanation": "驾驶飞机的是飞行员 pilot。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "职业词汇"
+	},
+	{
+	  "prompt": "A ___ works at sea.",
+	  "type": "choice",
+	  "options": [
+		"factory worker",
+		"fisherman",
+		"doctor",
+        "teacher"
+	  ],
+	  "answer": "fisherman",
+	  "rarity": "common",
+	  "explanation": "在海上工作的是渔民 fisherman。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "职业词汇"
+	},
+	{
+	  "prompt": "A ___ works in a gym and teaches sports.",
+	  "type": "choice",
+	  "options": [
+		"scientist",
+		"coach",
+		"postman",
+        "businessman"
+	  ],
+	  "answer": "coach",
+	  "rarity": "common",
+	  "explanation": "在体育馆教运动的是教练 coach。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "职业词汇"
+	},
+	{
+	  "prompt": "A ___ works in a science lab.",
+	  "type": "choice",
+	  "options": [
+		"fisherman",
+		"postman",
+		"pilot",
+        "scientist"
+	  ],
+	  "answer": "scientist",
+	  "rarity": "common",
+	  "explanation": "在科学实验室工作的是科学家 scientist。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "职业词汇"
+	},
+	{
+	  "prompt": "—What ___ your mother do? —She is a nurse.",
+	  "type": "choice",
+	  "options": [
+		"does",
+		"is",
+		"do",
+        "are"
+	  ],
+	  "answer": "does",
+	  "rarity": "common",
+	  "explanation": "主语 your mother 是第三人称单数，助动词用 does。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "特殊疑问句"
+	},
+	{
+	  "prompt": "—What does he do? —He is a ___.",
+	  "type": "choice",
+	  "options": [
+		"a business",
+		"business",
+		"businesses",
+        "businessman"
+	  ],
+	  "answer": "businessman",
+	  "rarity": "common",
+	  "explanation": "问职业要答表示人的名词 businessman。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "职业词汇"
+	},
+	{
+	  "prompt": "My aunt is a police ___.",
+	  "type": "choice",
+	  "options": [
+		"office",
+		"officers",
+		"officer",
+        "officer's"
+	  ],
+	  "answer": "officer",
+	  "rarity": "common",
+	  "explanation": "警察是 police officer，officer 不能写成 office。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "职业词汇"
+	},
+	{
+	  "prompt": "—Where does Tom work? —He works ___ a factory.",
+	  "type": "choice",
+	  "options": [
+		"in",
+		"at sea",
+		"to",
+        "on"
+	  ],
+	  "answer": "in",
+	  "rarity": "common",
+	  "explanation": "在工厂里工作用 work in a factory。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "工作地点"
+	},
+	{
+	  "prompt": "A postman works in a ___.",
+	  "type": "choice",
+	  "options": [
+		"gym",
+		"post office",
+		"plane",
+        "sea"
+	  ],
+	  "answer": "post office",
+	  "rarity": "common",
+	  "explanation": "邮递员在邮局 post office 工作。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "工作地点"
+	},
+	{
+	  "prompt": "—What does your father do? —___",
+	  "type": "choice",
+	  "options": [
+		"He likes football.",
+		"He is at home.",
+		"He is fine.",
+        "He is a coach."
+	  ],
+	  "answer": "He is a coach.",
+	  "rarity": "common",
+	  "explanation": "问职业要回答 He is a + 职业。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "Which one is a job?",
+	  "type": "choice",
+	  "options": [
+		"fishing",
+		"fisherman",
+		"fish",
+        "to fish"
+	  ],
+	  "answer": "fisherman",
+	  "rarity": "common",
+	  "explanation": "fisherman 是表示人的职业名词。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "词义辨析"
+	},
+	{
+	  "prompt": "A ___ (飞行员) flies a plane.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "pilot",
+	  "rarity": "common",
+	  "explanation": "飞行员是 pilot，注意拼写。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "职业词汇",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "My father is a factory ___ (工人).",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "worker",
+	  "rarity": "common",
+	  "explanation": "工人是 worker，factory worker 表示工厂工人。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "职业词汇",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "My mother works ___ (在) a school.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "in",
+	  "rarity": "common",
+	  "explanation": "在某个场所里工作用 work in + 地点。",
+	  "level": 0,
+	  "unit": 5,
+	  "topic": "工作地点",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "—___ does your father work? —He works in a hospital.",
+	  "type": "choice",
+	  "options": [
+		"Where",
+		"When",
+		"What",
+        "How"
+	  ],
+	  "answer": "Where",
+	  "rarity": "rare",
+	  "explanation": "答语是工作地点，用 Where 提问。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "工作地点"
+	},
+	{
+	  "prompt": "—How ___ he go to work? —By bus.",
+	  "type": "choice",
+	  "options": [
+		"are",
+		"is",
+		"does",
+        "do"
+	  ],
+	  "answer": "does",
+	  "rarity": "rare",
+	  "explanation": "主语 he 是第三人称单数，助动词用 does。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "My mother ___ at a university.",
+	  "type": "choice",
+	  "options": [
+		"work",
+		"works",
+		"worked",
+        "working"
+	  ],
+	  "answer": "works",
+	  "rarity": "rare",
+	  "explanation": "主语 My mother 是第三人称单数，用 works。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "—What does she do? —She ___ a scientist.",
+	  "type": "choice",
+	  "options": [
+		"is",
+		"works",
+		"does",
+        "do"
+	  ],
+	  "answer": "is",
+	  "rarity": "rare",
+	  "explanation": "问职业的答语用 She is a + 职业。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "be 动词"
+	},
+	{
+	  "prompt": "He works ___ sea.",
+	  "type": "choice",
+	  "options": [
+		"in",
+		"to",
+		"at",
+        "on"
+	  ],
+	  "answer": "at",
+	  "rarity": "rare",
+	  "explanation": "在海上工作用固定短语 work at sea。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "工作地点"
+	},
+	{
+	  "prompt": "My uncle is a businessman. He often goes to other countries ___ plane.",
+	  "type": "choice",
+	  "options": [
+		"with",
+		"on",
+		"by",
+        "in"
+	  ],
+	  "answer": "by",
+	  "rarity": "rare",
+	  "explanation": "乘飞机用 by plane。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "交通方式"
+	},
+	{
+	  "prompt": "—Where ___ your aunt work? —She works in a gym.",
+	  "type": "choice",
+	  "options": [
+		"do",
+		"are",
+		"does",
+        "is"
+	  ],
+	  "answer": "does",
+	  "rarity": "rare",
+	  "explanation": "主语 your aunt 是第三人称单数，助动词用 does。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "A coach works in a ___.",
+	  "type": "choice",
+	  "options": [
+		"gym",
+		"sea",
+		"post office",
+        "hospital"
+	  ],
+	  "answer": "gym",
+	  "rarity": "rare",
+	  "explanation": "教练在体育馆 gym 工作。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "工作地点"
+	},
+	{
+	  "prompt": "—Is your mother a teacher? —Yes, she ___.",
+	  "type": "choice",
+	  "options": [
+		"is",
+		"does",
+		"do",
+        "are"
+	  ],
+	  "answer": "is",
+	  "rarity": "rare",
+	  "explanation": "Is she 的肯定答语是 Yes, she is。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "be 动词"
+	},
+	{
+	  "prompt": "What ___ your parents do?",
+	  "type": "choice",
+	  "options": [
+		"does",
+		"do",
+		"is",
+        "are"
+	  ],
+	  "answer": "do",
+	  "rarity": "rare",
+	  "explanation": "主语 your parents 是复数，助动词用 do。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "助动词"
+	},
+	{
+	  "prompt": "My brother studies hard. He wants to be a ___.",
+	  "type": "choice",
+	  "options": [
+		"science",
+		"scientists",
+		"scientist",
+        "scientific"
+	  ],
+	  "answer": "scientist",
+	  "rarity": "rare",
+	  "explanation": "表示“科学家”这个人是 scientist。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "词形变化"
+	},
+	{
+	  "prompt": "—What does Mike's father do? —He is a ___. He works on a boat.",
+	  "type": "choice",
+	  "options": [
+		"coach",
+		"postman",
+		"fisherman",
+        "pilot"
+	  ],
+	  "answer": "fisherman",
+	  "rarity": "rare",
+	  "explanation": "在船上工作的是渔民 fisherman。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "职业词汇"
+	},
+	{
+	  "prompt": "She works in a school. She is a ___.",
+	  "type": "choice",
+	  "options": [
+		"head teacher",
+		"businessman",
+		"pilot",
+        "fisherman"
+	  ],
+	  "answer": "head teacher",
+	  "rarity": "rare",
+	  "explanation": "在学校负责管理工作的是校长 head teacher。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "职业词汇"
+	},
+	{
+	  "prompt": "—Where does the fisherman work? —He works ___ a boat.",
+	  "type": "choice",
+	  "options": [
+		"to",
+		"on",
+		"in",
+        "at"
+	  ],
+	  "answer": "on",
+	  "rarity": "rare",
+	  "explanation": "在船上用 on a boat。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "工作地点"
+	},
+	{
+	  "prompt": "A ___ often goes to other countries for business.",
+	  "type": "choice",
+	  "options": [
+		"fisherman",
+		"businessman",
+		"postman",
+        "coach"
+	  ],
+	  "answer": "businessman",
+	  "rarity": "rare",
+	  "explanation": "经常出国做生意的是商人 businessman。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "职业词汇"
+	},
+	{
+	  "prompt": "—What ___ (do) your father do? —He is a pilot.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "does",
+	  "rarity": "rare",
+	  "explanation": "主语 your father 是第三人称单数，助动词用 does。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "三单",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "My mother ___ (work) in a hospital.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "works",
+	  "rarity": "rare",
+	  "explanation": "主语 My mother 是第三人称单数，work 变 works。",
+	  "level": 1,
+	  "unit": 5,
+	  "topic": "三单",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "Mike's father is a fisherman. He works on a boat at sea. He goes to work by boat.\nQuestion: Where does Mike's father work?",
+	  "type": "choice",
+	  "options": [
+		"In a factory.",
+		"In a gym.",
+		"At a university.",
+        "On a boat at sea."
+	  ],
+	  "answer": "On a boat at sea.",
+	  "rarity": "epic",
+	  "explanation": "短文说他爸爸在海上的一艘船上工作。",
+	  "level": 2,
+	  "unit": 5,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "Lisa is a coach. She works in a gym. She teaches children to play basketball. She goes to work by bike.\nQuestion: What does Lisa teach children to do?",
+	  "type": "choice",
+	  "options": [
+		"Play basketball.",
+		"Deliver letters.",
+		"Cook food.",
+        "Fly a plane."
+	  ],
+	  "answer": "Play basketball.",
+	  "rarity": "epic",
+	  "explanation": "短文说 Lisa 教孩子们打篮球。",
+	  "level": 2,
+	  "unit": 5,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "Which question about jobs is correct?",
+	  "type": "choice",
+	  "options": [
+		"What is your mother do?",
+		"What your mother does?",
+		"What do your mother do?",
+        "What does your mother do?"
+	  ],
+	  "answer": "What does your mother do?",
+	  "rarity": "epic",
+	  "explanation": "特殊疑问句要倒装，主语是第三人称单数用 does。",
+	  "level": 2,
+	  "unit": 5,
+	  "topic": "句子改错"
+	},
+	{
+	  "prompt": "—What does he do? —He is a scientist. —Where does he work? —___",
+	  "type": "choice",
+	  "options": [
+		"He works by bus.",
+		"He likes science.",
+		"He is fine.",
+        "He works at a university."
+	  ],
+	  "answer": "He works at a university.",
+	  "rarity": "epic",
+	  "explanation": "Where 问工作地点，要回答 He works at a university。",
+	  "level": 2,
+	  "unit": 5,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "—How does your father go to work? —___",
+	  "type": "choice",
+	  "options": [
+		"He works in a factory.",
+		"He goes to work at eight.",
+		"He is a worker.",
+        "He goes to work by car."
+	  ],
+	  "answer": "He goes to work by car.",
+	  "rarity": "epic",
+	  "explanation": "How 问交通方式，答语要用 by car 等表达。",
+	  "level": 2,
+	  "unit": 5,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "—Does your mother work at sea? —No, she ___. She works in a school.",
+	  "type": "choice",
+	  "options": [
+		"aren't",
+		"isn't",
+		"doesn't",
+        "don't"
+	  ],
+	  "answer": "doesn't",
+	  "rarity": "epic",
+	  "explanation": "Does she 的否定答语用 doesn't。",
+	  "level": 2,
+	  "unit": 5,
+	  "topic": "一般现在时"
+	},
+	{
+	  "prompt": "The word “businessman” means ___.",
+	  "type": "choice",
+	  "options": [
+		"渔民",
+		"教练",
+		"科学家",
+        "商人"
+	  ],
+	  "answer": "商人",
+	  "rarity": "epic",
+	  "explanation": "businessman 表示商人。",
+	  "level": 2,
+	  "unit": 5,
+	  "topic": "词义辨析"
+	},
+	{
+	  "prompt": "My uncle ___ (work) at sea, and he goes to work by boat.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "works",
+	  "rarity": "epic",
+	  "explanation": "主语 My uncle 是第三人称单数，work 变 works。",
+	  "level": 2,
+	  "unit": 5,
+	  "topic": "三单",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "I get a new bike. I feel ___.",
+	  "type": "choice",
+	  "options": [
+		"angry",
+		"happy",
+		"sad",
+        "afraid"
+	  ],
+	  "answer": "happy",
+	  "rarity": "common",
+	  "explanation": "得到新自行车心情是高兴的 happy。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "情绪词汇"
+	},
+	{
+	  "prompt": "My pet dog is lost. I feel ___.",
+	  "type": "choice",
+	  "options": [
+		"excited",
+		"sad",
+		"happy",
+        "angry"
+	  ],
+	  "answer": "sad",
+	  "rarity": "common",
+	  "explanation": "宠物丢了会难过 sad。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "情绪词汇"
+	},
+	{
+	  "prompt": "It's a scary film. The little girl is ___.",
+	  "type": "choice",
+	  "options": [
+		"happy",
+		"hungry",
+		"afraid",
+        "angry"
+	  ],
+	  "answer": "afraid",
+	  "rarity": "common",
+	  "explanation": "看恐怖电影会害怕 afraid。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "情绪词汇"
+	},
+	{
+	  "prompt": "The test is tomorrow. I'm ___ about it.",
+	  "type": "choice",
+	  "options": [
+		"happy",
+		"angry",
+		"worried",
+        "hungry"
+	  ],
+	  "answer": "worried",
+	  "rarity": "common",
+	  "explanation": "考试前会担心 worried。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "情绪词汇"
+	},
+	{
+	  "prompt": "You are ill. You should ___.",
+	  "type": "choice",
+	  "options": [
+		"see a doctor",
+		"play football",
+		"go swimming",
+        "see a film"
+	  ],
+	  "answer": "see a doctor",
+	  "rarity": "common",
+	  "explanation": "生病应该看医生 see a doctor。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "建议句型"
+	},
+	{
+	  "prompt": "It's cold outside. You should ___.",
+	  "type": "choice",
+	  "options": [
+		"wear a skirt",
+		"wear warm clothes",
+		"drink cold water",
+        "go swimming"
+	  ],
+	  "answer": "wear warm clothes",
+	  "rarity": "common",
+	  "explanation": "天冷应该穿暖和的衣服。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "建议句型"
+	},
+	{
+	  "prompt": "You are angry. You should ___.",
+	  "type": "choice",
+	  "options": [
+		"take a deep breath",
+		"shout at others",
+		"cry",
+        "run away"
+	  ],
+	  "answer": "take a deep breath",
+	  "rarity": "common",
+	  "explanation": "生气时应该深呼吸 take a deep breath。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "建议句型"
+	},
+	{
+	  "prompt": "—How do you feel? —I feel ___.",
+	  "type": "choice",
+	  "options": [
+		"happyly",
+		"happiness",
+		"happy",
+        "happily"
+	  ],
+	  "answer": "happy",
+	  "rarity": "common",
+	  "explanation": "feel 后接形容词 happy；happiness 是名词，happily 是副词，happyly 拼写错误。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "情绪词汇"
+	},
+	{
+	  "prompt": "—What's wrong? —___",
+	  "type": "choice",
+	  "options": [
+		"I feel sad.",
+		"I like apples.",
+		"I'm fine.",
+        "It's sunny."
+	  ],
+	  "answer": "I feel sad.",
+	  "rarity": "common",
+	  "explanation": "What's wrong 询问怎么了，答语说明感受。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "If you want to be strong, you should ___.",
+	  "type": "choice",
+	  "options": [
+		"eat more candy",
+		"watch TV",
+		"do more exercise",
+        "sleep late"
+	  ],
+	  "answer": "do more exercise",
+	  "rarity": "common",
+	  "explanation": "想变强壮应该多做运动。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "建议句型"
+	},
+	{
+	  "prompt": "—Are you happy? —Yes, I ___.",
+	  "type": "choice",
+	  "options": [
+		"am",
+		"do",
+		"are",
+        "is"
+	  ],
+	  "answer": "am",
+	  "rarity": "common",
+	  "explanation": "Are you 的肯定答语是 Yes, I am。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "be 动词"
+	},
+	{
+	  "prompt": "My mother is ill. I'm ___.",
+	  "type": "choice",
+	  "options": [
+		"hungry",
+		"worried",
+		"happy",
+        "excited"
+	  ],
+	  "answer": "worried",
+	  "rarity": "common",
+	  "explanation": "妈妈生病会担心 worried。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "情绪词汇"
+	},
+	{
+	  "prompt": "Which one is a feeling?",
+	  "type": "choice",
+	  "options": [
+		"autumn",
+		"arm",
+		"afraid",
+        "apple"
+	  ],
+	  "answer": "afraid",
+	  "rarity": "common",
+	  "explanation": "afraid 表示害怕，是情绪词。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "词义辨析"
+	},
+	{
+	  "prompt": "—How ___ she feel? —She feels sad.",
+	  "type": "choice",
+	  "options": [
+		"are",
+		"does",
+		"is",
+        "do"
+	  ],
+	  "answer": "does",
+	  "rarity": "common",
+	  "explanation": "主语 she 是第三人称单数，助动词用 does。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "I'm ___ (害怕) of dogs.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "afraid",
+	  "rarity": "common",
+	  "explanation": "be afraid of 表示害怕某物。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "情绪词汇",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "You should take a deep ___ (呼吸).",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "breath",
+	  "rarity": "common",
+	  "explanation": "take a deep breath 表示深呼吸。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "建议句型",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "It's cold. You should wear ___ (暖和的) clothes.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "warm",
+	  "rarity": "common",
+	  "explanation": "暖和的衣服是 warm clothes。",
+	  "level": 0,
+	  "unit": 6,
+	  "topic": "建议句型",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "—What's ___? —I feel angry.",
+	  "type": "choice",
+	  "options": [
+		"ill",
+		"wrong",
+		"happen",
+        "matter"
+	  ],
+	  "answer": "wrong",
+	  "rarity": "rare",
+	  "explanation": "询问怎么了用固定句型 What's wrong?。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "—Why are you sad? —___ I lost my keys.",
+	  "type": "choice",
+	  "options": [
+		"And",
+		"So",
+		"Because",
+        "But"
+	  ],
+	  "answer": "Because",
+	  "rarity": "rare",
+	  "explanation": "回答 Why 要用 Because 说明原因。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "原因表达"
+	},
+	{
+	  "prompt": "You should ___ a deep breath when you are angry.",
+	  "type": "choice",
+	  "options": [
+		"taking",
+		"takes",
+		"took",
+        "take"
+	  ],
+	  "answer": "take",
+	  "rarity": "rare",
+	  "explanation": "should 后接动词原形 take。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "建议句型"
+	},
+	{
+	  "prompt": "He is ill. He should ___ a doctor.",
+	  "type": "choice",
+	  "options": [
+		"sees",
+		"see",
+		"seeing",
+        "saw"
+	  ],
+	  "answer": "see",
+	  "rarity": "rare",
+	  "explanation": "should 后接动词原形 see。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "建议句型"
+	},
+	{
+	  "prompt": "—How does Amy feel? —She ___ happy.",
+	  "type": "choice",
+	  "options": [
+		"looked",
+		"looking",
+		"look",
+        "looks"
+	  ],
+	  "answer": "looks",
+	  "rarity": "rare",
+	  "explanation": "主语 She 是第三人称单数，look 变 looks。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "三单"
+	},
+	{
+	  "prompt": "—Are you worried? —No, I'm ___.",
+	  "type": "choice",
+	  "options": [
+		"isn't",
+		"no",
+		"not",
+        "don't"
+	  ],
+	  "answer": "not",
+	  "rarity": "rare",
+	  "explanation": "be 动词的否定形式是 be + not。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "be 动词"
+	},
+	{
+	  "prompt": "My sister is afraid ___ snakes.",
+	  "type": "choice",
+	  "options": [
+		"at",
+		"to",
+		"in",
+        "of"
+	  ],
+	  "answer": "of",
+	  "rarity": "rare",
+	  "explanation": "be afraid of 是固定搭配。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "介词"
+	},
+	{
+	  "prompt": "You look tired. You should ___ more exercise.",
+	  "type": "choice",
+	  "options": [
+		"does",
+		"do",
+		"doing",
+        "did"
+	  ],
+	  "answer": "do",
+	  "rarity": "rare",
+	  "explanation": "should 后接动词原形 do。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "建议句型"
+	},
+	{
+	  "prompt": "—How do you feel now? —I feel ___ than yesterday.",
+	  "type": "choice",
+	  "options": [
+		"good",
+		"best",
+		"better",
+        "well"
+	  ],
+	  "answer": "better",
+	  "rarity": "rare",
+	  "explanation": "than 提示比较级，good 的比较级是 better。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "比较级"
+	},
+	{
+	  "prompt": "—___ is Amy sad? —Because she lost her pen.",
+	  "type": "choice",
+	  "options": [
+		"Why",
+		"How",
+		"Where",
+        "What"
+	  ],
+	  "answer": "Why",
+	  "rarity": "rare",
+	  "explanation": "答语 Because 说明问的是原因，用 Why。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "疑问词"
+	},
+	{
+	  "prompt": "You should ___ warm clothes in winter.",
+	  "type": "choice",
+	  "options": [
+		"wear",
+		"wearing",
+		"wears",
+        "wore"
+	  ],
+	  "answer": "wear",
+	  "rarity": "rare",
+	  "explanation": "should 后接动词原形 wear。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "建议句型"
+	},
+	{
+	  "prompt": "—How does he feel? —He feels ___, because he can't find his bag.",
+	  "type": "choice",
+	  "options": [
+		"worried",
+		"angry",
+		"excited",
+        "happy"
+	  ],
+	  "answer": "worried",
+	  "rarity": "rare",
+	  "explanation": "找不到书包会担心 worried。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "情绪词汇"
+	},
+	{
+	  "prompt": "You look tired. You ___ have a rest.",
+	  "type": "choice",
+	  "options": [
+		"shouldn't",
+		"can't",
+		"should",
+        "don't"
+	  ],
+	  "answer": "should",
+	  "rarity": "rare",
+	  "explanation": "给建议用 should，表示应该休息。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "建议句型"
+	},
+	{
+	  "prompt": "Don't ___ at others. It's not polite.",
+	  "type": "choice",
+	  "options": [
+		"shouted",
+		"shouts",
+		"shouting",
+        "shout"
+	  ],
+	  "answer": "shout",
+	  "rarity": "rare",
+	  "explanation": "Don't 后接动词原形 shout。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "建议句型"
+	},
+	{
+	  "prompt": "—I feel angry. —You should take ___ deep breath.",
+	  "type": "choice",
+	  "options": [
+		"the",
+		"a",
+		"an",
+        "/"
+	  ],
+	  "answer": "a",
+	  "rarity": "rare",
+	  "explanation": "deep 以辅音音素开头，泛指一次深呼吸用 a。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "冠词"
+	},
+	{
+	  "prompt": "—How ___ (do) your mother feel? —She feels happy.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "does",
+	  "rarity": "rare",
+	  "explanation": "主语 your mother 是第三人称单数，助动词用 does。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "三单",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "You should do more ___ (锻炼).",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "exercise",
+	  "rarity": "rare",
+	  "explanation": "锻炼是 exercise，do more exercise 表示多做运动。",
+	  "level": 1,
+	  "unit": 6,
+	  "topic": "建议句型",
+	  "alt_answers": []
+	},
+	{
+	  "prompt": "Tom is worried. He has an English test tomorrow. His mother says, “Don't worry. Take a deep breath and go to bed early.”\nQuestion: Why is Tom worried?",
+	  "type": "choice",
+	  "options": [
+		"Because it is cold.",
+		"Because he is ill.",
+		"Because he lost his book.",
+        "Because he has an English test tomorrow."
+	  ],
+	  "answer": "Because he has an English test tomorrow.",
+	  "rarity": "epic",
+	  "explanation": "短文开头说 Tom 因为明天有英语考试而担心。",
+	  "level": 2,
+	  "unit": 6,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "Amy is sad because her cat is lost. Mike says, “Don't be sad. We can look for it together.”\nQuestion: What does Mike say to Amy?",
+	  "type": "choice",
+	  "options": [
+		"Take some medicine.",
+		"Don't be sad.",
+		"Wear warm clothes.",
+        "You are late."
+	  ],
+	  "answer": "Don't be sad.",
+	  "rarity": "epic",
+	  "explanation": "Mike 安慰 Amy 说 Don't be sad，并提议一起找猫。",
+	  "level": 2,
+	  "unit": 6,
+	  "topic": "阅读理解"
+	},
+	{
+	  "prompt": "Which question about feelings is correct?",
+	  "type": "choice",
+	  "options": [
+		"What's the wrong with you?",
+		"What's wrong of you?",
+		"What wrong with you?",
+        "What's wrong with you?"
+	  ],
+	  "answer": "What's wrong with you?",
+	  "rarity": "epic",
+	  "explanation": "固定句型是 What's wrong with you?，不能加 the 或换介词。",
+	  "level": 2,
+	  "unit": 6,
+	  "topic": "句子改错"
+	},
+	{
+	  "prompt": "—I feel angry. —___",
+	  "type": "choice",
+	  "options": [
+		"You should shout at your friend.",
+		"You should eat more candy.",
+		"You should take a deep breath.",
+        "You should go to bed late."
+	  ],
+	  "answer": "You should take a deep breath.",
+	  "rarity": "epic",
+	  "explanation": "别人生气时应建议深呼吸，其余做法都不合适。",
+	  "level": 2,
+	  "unit": 6,
+	  "topic": "情景交际"
+	},
+	{
+	  "prompt": "—Why is Mike so happy? —___ he got a new bike.",
+	  "type": "choice",
+	  "options": [
+		"So",
+		"Because",
+		"And",
+        "But"
+	  ],
+	  "answer": "Because",
+	  "rarity": "epic",
+	  "explanation": "回答 Why 提问用 Because 引出原因。",
+	  "level": 2,
+	  "unit": 6,
+	  "topic": "原因表达"
+	},
+	{
+	  "prompt": "—How ___ your parents feel? —They feel worried.",
+	  "type": "choice",
+	  "options": [
+		"are",
+		"do",
+		"is",
+        "does"
+	  ],
+	  "answer": "do",
+	  "rarity": "epic",
+	  "explanation": "主语 your parents 是复数，助动词用 do。",
+	  "level": 2,
+	  "unit": 6,
+	  "topic": "助动词"
+	},
+	{
+	  "prompt": "The word “worried” means ___.",
+	  "type": "choice",
+	  "options": [
+		"担心的",
+		"害怕的",
+		"愤怒的",
+        "高兴的"
+	  ],
+	  "answer": "担心的",
+	  "rarity": "epic",
+	  "explanation": "worried 表示担心的、发愁的。",
+	  "level": 2,
+	  "unit": 6,
+	  "topic": "词义辨析"
+	},
+	{
+	  "prompt": "—Why ___ (be) she sad? —Because her dog is ill.",
+	  "type": "fill",
+	  "options": [],
+	  "answer": "is",
+	  "rarity": "epic",
+	  "explanation": "主语 she 是第三人称单数，be 动词用 is。",
+	  "level": 2,
+	  "unit": 6,
+	  "topic": "be 动词",
+	  "alt_answers": []
+	}
+  ]
+}

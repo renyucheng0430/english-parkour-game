@@ -1,0 +1,38 @@
+# This is the ORIGINAL LYRIC SHEET for the instrumental BGM. No vocals are synthesized in-game; drop a voiced track into assets/audio/bgm.* to replace the instrumental version.
+# 说明：这是器乐 BGM 的原创歌词单。游戏内不合成任何人声演唱；若有人声版音频，放入 assets/audio/bgm.* 即可替换器乐版。
+
+[Verse 1]
+Lace up my shoes, the candy road is bright / 系好鞋带，糖果跑道亮晶晶
+Hop on the tiles, left and right / 跳上格子，左一下右一下
+A word pops up, I read it loud / 弹出一个单词，我大声读出来
+I pick the right one, feeling proud / 选对了答案，心里真自豪
+
+[Chorus]
+Run, run, run through the rainbow gate / 跑呀跑，穿过彩虹大门
+Spell it right and don't be late / 拼对单词，别迟到呀
+Jump up high, we touch the sky / 用力起跳，我们摸到天空
+English parkour, fly, fly, fly / 英语跑酷，飞呀飞呀飞
+
+[Verse 2]
+G is for go and J is for jump / G 是出发，J 是跳
+A is for answer, give a thumbs-up / A 是答案，竖个大拇指
+If I miss a step, I won't cry / 要是踩空一步，我也不哭
+Checkpoint saves me, so I try / 还原点接住我，我再试一次
+
+[Chorus]
+Run, run, run through the rainbow gate / 跑呀跑，穿过彩虹大门
+Spell it right and don't be late / 拼对单词，别迟到呀
+Jump up high, we touch the sky / 用力起跳，我们摸到天空
+English parkour, fly, fly, fly / 英语跑酷，飞呀飞呀飞
+
+[Bridge]
+One more word and one more mile / 多认一个词，多跑一里路
+Every little try makes me smile / 每一次小小的尝试都让我笑
+Red and yellow, blue and green / 红的黄的，蓝的绿的
+Sweetest little race you've seen / 是你见过最甜的比赛
+
+[Outro]
+Round and round, the music plays / 一圈又一圈，音乐在播放
+Come back for more on sunny days / 晴天里再来玩一场
+One more time, let's go, let's win / 再来一次，冲呀去胜利
+English parkour, let's begin / 英语跑酷，我们开始吧

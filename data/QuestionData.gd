@@ -23,6 +23,11 @@ enum Type { CHOICE, FILL }
 ## 解析说明（可选，答题后可展示）。
 @export var explanation: String = ""
 
+## 严格判题：为 true 时填空题只做归一化相等比较（容忍大小写 / 空格 / 连字符 / 末尾标点），
+## 不走词序忽略、同义词与词形宽容。默认为 false，现有题库行为保持不变；
+## 背单词模式生成的单词题会置为 true —— 写错一个字母就该判错。
+@export var strict_answer: bool = false
+
 @export var alt_answers: Array[String] = []   ## 其它可接受的正确答案（填空题多答案）
 @export var level: int = 0                    ## CEFR 难度层级 0=A1 / 1=A2 / 2=B1
 ## 知识点标签（用于错题本薄弱知识点统计；空值归入「未分类」）。

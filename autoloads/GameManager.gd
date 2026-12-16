@@ -8,6 +8,10 @@ const BASE_MAX_HEALTH: int = 3
 ## 默认死亡原因（生命耗尽）。坠落身亡等其它结束路径会覆盖它。
 const DEFAULT_DEATH_REASON: String = "生命耗尽"
 
+## 背单词词表出题器（背单词模式进地图时使用）。
+## 用 preload 而不是全局类名，避免新脚本尚未进入类缓存时解析失败。
+const VocabQuizScript = preload("res://data/VocabQuiz.gd")
+
 var score: int = 0
 var health: int = BASE_MAX_HEALTH
 var max_health: int = BASE_MAX_HEALTH
@@ -56,6 +60,13 @@ var selected_wordpack: String = ""
 ## 开启后本局抽题优先来自 StudyTracker 错题本；抽不到错题时回退普通抽题。
 var review_mode: bool = false
 
+## 本局题目来源："bank" 题库（刷题模式）/ "vocab" 背单词词表（背单词模式进地图）。
+## 与 review_mode 同理由菜单在进场景前写入，reset() 不清理 ——
+## Game._ready / PlatformGame._ready 都是进场景后才调 reset()，清掉会丢本局模式。
+var quiz_source: String = "bank"
+## 背单词模式的出题范围（单元号，0 = 全部单元），仅 quiz_source == "vocab" 时生效。
+var vocab_unit: int = 0
+
 ## 当前玩家节点引用（由 Game 场景在 _ready 中写入），供宝箱定位玩家。
 var player: Node3D = null
 
@@ -73,6 +84,8 @@ var _active_gate: QuizGate = null
 func reset() -> void:
 	# 本局学习统计重新开始；全局累计与错题明细不受影响。
 	StudyTracker.reset_session()
+	# 背单词出题器一并复位（牌组 / 最近出题记录 / 错词队列）。
+	VocabQuizScript.reset_session()
 	score = 0
 	max_health = BASE_MAX_HEALTH
 	health = max_health
@@ -236,6 +249,21 @@ func damage(amount: int, ignore_cooldown: bool = false) -> int:
 		trigger_game_over()
 	return real_damage
 
+## 回复生命；返回实际回复量（满血 / 已结束 / 已通关时返回 0）。
+## 上限读 max_health：跑酷地图为 BASE_MAX_HEALTH（3），平台跳跃地图由场景改成 5，
+## 这里不写死数值，两种模式共用同一套回血逻辑。
+func heal(amount: int) -> int:
+	if game_over or run_finished:
+		return 0
+	# 实际回复量按剩余上限封顶，避免满血时提示「+2」却一点没加。
+	var real: int = mini(amount, max_health - health)
+	if real <= 0:
+		return 0
+	health += real
+	EventBus.health_changed.emit(health)
+	EventBus.player_healed.emit(real)
+	return real
+
 ## 触发游戏结束：「生命耗尽」与「坠落深渊」两条路径共用的收尾逻辑。
 ## [param reason] 为结束原因文案（显示在结束遮罩上）；传空字符串则保留当前原因。
 ## 幂等：已经结束时直接返回，避免重复发信号 / 重复写档。
@@ -291,13 +319,24 @@ func quiz_stage() -> int:
 		s += 1
 	return clampi(s, 0, 4)
 
-## 统一抽题入口：复习模式优先错题本，抽不到时回退原有进度抽题。
+## 统一抽题入口：背单词模式走词表，复习模式优先错题本，其余按进度从题库抽。
 ## 只改变题目来源，不影响冻结 / 奖励 / 闸门 / 宝箱行为。
 func _pick_question(prefer_rarity: String) -> QuestionData:
+	# 复习模式优先：背单词模式下先按错题本的 key 反查词表，反查不到再回落题库复习。
 	if review_mode:
+		if quiz_source == "vocab":
+			var rows: Array[Dictionary] = StudyTracker.wrong_questions()
+			if not rows.is_empty():
+				var vocab_q: QuestionData = VocabQuizScript.review_question_from_key(
+					str(rows[0].get("key", "")))
+				if vocab_q != null:
+					return vocab_q
 		var review_q: QuestionData = QuizBank.get_review_question()
 		if review_q != null:
 			return review_q
+	# 背单词模式：题目全部来自所选单元的词表（unit 0 = 全部单元）。
+	if quiz_source == "vocab":
+		return VocabQuizScript.next_question(vocab_unit)
 	return QuizBank.get_question_by_progress(quiz_stage(), prefer_rarity)
 
 ## 请求「I to fly」：飞行中 / 冻结中 / 已结束直接忽略，否则抽一道题并冻结，弹出技能答题。

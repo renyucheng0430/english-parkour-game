@@ -1364,7 +1364,10 @@ func _on_start() -> void:
 
 ## 背单词模式进地图：题目来源切到所选单元的词表（GameManager.quiz_source = "vocab"）。
 ## 与刷题模式共用同一份选中地图，返回菜单后卡片高亮仍然一致。
+## 这里必须像 _on_start 一样清掉复习标记：否则会拿错题本的 key 去反查词表，
+## 抽不到时来回回落，既可能串成题库题，也容易反复出同一个词。
 func _on_vocab_play(map_id: String) -> void:
+	StudyTracker.set_review_mode(false)
 	var target: MapConfig = _find_map(map_id)
 	if target == null:
 		target = Maps.all()[0]

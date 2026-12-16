@@ -322,15 +322,14 @@ func quiz_stage() -> int:
 ## 统一抽题入口：背单词模式走词表，复习模式优先错题本，其余按进度从题库抽。
 ## 只改变题目来源，不影响冻结 / 奖励 / 闸门 / 宝箱行为。
 func _pick_question(prefer_rarity: String) -> QuestionData:
-	# 复习模式优先：背单词模式下先按错题本的 key 反查词表，反查不到再回落题库复习。
+	# 复习模式优先；背单词局只从错题本反查词表题，反查不到就正常出单词题 ——
+	# 绝不回落到题库，保证背单词局里不会突然冒出一道题库题。
 	if review_mode:
 		if quiz_source == "vocab":
-			var rows: Array[Dictionary] = StudyTracker.wrong_questions()
-			if not rows.is_empty():
-				var vocab_q: QuestionData = VocabQuizScript.review_question_from_key(
-					str(rows[0].get("key", "")))
-				if vocab_q != null:
-					return vocab_q
+			var vocab_q: QuestionData = _vocab_review_question()
+			if vocab_q != null:
+				return vocab_q
+			return VocabQuizScript.next_question(vocab_unit)
 		var review_q: QuestionData = QuizBank.get_review_question()
 		if review_q != null:
 			return review_q
@@ -338,6 +337,26 @@ func _pick_question(prefer_rarity: String) -> QuestionData:
 	if quiz_source == "vocab":
 		return VocabQuizScript.next_question(vocab_unit)
 	return QuizBank.get_question_by_progress(quiz_stage(), prefer_rarity)
+
+## 背单词局的复习抽题：取错题本里「错误次数最高」的一批 key，随机挑一道能反查到词条的重做。
+## 同分候选必须打乱 —— 否则永远拿 rows[0]，一局里会反复出同一个词。
+## 全部反查不到（题库题）时返回 null，由调用方回落到正常词表出题。
+func _vocab_review_question() -> QuestionData:
+	var rows: Array[Dictionary] = StudyTracker.wrong_questions()
+	if rows.is_empty():
+		return null
+	var top_wrong: int = int(rows[0].get("wrong", 0))
+	var keys: Array[String] = []
+	for row in rows:
+		if int(row.get("wrong", 0)) != top_wrong:
+			break
+		keys.append(str(row.get("key", "")))
+	keys.shuffle()
+	for k in keys:
+		var q: QuestionData = VocabQuizScript.review_question_from_key(k)
+		if q != null:
+			return q
+	return null
 
 ## 请求「I to fly」：飞行中 / 冻结中 / 已结束直接忽略，否则抽一道题并冻结，弹出技能答题。
 func request_fly() -> void:

@@ -8,7 +8,8 @@ extends RefCounted
 ## 它保留《蛋仔派对》糖果配色，与前四张写实风格互不影响。
 ##
 ## 答题闸门间隔（gate_interval）统一取 TrackConfig.SEG_LEN（20 米）的整数倍：
-## 140 / 120 / 100 / 80 米会被 TrackGenerator 量化成「每 7 / 6 / 5 / 4 段一道闸门」。
+## 140 / 120 / 100 / 80 米。TrackGenerator 的计数器从 N = gate_interval / SEG_LEN 起算，
+## 首道闸门落在第 N+1 段，所以实际节奏是每 8 / 7 / 6 / 5 段一道（160 / 140 / 120 / 100 米）。
 
 static func all() -> Array[MapConfig]:
 	var list: Array[MapConfig] = []

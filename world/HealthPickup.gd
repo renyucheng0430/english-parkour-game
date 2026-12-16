@@ -58,16 +58,19 @@ func _build() -> void:
 	core.material_override = mat
 	_visual.add_child(core)
 
-	# 地面光环（写法对齐 Chest）：贴在跑道面附近，标示落点。
+	# 地面光环（写法对齐 Chest）：贴在跑道顶面之上，标示落点。
+	# 本节点整体挂在 y_off + 0.9，地面盒顶面在 y_off + 0.5，
+	# 故本地 -0.38 正好落在 y_off + 0.52（地面上方约 0.02 米），不会被地面盒体包住。
+	# 光环单独挂在触发体下（不随十字浮动），否则上下浮动时会有一半时间埋进地面。
 	var halo := MeshInstance3D.new()
 	var hm := CylinderMesh.new()
 	hm.top_radius = 0.62
 	hm.bottom_radius = 0.62
 	hm.height = 0.04
 	halo.mesh = hm
-	halo.position = Vector3(0.0, -0.85, 0.0)
+	halo.position = Vector3(0.0, -0.38, 0.0)
 	halo.material_override = mat
-	_visual.add_child(halo)
+	add_child(halo)
 
 ## 自转 + 上下浮动（与 Chest 的节奏保持一致）。
 func _process(delta: float) -> void:

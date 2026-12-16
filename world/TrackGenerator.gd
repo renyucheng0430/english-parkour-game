@@ -61,8 +61,9 @@ var accent: Color = Color(0.1, 0.8, 0.9)
 var density_mult: float = 1.0
 ## 动态道具密度倍率（随地图难度提升，控制出现概率）。
 var moving_density: float = 1.0
-## 答题闸门间隔（米），由 Game 按所选地图赋值（四张跑酷图依次为 140 / 120 / 100 / 80 米，
-## 对应每 7 / 6 / 5 / 4 段一道闸门）。
+## 答题闸门间隔（米），由 Game 按所选地图赋值（四张跑酷图依次为 140 / 120 / 100 / 80 米）。
+## 实际闸门节奏是每 8 / 7 / 6 / 5 段一道（160 / 140 / 120 / 100 米）：
+## 计数器从 N = gate_interval / SEG_LEN 开始，首道闸门落在第 N+1 段，之后同样按 N+1 段循环。
 var gate_interval: float = 90.0
 ## 断裂地形倍率（由地图难度决定）。
 var gap_mult: float = 1.0
@@ -1063,14 +1064,13 @@ func _populate(seg: Node3D, is_gap: bool = false, hev: int = HEV_NONE) -> void:
 ## 绿色加号回血道具：按概率生成在一条空闲车道上。
 ## 调用点已排除闸门段 / 断桥段 / 斜坡段 / 出生 3 段 / 终点前 40 米（那些在上游 return），
 ## 这里只需保证车道不与宝箱、静态台阶、动态障碍抢同一格。
+## 满血时仍会生成（拾取后由 GameManager.heal 返回 0，道具自己飘「生命已满」），
+## 这样回血点对玩家来说是稳定可见的地形，而不是「满血就时有时无」。
 func _maybe_spawn_heal(seg: Node3D, occupied: Array[int], reserved_lane: int) -> void:
 	if _heal_gap > 0:
 		_heal_gap -= 1
 		return
 	if randf() > HEAL_CHANCE:
-		return
-	# 满血时回血道具没有价值：不生成，也不占用段间隔计数。
-	if GameManager.health >= GameManager.max_health:
 		return
 	var free_lanes: Array[int] = []
 	for i in TrackConfig.LANE_COUNT:
@@ -1083,7 +1083,8 @@ func _maybe_spawn_heal(seg: Node3D, occupied: Array[int], reserved_lane: int) ->
 	var y_off: float = float(seg.get_meta("y_off", 0.0))
 	var pickup := HealthPickupScript.new()
 	seg.add_child(pickup)
-	pickup.position = Vector3(TrackConfig.lane_x(lane), y_off + 0.9, 0.0)
+	# z 与宝箱一致（CHEST_Z_OFFSET，约 -3 米）：避开滑块 / 旋转臂在段中心 z≈0 的横扫面。
+	pickup.position = Vector3(TrackConfig.lane_x(lane), y_off + 0.9, CHEST_Z_OFFSET)
 	occupied.append(lane)
 	_heal_gap = HEAL_MIN_GAP_SEGS
 

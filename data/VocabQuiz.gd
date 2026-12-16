@@ -31,7 +31,7 @@ const DISTRACTOR_COUNT: int = 3
 ##   alt —— 额外可接受的答案（缩写展开、词组去掉连字符 / 空格的常见写法）。
 ## 多义项（中文含「；」）与括号补充说明由 _primary_zh() 统一裁剪，不必逐条登记。
 const OVERRIDES: Dictionary = {
-	"doesn't": {"alt": ["does not", "doesnt"]},
+	"doesn't": {"alt": ["does not"]},
 	"hard-working": {"zh": "工作努力的", "alt": ["hardworking"]},
 	"science museum": {"alt": ["sciencemuseum"]},
 	"post office": {"alt": ["postoffice"]},
@@ -84,7 +84,8 @@ static func review_question_from_key(key: String) -> QuestionData:
 	if entry.is_empty():
 		return null
 	# 反查命中的词条同时进入错词队列：下一轮牌组重建时优先再问一次。
-	_wrong_queue.append(entry)
+	if not _has_queued_word(str(entry.get("en", ""))):
+		_wrong_queue.append(entry)
 	# 复习统一回到「看汉语写单词」：错词最需要练的是从中文主动回忆英文拼写。
 	return _make_question(entry, "zh2en_fill")
 
@@ -106,9 +107,20 @@ static func _build_deck(pool: Array[Dictionary], unit_no: int) -> void:
 	_deck.append_array(front)
 	_deck.append_array(rest)
 
+## 错词队列里是否已有该单词（避免同一个错词被反复排队、挤占牌组前段）。
+static func _has_queued_word(en: String) -> bool:
+	for e in _wrong_queue:
+		if str(e.get("en", "")) == en:
+			return true
+	return false
+
 ## 取下一张词条：跳过最近出过的词，整副牌都在最近记录里时直接取当前位置的词。
 static func _draw_entry() -> Dictionary:
 	var count: int = _deck.size()
+	# 牌组词数不足 RECENT_MEMORY 时，「最近 N 题不重复」会把所有词都算成最近出过，
+	# 每次都要走完整圈才落在一处：直接清空记录，保证小牌组也能正常轮转。
+	if count <= RECENT_MEMORY:
+		_recent_words.clear()
 	var start: int = _deck_index % count
 	var picked: Dictionary = _deck[start]
 	var picked_index: int = start
@@ -224,17 +236,19 @@ static func _can_scramble(en: String) -> bool:
 			return false
 	return true
 
-## 打乱字母；重试 SCRAMBLE_RETRIES 次仍与原词相同则返回空字符串（由调用方回退题型）。
+## 打乱字母；统一按小写打乱，避免 Italian 变成 ilatIan 这种大小写混杂的题面。
+## 重试 SCRAMBLE_RETRIES 次仍与原词相同则返回空字符串（由调用方回退题型）。
 static func _scramble(word: String) -> String:
+	var lower: String = word.to_lower()
 	for _attempt in SCRAMBLE_RETRIES:
 		var letters: Array[String] = []
-		for i in word.length():
-			letters.append(word[i])
+		for i in lower.length():
+			letters.append(lower[i])
 		letters.shuffle()
 		var out: String = ""
 		for c in letters:
 			out += c
-		if out.to_lower() != word.to_lower():
+		if out != lower:
 			return out
 	return ""
 

@@ -586,8 +586,10 @@ func _submit_answer(given: String) -> void:
 	# 判定：填空题走归一化 + 词形宽容（大小写/首尾空格/末尾标点/词序/原形变形都容忍），
 	# 并支持多答案（accepted_answers 汇总 answer + alt_answers）；
 	# 选择题按选项文本精确比对（选项就是原文，不该放宽）。
+	# strict_answer（背单词模式的单词题）只保留归一化相等，写错一个字母即判错。
 	var is_fill: bool = question.type == QuestionData.Type.FILL
-	var correct: bool = AnswerNormalizer.is_correct_any(text, AnswerNormalizer.accepted_answers(question), is_fill)
+	var correct: bool = AnswerNormalizer.is_correct_any(text,
+		AnswerNormalizer.accepted_answers(question), is_fill, question.strict_answer)
 	# 学习统计的唯一记录点：覆盖宝箱 / 闸门 / I to fly 三条答题路径。
 	# 空答案与重复提交已在上方提前 return，不会被记成一次作答。
 	StudyTracker.note_answer(question, text, correct)

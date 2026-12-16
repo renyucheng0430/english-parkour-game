@@ -139,6 +139,7 @@ func _ready() -> void:
 	EventBus.game_over.connect(_on_over)
 	EventBus.player_hit.connect(_on_player_hit)
 	EventBus.player_damaged.connect(_on_player_damaged)
+	EventBus.player_healed.connect(_on_player_healed)
 	EventBus.player_blocked.connect(_on_player_blocked)
 	EventBus.godmode_blocked.connect(_on_godmode_blocked)
 	EventBus.bomb_detonated.connect(_on_bomb_detonated)
@@ -292,20 +293,38 @@ func _fly_idle_text() -> String:
 func _on_fly_quiz_opened(_question: QuestionData) -> void:
 	_on_quiz_opened(_question)
 
-func _process(_d: float) -> void:
+func _process(d: float) -> void:
+	# 回血提示倒计时：状态行每帧重建，用剩余时间驱动「显示一会儿再消失」。
+	if _heal_note_time > 0.0:
+		_heal_note_time = maxf(0.0, _heal_note_time - d)
 	_update_status()
 
 ## 状态栏缓存：只有文案真的变化时才写 label，避免每帧重建字符串 + 触发 UI 重排。
 var _status_cache: String = ""
+## 回血提示（绿色加号道具）：状态行短暂显示「生命 +2」。
+var _heal_note: String = ""
+var _heal_note_time: float = 0.0
 
+## 状态栏：回血提示 + 飞行剩余时间（两者可同时显示）。
 func _update_status() -> void:
 	var text: String = ""
+	if _heal_note_time > 0.0:
+		text = _heal_note
 	if GameManager.fly_time > 0.0:
-		text = "[飞行 %.1fs]" % GameManager.fly_time
+		if text != "":
+			text += " · "
+		text += "[飞行 %.1fs]" % GameManager.fly_time
 	if text == _status_cache:
 		return
 	_status_cache = text
 	_status.text = text
+
+## 实际回血：状态行短暂显示「生命 +2」。
+func _on_player_healed(amount: int) -> void:
+	if amount <= 0:
+		return
+	_heal_note = "生命 +%d" % amount
+	_heal_note_time = 1.6
 
 ## 覆盖操作提示文案（供平台跳跃等其它模式复用 HUD）。
 func set_hint_text(t: String) -> void:

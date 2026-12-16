@@ -307,6 +307,15 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	_vocab_section.visible = false
 	_vocab_section.connect("quiz_mode_requested", _on_mode_switch.bind("quiz"))
 	root.add_child(_vocab_section)
+	# 背单词模式也能进地图：把地图清单交给面板（只传 {id, name}），
+	# 玩家在设置页选好地图后点「用单词题进入地图」，题目改为来自所选单元的词表。
+	var vocab_maps: Array[Dictionary] = []
+	for m in Maps.all():
+		vocab_maps.append({"id": m.id, "name": m.name})
+	var platform_map: MapConfig = Maps.platform()
+	vocab_maps.append({"id": platform_map.id, "name": platform_map.name})
+	_vocab_section.call("set_maps", vocab_maps)
+	_vocab_section.connect("play_map_requested", _on_vocab_play)
 
 	# 首页最下方：AI 英语老师对话面板（固定底部，叠加在菜单内容之上）。
 	# 无 AI 版直接跳过构建，也不创建 HTTPRequest 节点。
@@ -1145,7 +1154,7 @@ func _on_report_clear() -> void:
 ## 报告弹层里的复习入口：即使没有错题也允许进入，抽不到错题会回退普通题。
 func _on_review_start() -> void:
 	StudyTracker.set_review_mode(true)
-	_enter_selected_map()
+	_enter_selected_map("bank")
 
 ## 构建单张地图卡片（PanelContainer + 内部信息 + 点击选择）。
 ## 视觉：玻璃暗底 + 赛道霓虹描边 + 外发光，顶条是渐变光带（不再是纯色块）。
@@ -1351,10 +1360,38 @@ func _select(m: MapConfig, panel: PanelContainer) -> void:
 ## 普通开局：先关掉复习标记，再带普通模式进入地图。
 func _on_start() -> void:
 	StudyTracker.set_review_mode(false)
-	_enter_selected_map()
+	_enter_selected_map("bank")
+
+## 背单词模式进地图：题目来源切到所选单元的词表（GameManager.quiz_source = "vocab"）。
+## 与刷题模式共用同一份选中地图，返回菜单后卡片高亮仍然一致。
+func _on_vocab_play(map_id: String) -> void:
+	var target: MapConfig = _find_map(map_id)
+	if target == null:
+		target = Maps.all()[0]
+	_selected = target
+	for c in _cards:
+		var cm: MapConfig = c["map"]
+		_paint_card(c, cm.id == target.id, false)
+	_enter_selected_map("vocab")
+
+## 按 id 找地图（含平台跳跃图）；找不到返回 null。
+func _find_map(map_id: String) -> MapConfig:
+	for m in Maps.all():
+		if m.id == map_id:
+			return m
+	var platform_map: MapConfig = Maps.platform()
+	if platform_map.id == map_id:
+		return platform_map
+	return null
 
 ## 统一进入地图：把 StudyTracker 的复习开关同步给 GameManager 的抽题开关。
-func _enter_selected_map() -> void:
+## [param source] 为题目来源："bank" 题库（刷题模式）/ "vocab" 背单词词表。
+## 背单词模式下同时写入所选单元；返菜单后再点「开始游戏」会显式写回 "bank"，两种模式不会串。
+func _enter_selected_map(source: String = "bank") -> void:
 	GameManager.review_mode = StudyTracker.is_review_mode()
 	GameManager.selected_map = _selected
+	GameManager.quiz_source = "vocab" if source == "vocab" else "bank"
+	GameManager.vocab_unit = 0
+	if GameManager.quiz_source == "vocab" and _vocab_section != null:
+		GameManager.vocab_unit = int(_vocab_section.call("selected_unit"))
 	get_tree().change_scene_to_file(_selected.scene_path)

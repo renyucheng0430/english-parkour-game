@@ -21,8 +21,11 @@ extends Node3D
 
 @export var player: Node3D
 
+## 回血道具脚本：用 preload 而不是全局类名，避免新脚本尚未进入类缓存时解析失败。
+const HealthPickupScript = preload("res://world/HealthPickup.gd")
+
 ## 宝箱出现的段间隔：每 CHEST_EVERY 段生成一个宝箱。
-const CHEST_EVERY: int = 5
+const CHEST_EVERY: int = 4
 ## 宝箱相对段中心的 z 偏移（米，负值 = 向前/-z 方向）。
 const CHEST_Z_OFFSET: float = -3.0
 ## 断桥的基础出现间隔（段数）。
@@ -30,6 +33,11 @@ const GAP_BASE_EVERY: float = 7.0
 ## 断桥缺口的最小/最大宽度（米）。
 const GAP_WIDTH_MIN: float = 5.0
 const GAP_WIDTH_MAX: float = 7.0
+
+## 绿色加号回血道具：每段生成概率与两次生成之间的最小段间隔。
+## 段间隔用于避免连着好几段都有回血道具（那样血量就失去意义了）。
+const HEAL_CHANCE: float = 0.16
+const HEAL_MIN_GAP_SEGS: int = 5
 
 ## 垂直事件状态机：NONE 平地 / RAMP_UP 上坡 / ELEVATED 高台 / RAMP_DOWN 下坡 /
 ## DROP 下降到下层 / RECOVER 从下层爬回。
@@ -53,7 +61,8 @@ var accent: Color = Color(0.1, 0.8, 0.9)
 var density_mult: float = 1.0
 ## 动态道具密度倍率（随地图难度提升，控制出现概率）。
 var moving_density: float = 1.0
-## 答题闸门间隔（米），由 Game 按所选地图赋值。
+## 答题闸门间隔（米），由 Game 按所选地图赋值（四张跑酷图依次为 140 / 120 / 100 / 80 米，
+## 对应每 7 / 6 / 5 / 4 段一道闸门）。
 var gate_interval: float = 90.0
 ## 断裂地形倍率（由地图难度决定）。
 var gap_mult: float = 1.0
@@ -92,6 +101,8 @@ var _segments: Array[Node3D] = []
 var _gates: Array[QuizGate] = []
 ## 宝箱顺延标记。
 var _chest_pending: bool = false
+## 距上次生成回血道具还剩几段（0 表示本段允许生成）。
+var _heal_gap: int = 0
 ## 断桥节奏。
 var _gap_every: int = 7
 var _gap_timer: int = 7
@@ -1044,8 +1055,37 @@ func _populate(seg: Node3D, is_gap: bool = false, hev: int = HEV_NONE) -> void:
 		occupied.append(step_lane)
 	if has_chest:
 		_spawn_chest(seg, chest_lane)
+	# 回血道具：静态障碍与台阶之后、动态障碍之前 —— 只挑一条尚未被占用的车道。
+	_maybe_spawn_heal(seg, occupied, reserved_lane)
 	if allow_static:
 		_maybe_spawn_moving(seg, occupied, reserved_lane)
+
+## 绿色加号回血道具：按概率生成在一条空闲车道上。
+## 调用点已排除闸门段 / 断桥段 / 斜坡段 / 出生 3 段 / 终点前 40 米（那些在上游 return），
+## 这里只需保证车道不与宝箱、静态台阶、动态障碍抢同一格。
+func _maybe_spawn_heal(seg: Node3D, occupied: Array[int], reserved_lane: int) -> void:
+	if _heal_gap > 0:
+		_heal_gap -= 1
+		return
+	if randf() > HEAL_CHANCE:
+		return
+	# 满血时回血道具没有价值：不生成，也不占用段间隔计数。
+	if GameManager.health >= GameManager.max_health:
+		return
+	var free_lanes: Array[int] = []
+	for i in TrackConfig.LANE_COUNT:
+		if i == reserved_lane or occupied.has(i):
+			continue
+		free_lanes.append(i)
+	if free_lanes.is_empty():
+		return
+	var lane: int = free_lanes.pick_random()
+	var y_off: float = float(seg.get_meta("y_off", 0.0))
+	var pickup := HealthPickupScript.new()
+	seg.add_child(pickup)
+	pickup.position = Vector3(TrackConfig.lane_x(lane), y_off + 0.9, 0.0)
+	occupied.append(lane)
+	_heal_gap = HEAL_MIN_GAP_SEGS
 
 ## 选择可站立物（台阶 / 楼梯 / 大平台）的车道与类型。
 ## 返回 [lane:int, kind:String]；kind 为 "step" / "stairs" / "platform" / "none"。

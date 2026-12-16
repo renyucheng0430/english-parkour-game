@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英语刷题跑酷 · 更新中心</title>
+<meta name="description" content="英语刷题跑酷游戏的版本清单与更新说明页。">
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #141b31;
+    --panel-2: #1b2440;
+    --line: #27324f;
+    --text: #e8edf8;
+    --sub: #9aa7c2;
+    --gold: #f5c74f;
+    --green: #4ad991;
+    --red: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 20px 56px;
+    background: radial-gradient(1200px 600px at 50% -10%, #1c2749 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
+    line-height: 1.65;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: 1px; color: var(--gold); }
+  .tag { font-size: 12px; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+  .lead { color: var(--sub); margin: 6px 0 26px; font-size: 14px; }
+  .card {
+    background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+  }
+  .card h2 { font-size: 16px; margin: 0 0 14px; color: var(--text); }
+  .card h2 .hint { font-size: 12px; color: var(--sub); font-weight: 400; margin-left: 8px; }
+  .version-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  .version { font-size: 38px; font-weight: 700; color: var(--gold); line-height: 1; }
+  .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--sub); }
+  .badge.ok { border-color: rgba(74, 217, 145, .45); color: var(--green); }
+  .badge.warn { border-color: rgba(255, 107, 107, .45); color: var(--red); }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0 0 16px; }
+  .meta div { background: rgba(255, 255, 255, .03); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .meta dt { font-size: 12px; color: var(--sub); margin: 0 0 2px; }
+  .meta dd { margin: 0; font-size: 14px; word-break: break-all; }
+  .notes { white-space: pre-line; background: rgba(255, 255, 255, .03); border-left: 3px solid var(--gold); border-radius: 6px; padding: 12px 14px; font-size: 14px; }
+  .actions { margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; }
+  a.btn {
+    display: inline-block; text-decoration: none; font-size: 14px; padding: 9px 18px; border-radius: 9px;
+    border: 1px solid var(--line); color: var(--text); background: rgba(255, 255, 255, .04);
+  }
+  a.btn.primary { background: var(--gold); color: #22190a; border-color: var(--gold); font-weight: 600; }
+  code, pre { font-family: "JetBrains Mono", Consolas, "Courier New", monospace; }
+  code { background: rgba(255, 255, 255, .07); padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+  pre { background: #0a1020; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: 12.5px; line-height: 1.6; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--sub); font-weight: 500; }
+  td:first-child { white-space: nowrap; color: var(--gold); }
+  ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+  li { margin: 4px 0; }
+  .muted { color: var(--sub); font-size: 13px; }
+  .err { color: var(--red); font-size: 14px; }
+  footer { color: var(--sub); font-size: 12.5px; text-align: center; margin-top: 28px; }
+  @media (max-width: 560px) {
+    .version { font-size: 30px; }
+    body { padding: 22px 14px 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>英语刷题跑酷</h1>
+    <span class="tag">更新中心</span>
+  </header>
+  <p class="lead">
+    本页展示当前发布的版本清单（<code>version.json</code>）。启动器会读取同一份清单判断是否需要更新，
+    下载的资源包使用 SHA-256 校验，校验通过后才会启用。
+  </p>
+
+  <section class="card" aria-live="polite">
+    <h2>最新版本 <span class="hint">数据来自 version.json</span></h2>
+    <div class="version-row">
+      <span class="version" id="version">—</span>
+      <span class="badge" id="mandatory-badge">读取中</span>
+    </div>
+    <dl class="meta">
+      <div><dt>发布时间</dt><dd id="published">—</dd></div>
+      <div><dt>资源包大小</dt><dd id="size">—</dd></div>
+      <div><dt>最低支持版本</dt><dd id="min-supported">—</dd></div>
+      <div><dt>SHA-256</dt><dd id="sha">—</dd></div>
+    </dl>
+    <h2>更新说明</h2>
+    <div class="notes" id="notes">—</div>
+    <div class="actions">
+      <a class="btn primary" id="download" href="#" rel="noopener">下载资源包</a>
+      <a class="btn" href="./version.json" target="_blank" rel="noopener">查看 version.json</a>
+    </div>
+    <p class="err" id="error" hidden></p>
+  </section>
+
+  <section class="card">
+    <h2>清单字段</h2>
+    <table>
+      <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>version</td><td>string</td><td>语义化版本号（如 <code>1.1.0</code>），启动器按 major/minor/patch 数值比较，不做字符串比较。</td></tr>
+        <tr><td>pck_url</td><td>string</td><td>资源包（<code>game.pck</code>）的 HTTPS 下载地址。</td></tr>
+        <tr><td>pck_sha256</td><td>string</td><td>资源包的 SHA-256（64 位小写十六进制），下载后校验，不匹配则放弃本次更新。</td></tr>
+        <tr><td>pck_size</td><td>number</td><td>资源包字节数；与 SHA-256 一起作为完整性校验，可填 <code>0</code> 跳过大小校验。</td></tr>
+        <tr><td>mandatory</td><td>bool</td><td>是否强制更新。为 <code>true</code> 且本地版本低于 <code>min_supported</code> 时阻止进入游戏。</td></tr>
+        <tr><td>min_supported</td><td>string</td><td>仍受支持的最低版本号。</td></tr>
+        <tr><td>notes</td><td>string</td><td>更新说明，支持换行。</td></tr>
+        <tr><td>published_at</td><td>string</td><td>发布时间（ISO 8601）。</td></tr>
+        <tr><td>exe_url / exe_sha256</td><td>string</td><td>预留：启动器本体更新地址与校验值。当前版本只做展示与校验，不自动替换，替换流程见仓库 README。</td></tr>
+      </tbody>
+    </table>
+    <pre>{
+  "version": "1.0.0",
+  "pck_url": "https://github.com/renyucheng0430/english-parkour-game/releases/download/v1.0.0/game-1.0.0.pck",
+  "pck_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "pck_size": 0,
+  "mandatory": false,
+  "min_supported": "1.0.0",
+  "notes": "首个版本：PEP 六年级上册 Unit 1-6 题库、3 张地图与剧情关卡。",
+  "published_at": "2026-12-16T12:00:00Z",
+  "exe_url": "",
+  "exe_sha256": ""
+}</pre>
+    <p class="muted">
+      上面的 <code>pck_sha256</code> 与 <code>pck_size</code> 是占位值，发布时必须替换为真实值；
+      资源包不放本静态站，见下方说明。
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>托管与缓存要求</h2>
+    <ul>
+      <li><b>缓存</b>：<code>version.json</code> 必须以 <code>Cache-Control: no-store</code>（或 <code>no-cache, max-age=0</code>）返回，否则 CDN 缓存会让玩家读到旧版本号；<code>index.html</code> 同样建议 no-store。</li>
+      <li><b>资源包</b>：<code>.pck</code> 体积通常在几十 MB 量级，不建议与静态页同站托管（本静态托管限制 50 MiB / 99 个文件）。建议放 GitHub Releases 或对象存储（OSS/COS/S3），
+        公开可读、支持 HTTPS 与断点续传，且文件名带版本号（如 <code>game-1.1.0.pck</code>），方便回滚。</li>
+      <li><b>安全基线</b>：清单与资源包都必须走 HTTPS，资源包以 SHA-256 校验；后续可在清单中增加签名（Ed25519/RSA）做防篡改增强，详见仓库 README。</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>发布流程速查</h2>
+    <ul>
+      <li>改版本号：<code>project.godot</code> 的 <code>application/config/version</code> 与导出预设的 version 字段。</li>
+      <li>用「Windows Desktop (Updatable)」预设导出，得到 <code>game.exe</code> + <code>game.pck</code>。</li>
+      <li>计算 SHA-256 与字节数，写入 <code>version.json</code>，上传 pck 与静态页。</li>
+      <li>回滚：把 <code>version.json</code> 指回上一个 pck，或让启动器执行 <code>--rollback</code> 切回上一版本。</li>
+    </ul>
+  </section>
+
+  <footer>英语刷题跑酷 · Godot 4.7.2 · 静态更新页与清单为示例，发布前请替换占位值</footer>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  function formatSize(bytes) {
+    if (!bytes || bytes <= 0) return "未提供";
+    var mb = bytes / 1048576;
+    return mb >= 1 ? mb.toFixed(1) + " MB" : Math.round(bytes / 1024) + " KB";
+  }
+
+  function formatDate(value) {
+    if (!value) return "未提供";
+    var date = new Date(value);
+    return isNaN(date.getTime()) ? value : date.toLocaleString("zh-CN", { hour12: false });
+  }
+
+  function showError(message) {
+    var el = $("error");
+    el.hidden = false;
+    el.textContent = message;
+    $("mandatory-badge").textContent = "清单不可用";
+    $("mandatory-badge").className = "badge warn";
+  }
+
+  fetch("./version.json", { cache: "no-store" })
+    .then(function (response) {
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.json();
+    })
+    .then(function (data) {
+      $("version").textContent = data.version || "—";
+      $("published").textContent = formatDate(data.published_at);
+      $("size").textContent = formatSize(data.pck_size);
+      $("min-supported").textContent = data.min_supported || "未提供";
+      $("sha").textContent = data.pck_sha256 || "未提供";
+      $("notes").textContent = data.notes || "暂无更新说明";
+
+      var badge = $("mandatory-badge");
+      if (data.mandatory) {
+        badge.textContent = "强制更新";
+        badge.className = "badge warn";
+      } else {
+        badge.textContent = "可选更新";
+        badge.className = "badge ok";
+      }
+
+      if (data.pck_url) {
+        $("download").href = data.pck_url;
+      } else {
+        $("download").removeAttribute("href");
+        $("download").textContent = "资源包地址未提供";
+      }
+
+      if (!/^[0-9a-f]{64}$/i.test(data.pck_sha256 || "")) {
+        showError("清单中的 pck_sha256 不是合法的 64 位十六进制，发布前必须替换为真实校验值。");
+      }
+    })
+    .catch(function (error) {
+      showError("无法读取 version.json（" + error.message + "），请确认清单已随页面一起部署。");
+    });
+})();
+</script>
+</body>
+</html>

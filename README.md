@@ -47,16 +47,19 @@ Godot 4 平台跳跃 + 英语单词答题游戏，含多地图、剧情、词包
 
 - 存档不受影响：游戏存档在 `user://best_score.cfg`、`user://study_progress.cfg`，与 pck 版本无关，换包不会清档。
 
-### 已部署的更新页
+### 已部署的站点（官网 + 更新清单，双模式）
 
-- 页面：https://37q48ice9vyvhzc8bi0.traesite.cn/
-- 清单：https://37q48ice9vyvhzc8bi0.traesite.cn/version.json
-- 内容：`site/index.html` + `site/version.json`（清单为示例，`pck_url` / `pck_sha256` / `pck_size` 为占位值，发布前必须替换）。
+- 官网：https://37q48ice9vyvhzc8bi0.traesite.cn/ —— `site/index.html`（游戏介绍、特色、实机截图、版本信息、Windows 下载、安装说明、已知限制）
+- 更新说明：https://37q48ice9vyvhzc8bi0.traesite.cn/update/ —— `site/update/index.html`（更新机制、清单字段、回滚）
+- 版本清单：https://37q48ice9vyvhzc8bi0.traesite.cn/version.json —— `site/version.json`，启动器读取的就是它
+- Windows 整包：https://37q48ice9vyvhzc8bi0.traesite.cn/download/english-parkour-game-windows-auto-update.zip（193 MB，支持 Range 断点续传）
 - 启动器默认 `feed_url` 已指向该清单；换托管地址时改 `launcher/project.godot` 的 `updater/feed_url` 后重新导出启动器。
-- 该静态托管的响应头是 `Cache-Control: private, max-age=0, must-revalidate`（实测 CDN 每次 MISS，不回旧的），但无法自定义成 `no-store`；
-  因此启动器会在清单 URL 后追加 `?t=<unix 时间戳>` 强制回源。生产环境仍建议在 CDN / 对象存储上显式配置 `Cache-Control: no-store`。
-- 资源包不要和静态页放一起：本静态托管限制 50 MiB / 99 个文件，而实测导出的 `game.pck` 约 126 MB，请放 GitHub Releases 或对象存储，
-  并在 `version.json` 的 `pck_url` 指向该地址。
+- 部署方式：站内发布超过静态页阈值（>50 MiB），站点以 Node.js 静态适配层发布，`/assets/`、`/download/`、`/screenshots/`
+  作为静态目录由网关直出，`/`、`/update/`、`/version.json` 由运行时返回（HTML 与清单均为 `no-store` / `no-cache`）。
+  `download/` 与 `screenshots/` 不在仓库里，发布时从 `build/windows` 的整合包与仓库 `screenshots/` 复制进部署目录。
+- 启动器仍会在清单 URL 后追加 `?t=<unix 时间戳>` 强制回源；生产环境仍建议在 CDN / 对象存储上显式配置 `Cache-Control: no-store`。
+- 资源包（`game.pck`，约 126 MB）按版本号独立托管（GitHub Releases / 对象存储），更新清单的 `pck_url` 指向该地址；
+  `pck_sha256` / `pck_size` 必须与实际文件一致。
 
 ### 启动器行为
 

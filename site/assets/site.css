@@ -208,3 +208,14 @@ footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-s
   section{padding:52px 0}
   .dl{padding:22px}
 }
+
+/* macOS 下载卡 */
+.dl-mac{
+  margin-top:18px;
+  background:linear-gradient(160deg,rgba(66,200,255,.10),rgba(120,140,255,.06));
+  border-color:rgba(66,200,255,.30);
+}
+.btn-blue{
+  background:linear-gradient(135deg,var(--brand-2),#2b8ce0);
+  color:#04121c;box-shadow:0 10px 30px rgba(66,200,255,.22);
+}

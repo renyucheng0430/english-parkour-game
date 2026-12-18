@@ -3,13 +3,14 @@ extends Control
 ##
 ## 流程：读取本地 current.json → 拉取远程 version.json（2.5 秒超时）→ 语义化版本比较
 ##      → 有新版本则下载 pck 到临时目录（显示进度）→ 校验 SHA-256 与文件大小
-##      → 临时文件 + 重命名更新 current.json（旧包保留用于回滚）→ game.exe --main-pack <pck> 启动。
+##      → 临时文件 + 重命名更新 current.json（旧包保留用于回滚）→ 启动游戏本体
+##      （Windows：game.exe，macOS：game.app/Contents/MacOS/*）--main-pack <pck>。
 ## 原则：网络、下载、校验任何一步失败都不阻塞启动，直接使用本地版本；
 ##      只有 mandatory=true 且本地版本低于 min_supported 时才阻止进入游戏。
 ##
 ## 命令行参数（可选，用于自测/灰度）：
 ##   --feed=<url>   覆盖清单地址
-##   --dir=<path>   覆盖安装目录（默认 Windows 下为 exe 所在目录）
+##   --dir=<path>   覆盖安装目录（默认 Windows 为 Launcher.exe 所在目录，macOS 为 .app 的上一级目录）
 ##   --check-only   完成检查/更新后不启动游戏，只退出（自测用）
 ##   --skip-update  跳过更新检查，直接启动
 ##   --rollback     回滚到上一个版本后启动
@@ -63,7 +64,11 @@ var _footer: Label
 
 func _ready() -> void:
 	_manifest_url = ProjectSettings.get_setting("updater/feed_url", "")
-	_game_exe = ProjectSettings.get_setting("updater/game_exe", "game.exe")
+	if _is_macos():
+		# macOS 下游戏是应用包，路径在包内，不能沿用 game.exe
+		_game_exe = ProjectSettings.get_setting("updater/game_bundle", "game.app")
+	else:
+		_game_exe = ProjectSettings.get_setting("updater/game_exe", "game.exe")
 	_default_pack = ProjectSettings.get_setting("updater/default_pack", "game.pck")
 	_manifest_timeout = float(ProjectSettings.get_setting("updater/manifest_timeout_sec", 2.5))
 

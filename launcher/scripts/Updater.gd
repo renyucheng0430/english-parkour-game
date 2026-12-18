@@ -376,7 +376,7 @@ func _launch_current() -> void:
 		return
 
 	var pack_abs := _resolve_pack_path()
-	var exe_path := _install_dir.path_join(_game_exe)
+	var exe_path := _resolve_game_executable()
 	if not FileAccess.file_exists(exe_path):
 		_show_fatal("找不到游戏本体：%s" % exe_path)
 		return
@@ -627,7 +627,31 @@ func _resolve_install_dir() -> String:
 	if OS.has_feature("editor"):
 		# 编辑器内运行时落到 user://，避免污染工程目录
 		return ProjectSettings.globalize_path("user://dev_install")
-	return OS.get_executable_path().get_base_dir()
+	var exe := OS.get_executable_path()
+	# macOS：可执行文件位于 Xxx.app/Contents/MacOS/ 内，安装目录是 .app 的上一级
+	if _is_macos() and exe.find(".app/Contents/MacOS/") != -1:
+		return exe.get_base_dir().get_base_dir().get_base_dir().get_base_dir()
+	return exe.get_base_dir()
+
+
+func _is_macos() -> bool:
+	return OS.get_name() == "macOS"
+
+
+## 游戏本体可执行文件：Windows 为 game.exe，macOS 为 game.app/Contents/MacOS/<可执行文件>。
+func _resolve_game_executable() -> String:
+	var target := _install_dir.path_join(_game_exe)
+	if not _game_exe.ends_with(".app"):
+		return target
+	var macos_dir := target.path_join("Contents/MacOS")
+	var preferred := macos_dir.path_join(_game_exe.get_basename())
+	if FileAccess.file_exists(preferred):
+		return preferred
+	for name in DirAccess.get_files_at(macos_dir):
+		if name.begins_with(".") or name.ends_with(".dylib"):
+			continue
+		return macos_dir.path_join(name)
+	return preferred
 
 
 func _parse_cmdline() -> void:

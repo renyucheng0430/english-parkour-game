@@ -26,10 +26,12 @@ textures/vram_compression/import_etc2_astc=true
 [updater]
 
 ; 版本清单地址（HTTPS）；发布后改成自己的静态站地址，或用命令行 --feed=<url> 覆盖
-feed_url="https://37q48ice9vyvhzc8bi0.traesite.cn/version.json"
+feed_url="https://yingyupaoku.traesite.cn/version.json"
 ; 拉取清单的超时时间（秒），需求要求 2–3 秒
 manifest_timeout_sec=2.5
-; 被启动的游戏可执行文件名（相对安装目录）
+; 被启动的游戏可执行文件名（Windows，相对安装目录）
 game_exe="game.exe"
+; 被启动的游戏应用包名（macOS，可执行文件在 <bundle>/Contents/MacOS/ 内）
+game_bundle="game.app"
 ; 首次运行、没有 current.json 时使用的内置包（相对安装目录）
 default_pack="game.pck"

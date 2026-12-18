@@ -31,3 +31,8 @@ StudyTracker="*res://autoloads/StudyTracker.gd"
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+
+[rendering]
+
+; macOS universal / arm64 导出要求：为纹理额外生成 ETC2/ASTC 压缩变体（Windows 仍使用 S3TC/BPTC）
+textures/vram_compression/import_etc2_astc=true

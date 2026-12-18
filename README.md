@@ -47,12 +47,34 @@ Godot 4 平台跳跃 + 英语单词答题游戏，含多地图、剧情、词包
 
 - 存档不受影响：游戏存档在 `user://best_score.cfg`、`user://study_progress.cfg`，与 pck 版本无关，换包不会清档。
 
+### macOS 包（自动更新版）
+
+- 导出预设：主工程 `macOS (Updatable)`（`binary_format/architecture="universal"`、`binary_format/embed_pck=false`，输出 `build/macos/game.app`）；
+  启动器 `macOS`（输出 `build/macos/Launcher.app`）。
+- universal / arm64 导出要求启用 `rendering/textures/vram_compression/import_etc2_astc=true`（已在 `project.godot` 打开），
+  否则会报「禁用 ETC2 ASTC 纹理格式时无法为 universal 和 arm64 进行导出」；开启后需重新 `--import` 生成纹理变体。
+- 安装目录布局（macOS，以 `.app` 所在目录为根）：
+
+  ```
+  Launcher.app          启动器（自身资源内嵌在 Contents/Resources/*.pck）
+  game.app              游戏本体（可执行文件在 Contents/MacOS/，不含 pck）
+  game.pck              游戏资源包（与 .app 分离，可单独替换）
+  current.json          本地当前版本状态
+  packs/<version>.pck   下载并校验通过的历史版本包
+  .update/              下载临时目录
+  ```
+
+- macOS 下 Godot 把 pck 放在 `Contents/Resources/<项目名>.pck`（即使 `embed_pck=false` 也不追加到二进制），
+  因此导出后需把该文件移动到安装目录根并命名为 `game.pck`；启动器通过 `updater/game_bundle`（默认 `game.app`）
+  定位 `Contents/MacOS/` 下的可执行文件，并以 `--main-pack <pck>` 启动。
+- 未做签名与公证，首次打开需右键「打开」或在系统设置里放行；分发前需 Apple Developer ID + notarytool。
+
 ### 已部署的站点（官网 + 更新清单，双模式）
 
-- 官网：https://37q48ice9vyvhzc8bi0.traesite.cn/ —— `site/index.html`（游戏介绍、特色、实机截图、版本信息、Windows 下载、安装说明、已知限制）
-- 更新说明：https://37q48ice9vyvhzc8bi0.traesite.cn/update/ —— `site/update/index.html`（更新机制、清单字段、回滚）
-- 版本清单：https://37q48ice9vyvhzc8bi0.traesite.cn/version.json —— `site/version.json`，启动器读取的就是它
-- Windows 整包：https://37q48ice9vyvhzc8bi0.traesite.cn/download/english-parkour-game-windows-auto-update.zip（193 MB，支持 Range 断点续传）
+- 官网：https://yingyupaoku.traesite.cn/ —— `site/index.html`（游戏介绍、特色、实机截图、版本信息、Windows 下载、安装说明、已知限制）
+- 更新说明：https://yingyupaoku.traesite.cn/update/ —— `site/update/index.html`（更新机制、清单字段、回滚）
+- 版本清单：https://yingyupaoku.traesite.cn/version.json —— `site/version.json`，启动器读取的就是它
+- Windows 整包：https://yingyupaoku.traesite.cn/download/english-parkour-game-windows-auto-update.zip（193 MB，支持 Range 断点续传）
 - 启动器默认 `feed_url` 已指向该清单；换托管地址时改 `launcher/project.godot` 的 `updater/feed_url` 后重新导出启动器。
 - 部署方式：站内发布超过静态页阈值（>50 MiB），站点以 Node.js 静态适配层发布，`/assets/`、`/download/`、`/screenshots/`
   作为静态目录由网关直出，`/`、`/update/`、`/version.json` 由运行时返回（HTML 与清单均为 `no-store` / `no-cache`）。

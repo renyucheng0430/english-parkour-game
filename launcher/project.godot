@@ -29,6 +29,8 @@ textures/vram_compression/import_etc2_astc=true
 feed_url="https://yingyupaoku.traesite.cn/version.json"
 ; 拉取清单的超时时间（秒），需求要求 2–3 秒
 manifest_timeout_sec=2.5
+; 官网地址，用于更新失败时提示用户手动下载
+site_url="https://yingyupaoku.traesite.cn/"
 ; 被启动的游戏可执行文件名（Windows，相对安装目录）
 game_exe="game.exe"
 ; 被启动的游戏应用包名（macOS，可执行文件在 <bundle>/Contents/MacOS/ 内）

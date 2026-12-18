@@ -37,13 +37,14 @@
     <div class="card" style="padding:28px">
       <div class="step-no">LATEST</div>
       <h2 style="margin:8px 0 4px;font-size:24px">1.0.0 · 自动更新首个版本</h2>
-      <p style="color:var(--muted);margin:0 0 18px">发布时间 2026-12-18 · Windows 整合包 193 MB · 强制更新：否</p>
+      <p style="color:var(--muted);margin:0 0 18px">发布时间 2026-12-18 · Windows 整合包 192.2 MB · 强制更新：否</p>
       <table>
         <tr><th style="width:130px">类型</th><th>内容</th></tr>
         <tr><td>新增</td><td>独立启动器（Launcher.exe）：启动前检查版本、下载 pck、SHA-256 与大小校验、原子更新本地状态后启动游戏</td></tr>
         <tr><td>新增</td><td><code>current.json</code> 记录当前版本与 pack 路径，旧版本保留在 <code>packs\</code> 目录用于回滚</td></tr>
         <tr><td>新增</td><td>Windows「可更新版」导出预设：<code>game.exe</code> 与 <code>game.pck</code> 分离（<code>embed_pck=false</code>），便于只更新资源包</td></tr>
         <tr><td>改进</td><td>更新失败不阻塞：断网、超时、下载或校验失败都会直接用当前版本启动</td></tr>
+        <tr><td>修复</td><td>启动器检查更新增加 5 秒硬超时；下载改为非线程模式并保留 10 秒无进度中断，网络假死时不再卡在 0%，失败会提示并自动回退到当前版本</td></tr>
         <tr><td>说明</td><td>本版本为自动更新版，不含其它玩法补丁；游戏内容与 1.0.0 正式版一致</td></tr>
       </table>
     </div>
@@ -60,9 +61,9 @@
     <div class="grid g2">
       <div class="card">
         <h3>Windows 10 / 11（64 位）</h3>
-        <p style="margin-bottom:14px">版本 1.0.0 · 193 MB · 解压后双击 <code>Launcher.exe</code></p>
+        <p style="margin-bottom:14px">版本 1.0.0 · 192.2 MB · 解压后双击 <code>Launcher.exe</code></p>
         <p style="margin-bottom:14px"><a class="btn btn-primary" style="padding:10px 18px;font-size:14px" href="/download/english-parkour-game-windows-auto-update.zip" download>↓ 下载 Windows 版</a></p>
-        <p class="note" style="word-break:break-all">/download/english-parkour-game-windows-auto-update.zip<br>201,519,030 字节 · SHA-256 46d2c5e2…eb310ac</p>
+        <p class="note" style="word-break:break-all">/download/english-parkour-game-windows-auto-update.zip<br>201,521,166 字节 · SHA-256 e1ef89df…0ade9640a3</p>
       </div>
       <div class="card">
         <h3>macOS 11+ / 10.13+（Universal）</h3>

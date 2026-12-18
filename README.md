@@ -74,7 +74,7 @@ Godot 4 平台跳跃 + 英语单词答题游戏，含多地图、剧情、词包
 - 官网：https://yingyupaoku.traesite.cn/ —— `site/index.html`（游戏介绍、特色、实机截图、版本信息、Windows/macOS 下载、安装说明、已知限制）
 - 更新说明：https://yingyupaoku.traesite.cn/update/ —— `site/update/index.html`（更新机制、清单字段、下载地址、回滚）
 - 版本清单：https://yingyupaoku.traesite.cn/version.json —— `site/version.json`，启动器读取的就是它
-- Windows 整包：https://yingyupaoku.traesite.cn/download/english-parkour-game-windows-auto-update.zip（193 MB，`201,519,030` 字节，支持 Range 断点续传）
+- Windows 整包：https://yingyupaoku.traesite.cn/download/english-parkour-game-windows-auto-update.zip（192.2 MB，`201,521,166` 字节，支持 Range 断点续传）
 - macOS 整包：https://yingyupaoku.traesite.cn/download/english-parkour-game-macos-auto-update.zip
   （233.5 MB，`244,881,419` 字节，universal arm64 + x86_64；解压后右键打开 `Launcher.app`，未签名未公证，
   `game.pck` 在 `game.app` 之外，必须从 `Launcher.app` 启动）
@@ -84,8 +84,10 @@ Godot 4 平台跳跃 + 英语单词答题游戏，含多地图、剧情、词包
   `download/` 与 `screenshots/` 不在仓库里，发布时把 `english-parkour-game-windows-auto-update.zip`、
   `english-parkour-game-macos-auto-update.zip` 与仓库 `screenshots/` 复制进部署目录。
 - 启动器仍会在清单 URL 后追加 `?t=<unix 时间戳>` 强制回源；生产环境仍建议在 CDN / 对象存储上显式配置 `Cache-Control: no-store`。
-- 资源包（`game.pck`，约 126 MB）按版本号独立托管（GitHub Releases / 对象存储），更新清单的 `pck_url` 指向该地址；
-  `pck_sha256` / `pck_size` 必须与实际文件一致。
+- 资源包 `game.pck`（126,383,580 字节）已随站点托管：https://yingyupaoku.traesite.cn/download/game-1.0.0.pck，
+  清单里的 `pck_url` / `pck_sha256` / `pck_size` 均为真实值（`f116a154…b008288d`）。
+- 启动器检查更新有 5 秒硬超时、下载 10 秒无进度中断，失败提示「重试 / 使用当前版本」并自动回退，
+  下载请求改为非线程模式，避免线程模式下 `cancel_request()` 卡住主线程（旧包卡在 0% 的原因）。
 
 ### 启动器行为
 

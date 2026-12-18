@@ -24,6 +24,9 @@ const TEMP_DIR := ".update"
 const MAX_MANIFEST_BYTES := 256 * 1024
 const REQUIRED_FIELDS := ["version", "pck_url", "pck_sha256"]
 const DOWNLOAD_STALL_SECONDS := 10.0
+const DOWNLOAD_MAX_SECONDS := 1800.0
+const MANIFEST_HARD_TIMEOUT := 5.0
+const MANUAL_URL_DEFAULT := "https://yingyupaoku.traesite.cn/"
 const AUTO_CONTINUE_SECONDS := 5.0
 
 # —— 配置 ——
@@ -46,10 +49,15 @@ var _blocking := false
 var _http: HTTPRequest
 var _dl: HTTPRequest
 var _dl_tmp_path := ""
-var _dl_bytes := 0
-var _dl_stall := 0.0
 var _downloading := false
 var _auto_continue := -1.0
+# 看门狗用单调时钟计时，避免依赖下载字节数的抖动
+var _manifest_pending := false
+var _manifest_started_ms := 0
+var _dl_started_ms := 0
+var _dl_last_growth_ms := 0
+var _dl_max_bytes := 0
+var _site_url := MANUAL_URL_DEFAULT
 
 # —— UI ——
 var _status: Label
@@ -71,6 +79,7 @@ func _ready() -> void:
 		_game_exe = ProjectSettings.get_setting("updater/game_exe", "game.exe")
 	_default_pack = ProjectSettings.get_setting("updater/default_pack", "game.pck")
 	_manifest_timeout = float(ProjectSettings.get_setting("updater/manifest_timeout_sec", 2.5))
+	_site_url = str(ProjectSettings.get_setting("updater/site_url", MANUAL_URL_DEFAULT))
 
 	_build_ui()
 	_parse_cmdline()
@@ -84,8 +93,23 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_poll_manifest_watchdog()
 	_poll_download(delta)
 	_poll_auto_continue(delta)
+
+
+## 清单请求的硬超时：HTTPRequest 自身的 timeout 在个别网络/线程组合下可能不触发，
+## 这里用单调时钟兜底，避免界面停在“正在检查更新”或 0% 不动。
+func _poll_manifest_watchdog() -> void:
+	if not _manifest_pending:
+		return
+	if Time.get_ticks_msec() - _manifest_started_ms < int(MANIFEST_HARD_TIMEOUT * 1000.0):
+		return
+	_manifest_pending = false
+	if _http != null:
+		_http.cancel_request()
+	_cleanup_http()
+	_fallback("更新检查超时（%d 秒无响应），使用当前版本启动…" % int(MANIFEST_HARD_TIMEOUT))
 
 
 # ————————————————————————————— 启动流程 —————————————————————————————
@@ -116,19 +140,26 @@ func _request_manifest() -> void:
 	_http.use_threads = true
 	_http.request_completed.connect(_on_manifest_completed)
 	add_child(_http)
+	_manifest_pending = true
+	_manifest_started_ms = Time.get_ticks_msec()
 	var err := _http.request(url)
 	if err != OK:
+		_manifest_pending = false
 		_cleanup_http()
 		_fallback("无法发起更新检查（错误码 %d），使用当前版本启动…" % err)
 
 
 func _on_manifest_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	_manifest_pending = false
 	_cleanup_http()
 	if result != HTTPRequest.RESULT_SUCCESS:
 		_fallback("检查更新失败（%s），使用当前版本启动…" % _http_result_text(result))
 		return
 	if response_code != 200:
-		_fallback("更新服务返回 HTTP %d，使用当前版本启动…" % response_code)
+		var hint := ""
+		if response_code == 404:
+			hint = "，清单地址可能已迁移，请到 %s 手动下载" % _site_url
+		_fallback("更新服务返回 HTTP %d%s，使用当前版本启动…" % [response_code, hint])
 		return
 
 	var manifest := _parse_manifest(body)
@@ -194,7 +225,9 @@ func _start_download() -> void:
 
 	_dl = HTTPRequest.new()
 	_dl.timeout = 0  # 大文件不设整体超时，改用“无进度看门狗”
-	_dl.use_threads = true
+	# 下载走主线程轮询：线程模式下 cancel_request()/queue_free() 会等待下载线程退出，
+	# 遇到 CDN 假死会把界面一起卡住；非线程模式取消是即时的，看门狗才能真正生效。
+	_dl.use_threads = false
 	_dl.download_file = _dl_tmp_path
 	_dl.body_size_limit = -1
 	_dl.request_completed.connect(_on_download_completed)
@@ -207,17 +240,20 @@ func _start_download() -> void:
 		return
 
 	_downloading = true
-	_dl_bytes = 0
-	_dl_stall = 0.0
+	var now_ms := Time.get_ticks_msec()
+	_dl_started_ms = now_ms
+	_dl_last_growth_ms = now_ms
+	_dl_max_bytes = 0
 	_bar.value = 0
 	_set_status("正在下载新版本 %s…" % version)
 	_hide_buttons()
 
 
-func _poll_download(delta: float) -> void:
+func _poll_download(_delta: float) -> void:
 	if not _downloading or _dl == null:
 		return
-	var downloaded := _dl.get_downloaded_bytes()
+	var now_ms := Time.get_ticks_msec()
+	var downloaded := maxi(0, _dl.get_downloaded_bytes())
 	var total := _dl.get_body_size()
 	if total <= 0:
 		total = int(_remote.get("pck_size", 0))
@@ -228,19 +264,24 @@ func _poll_download(delta: float) -> void:
 		_bar.value = 0
 		_detail.text = "已下载 %.1f MB" % (downloaded / 1048576.0)
 
-	# 无进度看门狗：网络假死时中断，避免卡住启动
-	if downloaded != _dl_bytes:
-		_dl_bytes = downloaded
-		_dl_stall = 0.0
-	else:
-		_dl_stall += delta
-		if _dl_stall > DOWNLOAD_STALL_SECONDS:
-			var stalled := _dl
-			_dl = null
-			_downloading = false
-			stalled.cancel_request()
-			stalled.queue_free()
-			_download_failed("下载超时（长时间没有进度）")
+	# 只有字节数确实增长才算“有进度”，避免读数抖动把看门狗不停重置
+	if downloaded > _dl_max_bytes:
+		_dl_max_bytes = downloaded
+		_dl_last_growth_ms = now_ms
+
+	var stalled_ms := now_ms - _dl_last_growth_ms
+	var elapsed_ms := now_ms - _dl_started_ms
+	if stalled_ms >= int(DOWNLOAD_STALL_SECONDS * 1000.0) or elapsed_ms >= int(DOWNLOAD_MAX_SECONDS * 1000.0):
+		var reason := "下载超时（%d 秒没有进度，已下载 %.1f MB）" % [
+			int(stalled_ms / 1000), _dl_max_bytes / 1048576.0]
+		if stalled_ms < int(DOWNLOAD_STALL_SECONDS * 1000.0):
+			reason = "下载超时（超过 %d 分钟未完成）" % int(DOWNLOAD_MAX_SECONDS / 60.0)
+		var stalled := _dl
+		_dl = null
+		_downloading = false
+		stalled.cancel_request()
+		stalled.queue_free()
+		_download_failed(reason)
 
 
 func _on_download_completed(result: int, response_code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
@@ -331,14 +372,15 @@ func _download_failed(reason: String) -> void:
 	_downloading = false
 	_remove_tmp()
 	_bar.value = 0
+	_manifest_pending = false
 	print("[launcher] 更新失败：%s" % reason)
 	if _blocking:
 		_set_status("更新失败：%s" % reason)
-		_set_detail("当前版本已不再受支持，必须完成更新才能进入游戏。请检查网络后重试，或手动下载更新包。")
+		_set_detail("当前版本已不再受支持，必须完成更新才能进入游戏。请检查网络后重试，或到 %s 手动下载完整包。" % _site_url)
 		_show_buttons(true, false, true, false)
 		return
 	_set_status("更新失败：%s" % reason)
-	_set_detail("将使用当前版本 %s 启动。" % _local["version"])
+	_set_detail("将使用当前版本 %s 启动；也可到 %s 手动下载最新完整包。" % [_local["version"], _site_url])
 	_show_buttons(true, true, true, false)
 	_arm_auto_continue(AUTO_CONTINUE_SECONDS, "将使用当前版本 %s 自动启动" % _local["version"])
 

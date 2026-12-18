@@ -30,6 +30,9 @@ func _ready() -> void:
 	SoundFX.set_map_bgm(map.id)
 
 	# 环境与光照（天空盒/着色器天穹 + 环境补光 + 雾效增强纵深）
+	# 各项数值来自 BackgroundTheme.env()：每张地图的雾浓度、雾对天空的影响、曝光与
+	# 环境光冷暖都不同，既保留全景天空盒的云层/星云，也让四张图的氛围区分更明显。
+	var env_preset: Dictionary = BackgroundTheme.env(map)
 	var env := Environment.new()
 	# 优先使用外部全景天空盒；缺失时退化到纯色背景 + 渐变天穹。
 	var sky_tex := DecorConfig.get_texture_any("res://assets/images/sky/sky_" + map.id)
@@ -40,19 +43,30 @@ func _ready() -> void:
 		var sky := Sky.new()
 		sky.sky_material = pano_mat
 		env.sky = sky
+		# 天空绕 Y 轴转到各图最有辨识度的构图（星际的星云带 / 火山的熔岩云 / 雪地的极光）
+		env.sky_rotation = Vector3(0.0, float(env_preset["sky_rotation"]), 0.0)
 		env.background_mode = Environment.BG_SKY
 	else:
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = map.fog_color
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.60, 0.72)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = env_preset["ambient_color"]
+	env.ambient_light_energy = float(env_preset["ambient_energy"])
 	env.fog_enabled = true
 	env.fog_light_color = map.fog_color
 	# 指数雾：密度一定要小（正常量级 0.001~0.005），否则会把近处整个画面糊成雾色。
-	env.fog_density = 0.0035
+	env.fog_density = float(env_preset["fog_density"])
 	env.fog_depth_begin = 35.0
 	env.fog_depth_end = 200.0
+	# 关键：雾对天空的影响权重。旧版默认 1.0，等于把全景天空盒整片刷成雾色，
+	# 天空、云层、星云、极光全被洗平；这里按地图给 0~0.32，天空重新可见。
+	env.fog_sky_affect = float(env_preset["fog_sky_affect"])
+	env.fog_sun_scatter = float(env_preset["fog_sun_scatter"])
+	# 色彩风格：轻微加饱和 + 曝光微调，让草地更清透、火山更炽热、星际更通透。
+	env.adjustment_enabled = true
+	env.adjustment_saturation = float(env_preset["saturation"])
+	env.adjustment_contrast = float(env_preset["contrast"])
+	env.tonemap_exposure = float(env_preset["tonemap_exposure"])
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -61,6 +75,7 @@ func _ready() -> void:
 	light.rotation_degrees = Vector3(-55, 0, 0)
 	light.position = Vector3(0.0, 30.0, 10.0)
 	light.light_color = map.light_color
+	light.light_energy = float(env_preset["light_energy"])
 	add_child(light)
 
 	# 玩家（完全手动前进：推摇杆向上 / 按住 W·↑ 才前进，松手即停）
@@ -109,6 +124,7 @@ func _ready() -> void:
 	_track.map_id = map.id
 	_track.fog_color = map.fog_color
 	_track.light_color = map.light_color
+	_track.sky_bottom = map.sky_bottom
 	_track.decor_density = map.decor_density
 	# 地形多变参数：弯道强度与垂直分层强度（每张地图不同，集中在 MapConfig）。
 	_track.curve_intensity = map.curve_intensity

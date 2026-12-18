@@ -62,6 +62,8 @@ var map_id: String = "grass"
 ## 雾色 / 光色（供装饰系统推导远景剪影与粒子配色）。
 var fog_color: Color = Color(0.8, 0.9, 0.82)
 var light_color: Color = Color(1.0, 1.0, 0.92)
+## 天空底色（仅背景层用：让地平线雾带贴近天空色，远景过渡不出现硬边）。
+var sky_bottom: Color = Color(0.82, 0.95, 0.82)
 ## 环境装饰密度倍率（纯装饰，不影响玩法）。
 var decor_density: float = 1.0
 ## 弯道强度（0.0 直线 ~ 1.0 最弯）。
@@ -128,7 +130,7 @@ func _ready() -> void:
 	_gap_timer = _gap_every
 	# 环境装饰（纯视觉，无碰撞体）。
 	_decorator = TrackDecorator.new(map_id, track_color, accent, fog_color, light_color, density_mult, decor_density)
-	_decorator.setup_global(self, player)
+	_decorator.setup_global(self, player, sky_bottom)
 	for i in range(12):
 		_spawn_segment()
 

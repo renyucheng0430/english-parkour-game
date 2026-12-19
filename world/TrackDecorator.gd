@@ -20,9 +20,11 @@ var light_color: Color
 var density_mult: float = 1.0
 var decor_density: float = 1.0
 
-## 远景 / 中景 / 天空装饰节点（挂在跑道根下，不随段回收，沿切线跟随玩家）。
+## 中景地标节点（挂在跑道根下，不随段回收，沿切线跟随玩家）。
 ## 每个元素：{ node, side, ahead, height, parallax, drift, range }
 var _bg_nodes: Array[Dictionary] = []
+## 背景层（远/中/近山脊、云带、极光、星云、地平线雾带）：环形视差，360° 无缝。
+var _background: BackgroundBuilder
 ## 需要缓慢自转的地标子节点：{ node, speed }
 var _animated: Array[Dictionary] = []
 ## 上一帧玩家位置与时间戳（用于计算位移增量驱动视差、估算 dt 驱动自转）。
@@ -30,8 +32,6 @@ var _last_player_pos: Vector3 = Vector3.ZERO
 var _last_ms: int = 0
 ## 近景小品/地标共享材质缓存（按颜色 + 是否自发光）。
 var _near_mat_cache: Dictionary = {}
-## 云朵材质（按地图缓存一次）。
-var _cloud_material: StandardMaterial3D
 ## 环境粒子（挂在玩家节点下，发射盒随玩家移动）。
 var _particles: CPUParticles3D
 
@@ -50,12 +50,15 @@ func _init(p_map_id: String, p_track: Color, p_accent: Color, p_fog: Color, p_li
 	density_mult = p_density
 	decor_density = p_decor_density
 
-## 全局装饰（远景剪影 + 环境粒子），由 TrackGenerator._ready 调用一次。
-func setup_global(world_root: Node3D, player: Node3D) -> void:
+## 全局装饰（远景背景层 + 中景地标 + 环境粒子），由 TrackGenerator._ready 调用一次。
+## [param sky_bottom] 地图天空底色：仅用于把地平线雾带往天空色靠，保证远景过渡自然。
+func setup_global(world_root: Node3D, player: Node3D, sky_bottom: Color = Color(0.82, 0.95, 0.82)) -> void:
 	if not DecorConfig.ENABLED:
 		return
 	DecorConfig.ensure_assets()
-	_build_far_bg(world_root)
+	_background = BackgroundBuilder.new(map_id, fog_color, sky_bottom)
+	_background.setup(world_root)
+	_build_mid_landmarks(world_root)
 	if DecorConfig.PARTICLES_ENABLED:
 		_build_particles(player)
 
@@ -97,6 +100,9 @@ func update(player_pos: Vector3, tangent: Vector3) -> void:
 		var p := base + t * (ahead + drift) + right * side
 		p.y = h
 		node.position = p
+	# 背景层：环形视差，跟随玩家水平位置，与弯道无关（360° 环绕，任何朝向都不露空）。
+	if _background != null:
+		_background.update(player_pos, t)
 	# 自转地标（风车叶片 / 轨道环）。
 	for a in _animated:
 		var n: Node3D = a["node"]
@@ -297,184 +303,6 @@ func _add_flags(seg: Node3D, y_off: float) -> void:
 	cloth_mat.roughness = 0.7
 	cloth.material_override = cloth_mat
 	seg.add_child(cloth)
-
-## ------------------------------------------------------------------
-## 远景剪影（远雾层）：草原/冰雪/熔岩 = 山体锥；星际 = 巨型星球。
-## 采用「按视差漂移 + 循环回收」的无限跟随，营造纵深。
-## ------------------------------------------------------------------
-func _build_far_bg(world_root: Node3D) -> void:
-	var intensity: float = DecorConfig.FAR_BG_INTENSITY
-	var n: int = clampi(roundi(float(DecorConfig.FAR_BG_COUNT) * intensity), 4, 12)
-	for i in n:
-		var node := Node3D.new()
-		node.name = "far_bg"
-		world_root.add_child(node)
-		node.add_child(_make_far_mesh(intensity))
-		var side: float = -1.0 if i % 2 == 0 else 1.0
-		_bg_nodes.append({
-			"node": node,
-			"side": side * (70.0 + randf() * 90.0),
-			"ahead": randf_range(160.0, 290.0),
-			"height": 0.0,
-			"parallax": 0.15,
-			"drift": randf_range(0.0, 80.0),
-			"range": 330.0,
-		})
-	_build_sky(world_root)
-	_build_mid_landmarks(world_root)
-
-## 单个远景剪影网格（山体锥 / 星球 / 剪影贴片）。
-func _make_far_mesh(intensity: float) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	# 非星际地图：若存在山脉剪影贴片，用带透明通道的大 Quad 替换纯色圆锥，轮廓更真实。
-	if map_id != "space":
-		var sill_tex := DecorConfig.sprite_texture("res://assets/images/sprites/mountain_silhouette_" + map_id, 512)
-		if sill_tex != null:
-			var q := QuadMesh.new()
-			var qw := randf_range(120.0, 200.0) * intensity
-			var qh := randf_range(40.0, 70.0) * intensity
-			q.size = Vector2(qw, qh)
-			mi.mesh = q
-			mi.position = Vector3(0.0, qh * 0.5, 0.0)
-			var qmat := StandardMaterial3D.new()
-			qmat.albedo_texture = sill_tex
-			qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			qmat.albedo_color = fog_color.darkened(0.25)
-			qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-			qmat.billboard_keep_scale = true
-			mi.material_override = qmat
-			return mi
-	var col: Color
-	match map_id:
-		"space":
-			var s := SphereMesh.new()
-			var rad := randf_range(26.0, 46.0) * intensity
-			s.radius = rad
-			s.height = rad * 2.0
-			mi.mesh = s
-			mi.position = Vector3(0.0, rad * 0.4, 0.0)
-			col = fog_color.darkened(0.30)
-		_:
-			var c := CylinderMesh.new()
-			c.top_radius = 0.0
-			c.bottom_radius = randf_range(24.0, 44.0) * intensity
-			c.height = randf_range(40.0, 72.0) * intensity
-			mi.mesh = c
-			mi.position = Vector3(0.0, c.height / 2.0, 0.0)
-			col = fog_color.darkened(0.5)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.emission = col
-	mat.emission_energy = 0.18
-	mi.material_override = mat
-	return mi
-
-## ------------------------------------------------------------------
-## 天空元素：云朵（草/雪/熔岩）、星云（星际）、极光（冰雪）。
-## ------------------------------------------------------------------
-func _build_sky(world_root: Node3D) -> void:
-	if map_id == "space":
-		_add_nebula(world_root)
-		return
-	if map_id == "snow":
-		_add_aurora(world_root)
-	_add_clouds(world_root)
-
-func _add_clouds(world_root: Node3D) -> void:
-	for i in 6:
-		var node := Node3D.new()
-		node.name = "cloud"
-		world_root.add_child(node)
-		for j in 3:
-			var puff := MeshInstance3D.new()
-			var s := SphereMesh.new()
-			var r := randf_range(5.0, 9.0)
-			s.radius = r
-			s.height = r * 1.4
-			puff.mesh = s
-			puff.position = Vector3(randf_range(-8.0, 8.0), randf_range(-2.0, 2.0), randf_range(-8.0, 8.0))
-			puff.material_override = _cloud_mat()
-			node.add_child(puff)
-		var side: float = -1.0 if i % 2 == 0 else 1.0
-		_bg_nodes.append({
-			"node": node,
-			"side": side * randf_range(20.0, 130.0),
-			"ahead": randf_range(60.0, 180.0),
-			"height": randf_range(45.0, 85.0),
-			"parallax": 0.35,
-			"drift": randf_range(0.0, 120.0),
-			"range": 200.0,
-		})
-
-func _add_nebula(world_root: Node3D) -> void:
-	for i in 4:
-		var node := Node3D.new()
-		node.name = "nebula"
-		world_root.add_child(node)
-		var mi := MeshInstance3D.new()
-		var b := BoxMesh.new()
-		b.size = Vector3(randf_range(80.0, 150.0), randf_range(20.0, 40.0), 4.0)
-		mi.mesh = b
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.45, 0.30, 0.85, 0.18)
-		m.emission = Color(0.50, 0.35, 0.90)
-		m.emission_energy = 0.25
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mi.material_override = m
-		node.add_child(mi)
-		var side: float = -1.0 if i % 2 == 0 else 1.0
-		_bg_nodes.append({
-			"node": node,
-			"side": side * randf_range(40.0, 160.0),
-			"ahead": randf_range(180.0, 320.0),
-			"height": randf_range(120.0, 200.0),
-			"parallax": 0.1,
-			"drift": randf_range(0.0, 160.0),
-			"range": 350.0,
-		})
-
-func _add_aurora(world_root: Node3D) -> void:
-	for i in 2:
-		var node := Node3D.new()
-		node.name = "aurora"
-		world_root.add_child(node)
-		var mi := MeshInstance3D.new()
-		var b := BoxMesh.new()
-		b.size = Vector3(180.0, 26.0, 2.0)
-		mi.mesh = b
-		mi.rotation.x = -0.25
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.35, 0.95, 0.70, 0.22)
-		m.emission = Color(0.30, 1.0, 0.75)
-		m.emission_energy = 0.5
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mi.material_override = m
-		node.add_child(mi)
-		var side: float = -1.0 if i % 2 == 0 else 1.0
-		_bg_nodes.append({
-			"node": node,
-			"side": side * randf_range(20.0, 80.0),
-			"ahead": randf_range(130.0, 180.0),
-			"height": randf_range(85.0, 110.0),
-			"parallax": 0.2,
-			"drift": randf_range(0.0, 100.0),
-			"range": 220.0,
-		})
-
-func _cloud_mat() -> StandardMaterial3D:
-	if _cloud_material != null:
-		return _cloud_material
-	_cloud_material = StandardMaterial3D.new()
-	var c := fog_color.lightened(0.25)
-	c.a = 0.85
-	_cloud_material.albedo_color = c
-	_cloud_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_cloud_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	return _cloud_material
 
 ## ------------------------------------------------------------------
 ## 中景大地标：每图 2 种体量大、辨识度高的地标，作为中景层跟随玩家。

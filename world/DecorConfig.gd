@@ -9,16 +9,19 @@ extends RefCounted
 const ENABLED: bool = true
 ## 装饰物全局密度倍率（最终密度 = 此值 × 地图 decor_density × 地图 density_mult）。
 const DENSITY: float = 1.0
-## 远景剪影强度（0~1）：控制远处山体/星球的不透明度、尺寸与数量。
-const FAR_BG_INTENSITY: float = 1.0
+## 背景层总开关（远/中/近山脊、云带、极光、星云、地平线雾带）。
+const BG_ENABLED: bool = true
+## 背景画质档（1.0 全量 / 0.85 去掉可选层 / 0.6 再砍最内侧山脊）。
+## 低配设备（集成显卡、移动端）建议 0.6~0.85：背景层固定 3~5 个 draw call，降档后更省。
+const BG_QUALITY: float = 1.0
+## 背景圆柱环带的圆周分段数：64 段在 1280~4K 下轮廓足够顺滑，降到 32 可再省一半顶点。
+const BG_RADIAL_SEGMENTS: int = 64
 ## 环境粒子开关（落叶/雪花/火星/星尘）。
 const PARTICLES_ENABLED: bool = true
 ## 沿跑道旗帜装饰开关。
 const FLAGS_ENABLED: bool = true
 ## 每段跑道两侧装饰物的基础数量（两侧合计，乘密度后取整，上限 16）。
 const SIDE_PROPS_PER_SEG: int = 6
-## 远景剪影数量（全局，挂在跑道根节点下不随段回收）。
-const FAR_BG_COUNT: int = 6
 ## 环境粒子数量（GPUParticles3D，单 draw call）。
 const PARTICLE_COUNT: int = 120
 ## 旗帜出现的段间隔（每 N 段在一侧立一面旗）。

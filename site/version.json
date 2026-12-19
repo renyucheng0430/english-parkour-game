@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "pck_url": "https://yingyupaoku.traesite.cn/download/game-1.0.0.pck",
+  "pck_sha256": "f116a154a453e4f6d73589ba6d6996dbebb166726697c93d3f2d5072b008288d",
+  "pck_size": 126383580,
+  "mandatory": false,
+  "min_supported": "1.0.0",
+  "notes": "自动更新首个版本：PEP 六年级上册 Unit 1-6 题库、6 张地图与剧情关卡；启动器检查更新增加 5 秒硬超时与下载 10 秒无进度中断，失败自动回退到当前版本。",
+  "published_at": "2026-12-18T14:20:00Z"
+}

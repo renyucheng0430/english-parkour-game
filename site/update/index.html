@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>更新说明 · 英语刷题跑酷</title>
+<meta name="description" content="英语刷题跑酷版本更新说明、启动器更新机制、version.json 清单字段与回滚方法。">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/"><span class="brand-dot"></span>英语刷题跑酷</a>
+    <nav class="nav-links">
+      <a href="/">官网</a>
+      <a href="#download">下载</a>
+      <a href="#mechanism">更新机制</a>
+      <a href="#manifest">清单字段</a>
+      <a href="#rollback">回滚</a>
+      <a href="/version.json">version.json</a>
+    </nav>
+    <a class="nav-cta" href="/download/english-parkour-game-windows-auto-update.zip" download>下载 Windows 版</a>
+  </div>
+</header>
+
+<div class="hero" style="padding:64px 0 40px">
+  <div class="wrap">
+    <span class="badge">Release Notes</span>
+    <h1 style="font-size:clamp(30px,4vw,44px)">更新说明</h1>
+    <p class="lead">页面内容为当前线上发布说明；机器可读的版本清单在 <a href="/version.json">/version.json</a>，启动器读取的就是它。</p>
+  </div>
+</div>
+
+<section style="padding-top:24px">
+  <div class="wrap">
+    <div class="card" style="padding:28px">
+      <div class="step-no">LATEST</div>
+      <h2 style="margin:8px 0 4px;font-size:24px">1.0.0 · 自动更新首个版本</h2>
+      <p style="color:var(--muted);margin:0 0 18px">发布时间 2026-12-18 · Windows 整合包 192.2 MB · 强制更新：否</p>
+      <table>
+        <tr><th style="width:130px">类型</th><th>内容</th></tr>
+        <tr><td>新增</td><td>独立启动器（Launcher.exe）：启动前检查版本、下载 pck、SHA-256 与大小校验、原子更新本地状态后启动游戏</td></tr>
+        <tr><td>新增</td><td><code>current.json</code> 记录当前版本与 pack 路径，旧版本保留在 <code>packs\</code> 目录用于回滚</td></tr>
+        <tr><td>新增</td><td>Windows「可更新版」导出预设：<code>game.exe</code> 与 <code>game.pck</code> 分离（<code>embed_pck=false</code>），便于只更新资源包</td></tr>
+        <tr><td>改进</td><td>更新失败不阻塞：断网、超时、下载或校验失败都会直接用当前版本启动</td></tr>
+        <tr><td>修复</td><td>启动器检查更新增加 5 秒硬超时；下载改为非线程模式并保留 10 秒无进度中断，网络假死时不再卡在 0%，失败会提示并自动回退到当前版本</td></tr>
+        <tr><td>说明</td><td>本版本为自动更新版，不含其它玩法补丁；游戏内容与 1.0.0 正式版一致</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Download</div>
+      <h2>下载地址</h2>
+      <p>两个平台各自独立打包，均包含启动器，启动后自动检查更新。</p>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Windows 10 / 11（64 位）</h3>
+        <p style="margin-bottom:14px">版本 1.0.0 · 192.2 MB · 解压后双击 <code>Launcher.exe</code></p>
+        <p style="margin-bottom:14px"><a class="btn btn-primary" style="padding:10px 18px;font-size:14px" href="/download/english-parkour-game-windows-auto-update.zip" download>↓ 下载 Windows 版</a></p>
+        <p class="note" style="word-break:break-all">/download/english-parkour-game-windows-auto-update.zip<br>201,521,166 字节 · SHA-256 e1ef89df…0ade9640a3</p>
+      </div>
+      <div class="card">
+        <h3>macOS 11+ / 10.13+（Universal）</h3>
+        <p style="margin-bottom:14px">版本 1.0.0 · 233.5 MB · arm64 + x86_64 同一个包，解压后右键打开 <code>Launcher.app</code></p>
+        <p style="margin-bottom:14px"><a class="btn btn-blue" style="padding:10px 18px;font-size:14px" href="/download/english-parkour-game-macos-auto-update.zip" download>↓ 下载 macOS 版</a></p>
+        <p class="note" style="word-break:break-all">/download/english-parkour-game-macos-auto-update.zip<br>244,881,419 字节 · SHA-256 48e9fd3a…a156c1d</p>
+      </div>
+    </div>
+    <div class="alert" style="margin-top:18px">
+      <b>macOS 首次运行：</b>包未签名、未公证，请右键 <code>Launcher.app</code> →「打开」→ 再点「打开」；若提示「已损坏」，执行 <code>xattr -dr com.apple.quarantine &lt;解压目录&gt;</code>。<br>
+      <code>game.pck</code> 位于 <code>game.app</code> 之外，必须从 <code>Launcher.app</code> 启动；直接双击 <code>game.app</code> 会提示缺少项目数据。
+    </div>
+  </div>
+</section>
+
+<section id="mechanism" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">How it works</div>
+      <h2>启动器如何检查更新</h2>
+      <p>全部在本地完成，不依赖第三方服务；最坏情况下多等约 2.5 秒。</p>
+    </div>
+    <div class="grid g2">
+      <ol class="ol">
+        <li><b>读取本地状态</b>：<code>current.json</code> 里的当前版本与 pack 路径（缺失时回退到随包的 <code>game.pck</code>）。</li>
+        <li><b>拉取清单</b>：HTTPS 请求 <code>/version.json</code>，附加时间戳参数强制回源，超时 2.5 秒。</li>
+        <li><b>比较版本</b>：语义化版本逐段比较，远程不高于本地、或版本相同则直接启动。</li>
+        <li><b>下载与校验</b>：下载到临时目录并显示进度，校验 SHA-256 与字节数，任一不符即丢弃临时文件。</li>
+        <li><b>原子切换</b>：写入临时状态文件后重命名为 <code>current.json</code>，旧 pack 与 <code>current.json.bak</code> 保留。</li>
+        <li><b>启动游戏</b>：以 <code>game.exe --main-pack &lt;pck&gt;</code> 启动对应版本。</li>
+      </ol>
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <h3>失败时的行为</h3>
+          <p>清单不可达、超时、下载中断、校验失败：弹出提示并直接用当前版本启动。仅当清单标记 <code>mandatory=true</code> 且本地版本低于 <code>min_supported</code> 时，才会阻止进入游戏，必须先完成更新。</p>
+        </div>
+        <div class="card">
+          <h3>缓存与时效</h3>
+          <p>清单地址会追加 <code>?t=&lt;时间戳&gt;</code> 规避 CDN 缓存；同时建议为 <code>version.json</code> 配置 <code>Cache-Control: no-store</code>，避免边缘节点返回旧版本号。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="manifest">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Manifest</div>
+      <h2>version.json 字段</h2>
+      <p>启动器兼容缺失的可选字段；发布时必须保证 <code>version</code>、<code>pck_url</code>、<code>pck_sha256</code>、<code>pck_size</code> 与实际文件一致。</p>
+    </div>
+    <table>
+      <tr><th style="width:150px">字段</th><th style="width:90px">类型</th><th>说明</th></tr>
+      <tr><td><code>version</code></td><td>string</td><td>语义化版本，如 <code>1.1.0</code>；逐段数值比较，<code>1.0.10</code> 高于 <code>1.0.9</code></td></tr>
+      <tr><td><code>pck_url</code></td><td>string</td><td>资源包地址，必须是 HTTPS；当前指向独立托管（对象存储 / GitHub Releases）</td></tr>
+      <tr><td><code>pck_sha256</code></td><td>string</td><td>资源包 SHA-256（64 位十六进制，大小写不敏感）</td></tr>
+      <tr><td><code>pck_size</code></td><td>int</td><td>资源包字节数，用于下载前后双重校验</td></tr>
+      <tr><td><code>mandatory</code></td><td>bool</td><td>是否强制更新（配合 <code>min_supported</code> 阻止低版本进入）</td></tr>
+      <tr><td><code>min_supported</code></td><td>string</td><td>仍可运行的最低版本；本地低于此值且强制更新时须先更新</td></tr>
+      <tr><td><code>notes</code></td><td>string</td><td>更新说明，显示在启动器的更新提示里</td></tr>
+      <tr><td><code>published_at</code></td><td>string</td><td>发布时间（ISO 8601 UTC）</td></tr>
+      <tr><td><code>exe_url</code> / <code>exe_sha256</code></td><td>string</td><td>预留字段：引擎本体更新用，当前版本不自动替换 exe</td></tr>
+    </table>
+    <p class="note">安全基线：仅接受 HTTPS + SHA-256 校验；清单暂未签名，后续可增加签名校验。</p>
+  </div>
+</section>
+
+<section id="rollback" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Rollback</div>
+      <h2>回滚到旧版本</h2>
+    </div>
+    <div class="grid g2">
+      <ol class="ol">
+        <li>运行 <code>Launcher.exe --rollback</code>，切回 <code>current.json</code> 记录的上一版本。</li>
+        <li>或删除 <code>current.json</code>，下次启动回到随包的 <code>game.pck</code>（1.0.0）。</li>
+        <li>或把 <code>current.json.bak</code> 改名为 <code>current.json</code> 后启动。</li>
+      </ol>
+      <div class="card">
+        <h3>旧版本会保留</h3>
+        <p>历史 pack 存放在 <code>packs\</code> 目录，不会自动删除；确认不再需要后可手动清理以释放空间。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Limits</div>
+      <h2>已知限制</h2>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>只更新 pck</h3>
+        <p>引擎或 exe 变化时需要重新下载整包；清单中的 exe 字段目前仅预留，不会自动替换启动器自身。</p>
+      </div>
+      <div class="card">
+        <h3>pck 独立托管</h3>
+        <p>资源包约 126 MB，按版本号发布在独立地址（GitHub Releases / 对象存储），更新清单里的 <code>pck_url</code> 指向它；下载游戏本体不受影响。</p>
+      </div>
+    </div>
+    <p class="note" style="margin-top:20px"><a href="/">← 返回官网</a></p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-in">
+    <div>英语刷题跑酷 · 更新说明</div>
+    <div><a href="/">官网</a> · <a href="/version.json">version.json</a> · <a href="#manifest">清单字段</a></div>
+  </div>
+</footer>
+
+</body>
+</html>

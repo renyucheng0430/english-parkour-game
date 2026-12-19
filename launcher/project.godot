@@ -1,0 +1,39 @@
+; 独立轻量启动器：检查更新 → 下载校验 pck → 启动游戏本体。
+; 与主工程（上级目录）互不引用，可单独用 Godot 4.7.x 打开、单独导出。
+
+config_version=5
+
+[application]
+
+config/name="英语刷题跑酷 启动器"
+config/description="英语刷题跑酷的自动更新启动器"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/version="1.0.0"
+
+[display]
+
+window/size/viewport_width=760
+window/size/viewport_height=440
+window/size/resizable=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+
+[updater]
+
+; 版本清单地址（HTTPS）；发布后改成自己的静态站地址，或用命令行 --feed=<url> 覆盖
+feed_url="https://yingyupaoku.traesite.cn/version.json"
+; 拉取清单的超时时间（秒），需求要求 2–3 秒
+manifest_timeout_sec=2.5
+; 官网地址，用于更新失败时提示用户手动下载
+site_url="https://yingyupaoku.traesite.cn/"
+; 被启动的游戏可执行文件名（Windows，相对安装目录）
+game_exe="game.exe"
+; 被启动的游戏应用包名（macOS，可执行文件在 <bundle>/Contents/MacOS/ 内）
+game_bundle="game.app"
+; 首次运行、没有 current.json 时使用的内置包（相对安装目录）
+default_pack="game.pck"

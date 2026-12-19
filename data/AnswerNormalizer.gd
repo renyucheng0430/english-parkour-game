@@ -233,9 +233,11 @@ static func accepted_answers(q: QuestionData) -> Array[String]:
 
 ## 多答案比对：answers 里任一答案判对即返回 true。
 ## 选择题（is_fill == false）时每个答案仍走严格选项文本比对。
-static func is_correct_any(given: String, answers: Array, is_fill: bool) -> bool:
+## [param strict] 为 true 时填空题只做归一化相等比较（见 is_correct）。
+static func is_correct_any(given: String, answers: Array, is_fill: bool,
+		strict: bool = false) -> bool:
 	for a in answers:
-		if is_correct(given, str(a), is_fill):
+		if is_correct(given, str(a), is_fill, strict):
 			return true
 	return false
 
@@ -243,7 +245,11 @@ static func is_correct_any(given: String, answers: Array, is_fill: bool) -> bool
 ## [param given] 玩家输入，[param answer] 标准答案，
 ## [param is_fill] 为 true 时启用填空题的归一化与词形宽容；
 ## 选择题传 false，按选项文本精确比对（忽略大小写与首尾空白），不做任何放宽。
-static func is_correct(given: String, answer: String, is_fill: bool) -> bool:
+## [param strict] 为 true 时只做 normalize(given) == normalize(answer) 的归一化相等比较
+## （仍容忍大小写、空格、连字符、末尾标点），跳过词序 / 同义词 / 词形三级宽容。
+## 背单词模式用它保证「差一个字母就判错」。
+static func is_correct(given: String, answer: String, is_fill: bool,
+		strict: bool = false) -> bool:
 	if not is_fill:
 		return given.strip_edges().to_lower() == answer.strip_edges().to_lower()
 
@@ -253,6 +259,8 @@ static func is_correct(given: String, answer: String, is_fill: bool) -> bool:
 		return false
 	if a == b:
 		return true
+	if strict:
+		return false
 
 	var input_words: PackedStringArray = a.split(" ", false)
 	var answer_words: PackedStringArray = b.split(" ", false)

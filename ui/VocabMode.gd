@@ -8,6 +8,8 @@ extends VBoxContainer
 ## 词表来自 data/VocabBank.gd（人教版新版六年级上册，与网页版 g6a.js 同源）。
 
 signal quiz_mode_requested
+## 「用单词题进入地图」：把选中的地图 id 交给菜单，由菜单切场景。
+signal play_map_requested(map_id: String)
 
 enum Phase { SETUP, STUDYING, DONE }
 
@@ -37,6 +39,10 @@ var _body: VBoxContainer
 var _unit_opt: OptionButton
 var _order_opt: OptionButton
 var _limit_opt: OptionButton
+## 地图入口：可选地图列表（由菜单注入，只含 {id, name}）与当前选中的地图 id。
+var _maps: Array[Dictionary] = []
+var _map_id: String = ""
+var _map_opt: OptionButton
 
 func _ready() -> void:
 	alignment = BoxContainer.ALIGNMENT_CENTER
@@ -114,6 +120,30 @@ func _build_setup() -> void:
 	filters.add_child(_filter_column("顺序", _order_opt, 210))
 	filters.add_child(_filter_column("数量", _limit_opt, 170))
 
+	# 地图入口：背单词模式也能直接进地图跑酷，题目由当前所选单元的词表现场生成。
+	var map_row := HBoxContainer.new()
+	map_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	map_row.add_theme_constant_override("separation", 14)
+	vb.add_child(map_row)
+
+	var map_label := Label.new()
+	map_label.text = "地图"
+	map_label.add_theme_font_size_override("font_size", 14)
+	map_label.add_theme_color_override("font_color", TEXT_SUB)
+	map_row.add_child(map_label)
+
+	_map_opt = OptionButton.new()
+	_map_opt.custom_minimum_size = Vector2(360, 44)
+	_map_opt.add_theme_font_size_override("font_size", 17)
+	_map_opt.item_selected.connect(_on_map_selected)
+	map_row.add_child(_map_opt)
+	_fill_map_options()
+
+	var play_btn := _button("用单词题进入地图", 240, 20,
+		Color(0.14, 0.34, 0.22), Color(0.40, 0.92, 0.58), Color(1.0, 1.0, 1.0))
+	play_btn.pressed.connect(_on_play_map)
+	map_row.add_child(play_btn)
+
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 16)
@@ -130,7 +160,8 @@ func _build_setup() -> void:
 	actions.add_child(back_btn)
 
 	var hint := Label.new()
-	hint.text = "看英文想中文，翻开卡片核对答案；没记住的词本轮结束可以再复习一遍。"
+	hint.text = "看英文想中文，翻开卡片核对答案；没记住的词本轮结束可以再复习一遍。\n" \
+		+ "本次地图内题目来自所选单元的词表（填单词要求拼写完全正确）。"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 15)
@@ -207,6 +238,53 @@ func _on_order_selected(index: int) -> void:
 func _on_limit_selected(index: int) -> void:
 	if _limit_opt != null and index >= 0 and index < _limit_opt.item_count:
 		_limit = _limit_opt.get_item_id(index)
+
+## ── 地图入口（背单词模式直接进地图）────────────────────────────────
+
+## 由菜单注入可选地图；每行只读 id / name 两项，避免本面板依赖 MapConfig 细节。
+func set_maps(rows: Array[Dictionary]) -> void:
+	_maps.clear()
+	for row in rows:
+		_maps.append({"id": str(row.get("id", "")), "name": str(row.get("name", ""))})
+	_fill_map_options()
+
+## 当前单词题范围（0 = 全部单元），供菜单写入 GameManager.vocab_unit。
+func selected_unit() -> int:
+	return _unit
+
+## 重建地图下拉框：尽量保留上次的选择，没选过时默认第一张。
+func _fill_map_options() -> void:
+	if _map_opt == null:
+		return
+	_map_opt.clear()
+	for row in _maps:
+		var idx: int = _map_opt.item_count
+		_map_opt.add_item(str(row.get("name", "")))
+		_map_opt.set_item_metadata(idx, str(row.get("id", "")))
+	var keep: String = _map_id
+	_map_id = ""
+	for i in range(_map_opt.item_count):
+		if str(_map_opt.get_item_metadata(i)) == keep:
+			_map_id = keep
+			_map_opt.select(i)
+			break
+	if _map_id == "" and _map_opt.item_count > 0:
+		_map_id = str(_map_opt.get_item_metadata(0))
+		_map_opt.select(0)
+
+func _on_map_selected(index: int) -> void:
+	if _map_opt == null or index < 0 or index >= _map_opt.item_count:
+		return
+	_map_id = str(_map_opt.get_item_metadata(index))
+
+## 点「用单词题进入地图」：把选中地图 id 交给菜单（切场景与写题目来源都由菜单负责）。
+func _on_play_map() -> void:
+	var map_id: String = _map_id
+	if map_id == "" and _maps.size() > 0:
+		map_id = str(_maps[0].get("id", ""))
+	if map_id == "":
+		return
+	play_map_requested.emit(map_id)
 
 ## 开始本轮：按设置构建牌组并进入速记阶段。
 func _start() -> void:

@@ -9,6 +9,9 @@ signal score_changed(new_score: int)
 ## 生命变化。[param new_health] 为最新生命值。
 signal health_changed(new_health: int)
 
+## 玩家实际回复生命。[param amount] 为实际回复量（满血消耗回血道具时为 0 且不会发出）。
+signal player_healed(amount: int)
+
 ## 游戏结束。
 signal game_over
 

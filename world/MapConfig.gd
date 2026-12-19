@@ -16,6 +16,9 @@ var accent: Color
 var speed_mult: float
 var density_mult: float
 ## 答题闸门间隔（米）：越小越频繁，难度越高。
+## 取值必须是 TrackConfig.SEG_LEN（20 米）的整数倍，例如 140 / 120 / 100 / 80 米；
+## 计数器从 N = gate_interval / SEG_LEN 起算、首道闸门落在第 N+1 段，
+## 因此实际节奏是每 8 / 7 / 6 / 5 段一道（160 / 140 / 120 / 100 米）。
 var gate_interval: float
 ## 断裂地形倍率：同时影响缺口宽度与出现频率。
 ## 1.0 = 标准（缺口 6.0 米、每 7 段一次）；越大缺口越宽、来得越频繁。

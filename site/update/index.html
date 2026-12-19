@@ -36,16 +36,19 @@
   <div class="wrap">
     <div class="card" style="padding:28px">
       <div class="step-no">LATEST</div>
-      <h2 style="margin:8px 0 4px;font-size:24px">1.0.0 · 自动更新首个版本</h2>
-      <p style="color:var(--muted);margin:0 0 18px">发布时间 2026-12-18 · Windows 整合包 192.2 MB · 强制更新：否</p>
+      <h2 style="margin:8px 0 4px;font-size:24px">1.0.0 · 自动更新 + 玩法补丁 + 背景重做</h2>
+      <p style="color:var(--muted);margin:0 0 18px">发布时间 2026-12-19 · Windows 整合包 192.5 MB · 强制更新：否</p>
       <table>
         <tr><th style="width:130px">类型</th><th>内容</th></tr>
         <tr><td>新增</td><td>独立启动器（Launcher.exe）：启动前检查版本、下载 pck、SHA-256 与大小校验、原子更新本地状态后启动游戏</td></tr>
         <tr><td>新增</td><td><code>current.json</code> 记录当前版本与 pack 路径，旧版本保留在 <code>packs\</code> 目录用于回滚</td></tr>
         <tr><td>新增</td><td>Windows「可更新版」导出预设：<code>game.exe</code> 与 <code>game.pck</code> 分离（<code>embed_pck=false</code>），便于只更新资源包</td></tr>
+        <tr><td>玩法</td><td>背单词模式新增地图入口：选好单元与地图后可「用单词题进入地图」，关卡内题目由词表现场生成（看汉语写单词、字母拼词、看英选中、看中选英四类，拼写严格判错）</td></tr>
+        <tr><td>玩法</td><td>答题闸门间隔调整为 140 / 120 / 100 / 80 米（对应草原 / 冰雪 / 熔岩 / 星际），宝箱改为每 4 段一个，节奏更密</td></tr>
+        <tr><td>玩法</td><td>新增绿色加号回血道具，跑酷途中触碰即回复生命</td></tr>
+        <tr><td>视觉</td><td>地图背景重做：圆柱环带背景 360° 无缝覆盖，任意宽高比不露边，四张地图独立远景与环境参数（雾、曝光、环境光）</td></tr>
         <tr><td>改进</td><td>更新失败不阻塞：断网、超时、下载或校验失败都会直接用当前版本启动</td></tr>
-        <tr><td>修复</td><td>启动器检查更新增加 5 秒硬超时；下载改为非线程模式并保留 10 秒无进度中断，网络假死时不再卡在 0%，失败会提示并自动回退到当前版本</td></tr>
-        <tr><td>说明</td><td>本版本为自动更新版，不含其它玩法补丁；游戏内容与 1.0.0 正式版一致</td></tr>
+        <tr><td>修复</td><td>清单请求改为非线程模式：服务端只建连不响应时不再卡住主线程，2.5 秒清单超时与 5 秒硬超时都能正常回退；下载保留 10 秒无进度中断</td></tr>
       </table>
     </div>
   </div>
@@ -61,15 +64,15 @@
     <div class="grid g2">
       <div class="card">
         <h3>Windows 10 / 11（64 位）</h3>
-        <p style="margin-bottom:14px">版本 1.0.0 · 192.2 MB · 解压后双击 <code>Launcher.exe</code></p>
+        <p style="margin-bottom:14px">版本 1.0.0 · 192.5 MB · 解压后双击 <code>Launcher.exe</code></p>
         <p style="margin-bottom:14px"><a class="btn btn-primary" style="padding:10px 18px;font-size:14px" href="/download/english-parkour-game-windows-auto-update.zip" download>↓ 下载 Windows 版</a></p>
-        <p class="note" style="word-break:break-all">/download/english-parkour-game-windows-auto-update.zip<br>201,521,166 字节 · SHA-256 e1ef89df…0ade9640a3</p>
+        <p class="note" style="word-break:break-all">/download/english-parkour-game-windows-auto-update.zip<br>201,839,473 字节 · SHA-256 7cdec2cd…b0c61897</p>
       </div>
       <div class="card">
         <h3>macOS 11+ / 10.13+（Universal）</h3>
-        <p style="margin-bottom:14px">版本 1.0.0 · 233.5 MB · arm64 + x86_64 同一个包，解压后右键打开 <code>Launcher.app</code></p>
+        <p style="margin-bottom:14px">版本 1.0.0 · 233.8 MB · arm64 + x86_64 同一个包，解压后右键打开 <code>Launcher.app</code></p>
         <p style="margin-bottom:14px"><a class="btn btn-blue" style="padding:10px 18px;font-size:14px" href="/download/english-parkour-game-macos-auto-update.zip" download>↓ 下载 macOS 版</a></p>
-        <p class="note" style="word-break:break-all">/download/english-parkour-game-macos-auto-update.zip<br>244,881,419 字节 · SHA-256 48e9fd3a…a156c1d</p>
+        <p class="note" style="word-break:break-all">/download/english-parkour-game-macos-auto-update.zip<br>245,175,878 字节 · SHA-256 6123680d…d744ae303</p>
       </div>
     </div>
     <div class="alert" style="margin-top:18px">

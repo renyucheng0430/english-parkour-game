@@ -36,6 +36,8 @@ var _game_exe := "game.exe"
 var _default_pack := "game.pck"
 var _manifest_timeout := 2.5
 var _dir_override := ""
+## 诊断日志路径（安装目录下 launcher.log，无法创建时为空）
+var _log_path := ""
 
 # —— 运行参数 ——
 var _check_only := false
@@ -86,9 +88,13 @@ func _ready() -> void:
 	_install_dir = _resolve_install_dir()
 	DirAccess.make_dir_recursive_absolute(_install_dir)
 	_local = _load_local_state()
+	_init_log()
 	_update_footer()
 	print("[launcher] 安装目录：%s" % _install_dir)
 	print("[launcher] 本地版本：%s，包路径：%s" % [_local["version"], _local["pack"]])
+	_log("启动器 %s，安装目录 %s，本地版本 %s，包 %s" % [
+		ProjectSettings.get_setting("application/config/version", ""),
+		_install_dir, _local["version"], _local["pack"]])
 	_start()
 
 
@@ -349,12 +355,26 @@ func _install_pack() -> void:
 		_download_failed("无法保存新版本文件")
 		return
 
+	# 新包随后会覆盖游戏自动加载的 game.pck（macOS 为 app 包内的 pck），
+	# 若上一版本正好存放在该位置，先把它归档到 packs/，否则回滚会指向已被覆盖的文件。
+	var old_version := str(_local["version"])
+	var old_pack_rel := str(_local["pack"])
+	var prev_pack_rel := old_pack_rel
+	var active := _active_pack_path()
+	if _install_dir.path_join(old_pack_rel) == active and FileAccess.file_exists(active):
+		var archived_rel := PACKS_DIR + "/" + old_version + ".pck"
+		if DirAccess.copy_absolute(active, _install_dir.path_join(archived_rel)) == OK:
+			prev_pack_rel = archived_rel
+			_log("已归档旧版本资源包：%s" % archived_rel)
+		else:
+			_log("归档旧版本资源包失败，回滚可能不可用")
+
 	var state := {
 		"version": version,
 		"pack": PACKS_DIR + "/" + version + ".pck",
 		"pck_sha256": _remote["pck_sha256"],
 		"installed_at": Time.get_datetime_string_from_system(true),
-		"previous": {"version": _local["version"], "pack": _local["pack"]},
+		"previous": {"version": old_version, "pack": prev_pack_rel},
 	}
 	if not _write_current(state):
 		# 写 state 失败时删掉新包，保证下次仍能用旧版本启动
@@ -363,6 +383,7 @@ func _install_pack() -> void:
 		return
 
 	_local = state
+	_log("更新完成：%s → %s，包 %s" % [old_version, version, final_path])
 	_update_footer()
 	print("[launcher] 更新完成：%s → %s" % [state["previous"]["version"], version])
 	_bar.value = 100
@@ -419,12 +440,13 @@ func _launch_current() -> void:
 		get_tree().quit(0)
 		return
 
-	var pack_abs := _resolve_pack_path()
 	var exe_path := _resolve_game_executable()
+	var pack_abs := _active_pack_path()
+	_log("准备启动：exe=%s pack=%s" % [exe_path, pack_abs])
 	if not FileAccess.file_exists(exe_path):
 		_show_fatal("找不到游戏本体：%s" % exe_path)
 		return
-	if not FileAccess.file_exists(pack_abs):
+	if not _ensure_active_pack():
 		_show_fatal("找不到游戏资源包：%s" % pack_abs)
 		return
 
@@ -437,11 +459,23 @@ func _launch_current() -> void:
 			"previous": {},
 		})
 
-	var pid := OS.create_process(exe_path, ["--main-pack", pack_abs])
+	# 不能再传 --main-pack：官方导出模板关闭了路径覆盖，传了会立刻 abort。
+	# 游戏会自动加载与可执行文件同目录（macOS 为 app 包内）的资源包。
+	var pid := OS.create_process(exe_path, [])
 	if pid <= 0:
+		_log("创建进程失败：%s" % exe_path)
 		_show_fatal("无法启动游戏进程：%s" % exe_path)
 		return
-	print("[launcher] 已启动：%s --main-pack %s" % [exe_path, pack_abs])
+	_log("已创建进程 pid=%d：%s" % [pid, exe_path])
+	print("[launcher] 已启动：%s（资源包 %s）" % [exe_path, pack_abs])
+
+	# 启动后确认子进程没有立刻退出：导出模板参数不兼容、缺资源包等问题
+	# 过去都是在这里静默失败（启动器已关闭、玩家看不到任何信息）。
+	await get_tree().create_timer(2.0).timeout
+	if not OS.is_process_running(pid):
+		_log("游戏进程已退出：pid=%d" % pid)
+		_show_fatal("游戏启动后立即退出（pid %d）。详情见安装目录下 launcher.log" % pid)
+		return
 	get_tree().quit(0)
 
 
@@ -530,11 +564,53 @@ func _write_current(state: Dictionary) -> bool:
 	return true
 
 
-func _resolve_pack_path() -> String:
-	var pack_rel := str(_local.get("pack", ""))
-	if pack_rel.is_empty() or not FileAccess.file_exists(_install_dir.path_join(pack_rel)):
-		pack_rel = _default_pack
-	return _install_dir.path_join(pack_rel)
+## 游戏本体真正会自动加载的资源包位置。
+## 官方导出模板在编译时关闭了命令行路径覆盖，`--main-pack` 会直接 abort
+## （"compiled without support for path overrides"），因此只能用游戏自带的
+## 「加载可执行文件旁的 pck」这一条路径：
+##   Windows：<安装目录>/game.pck（与 game.exe 同级）
+##   macOS  ：game.app/Contents/Resources/<可执行文件>.pck（包内导出时的原始位置）
+func _active_pack_path() -> String:
+	if _is_macos() and _game_exe.ends_with(".app"):
+		var res_dir := _install_dir.path_join(_game_exe).path_join("Contents/Resources")
+		var preferred := res_dir.path_join(_game_exe.get_basename() + ".pck")
+		if FileAccess.file_exists(preferred):
+			return preferred
+		var names := DirAccess.get_files_at(res_dir)
+		for name in names:
+			if name.ends_with(".pck"):
+				return res_dir.path_join(name)
+		return preferred
+	return _install_dir.path_join(_default_pack)
+
+
+## 把 current.json 里选中的包同步到游戏会自动加载的位置，成功后把状态改写成该位置，
+## 之后每次启动都走短路分支，不再复制。
+func _ensure_active_pack() -> bool:
+	var active := _active_pack_path()
+	var pack_rel := str(_local.get("pack", "")).strip_edges()
+	if pack_rel.is_empty():
+		return FileAccess.file_exists(active)
+	var selected := _install_dir.path_join(pack_rel)
+	if selected == active:
+		return FileAccess.file_exists(active)
+	if not FileAccess.file_exists(selected):
+		# 选择的包丢失时退回当前已生效的包，至少能进游戏
+		return FileAccess.file_exists(active)
+	var err := DirAccess.copy_absolute(selected, active)
+	if err != OK:
+		_log("复制资源包失败（错误码 %d）：%s → %s" % [err, selected, active])
+		return false
+	_log("已切换资源包：%s（来自 %s）" % [active, selected])
+	var state := {
+		"version": _local["version"],
+		"pack": active.get_file(),
+		"installed_at": Time.get_datetime_string_from_system(true),
+		"previous": _local.get("previous", {}),
+	}
+	if _write_current(state):
+		_local = state
+	return true
 
 
 # ————————————————————————————— 清单解析 —————————————————————————————
@@ -680,6 +756,34 @@ func _resolve_install_dir() -> String:
 
 func _is_macos() -> bool:
 	return OS.get_name() == "macOS"
+
+
+# ————————————————————————————— 诊断日志 —————————————————————————————
+
+
+## 启动失败时玩家只有启动器界面，过去没有任何可回传的信息。
+## 这里把关键步骤写到安装目录的 launcher.log（每次启动覆盖，最多 64 KB）。
+func _init_log() -> void:
+	_log_path = _install_dir.path_join("launcher.log")
+	var file := FileAccess.open(_log_path, FileAccess.WRITE)
+	if file == null:
+		_log_path = ""
+		return
+	file.store_line("=== 英语刷题跑酷 启动器日志 %s ===" % Time.get_datetime_string_from_system(true))
+	file.close()
+
+
+func _log(text: String) -> void:
+	if _log_path.is_empty():
+		return
+	if FileAccess.get_file_as_bytes(_log_path).size() > 64 * 1024:
+		return
+	var file := FileAccess.open(_log_path, FileAccess.READ_WRITE)
+	if file == null:
+		return
+	file.seek_end()
+	file.store_line("[%s] %s" % [Time.get_datetime_string_from_system(true), text])
+	file.close()
 
 
 ## 游戏本体可执行文件：Windows 为 game.exe，macOS 为 game.app/Contents/MacOS/<可执行文件>。
@@ -879,6 +983,7 @@ func _update_footer() -> void:
 
 
 func _show_fatal(message: String) -> void:
+	_log("致命错误：%s" % message)
 	print("[launcher] %s" % message)
 	_set_status(message)
 	_set_detail("请确认启动器与游戏文件在同一目录，或联系发行方。")

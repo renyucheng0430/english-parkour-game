@@ -137,7 +137,9 @@ func _request_manifest() -> void:
 	url += ("&" if url.contains("?") else "?") + "t=" + str(int(Time.get_unix_time_from_system()))
 	_http = HTTPRequest.new()
 	_http.timeout = _manifest_timeout
-	_http.use_threads = true
+	# 非线程模式：线程模式下服务端只建连不响应时主线程会被卡住，5 秒硬超时看门狗
+	# 根本没机会执行（实测会一直挂到对端断开）。与下载请求保持一致，改用非线程模式。
+	_http.use_threads = false
 	_http.request_completed.connect(_on_manifest_completed)
 	add_child(_http)
 	_manifest_pending = true

@@ -28,10 +28,10 @@ Godot 4 平台跳跃 + 英语单词答题游戏，含多地图、剧情、词包
   current.json（本地状态）        下载 game-<version>.pck 到 <安装目录>/.update/
         │                              │ SHA-256 + 大小校验
         ▼                              ▼
-  game.exe --main-pack <pck>     packs/<version>.pck + 原子更新 current.json
+  game.exe（自动加载同目录 game.pck）  packs/<version>.pck + 原子更新 current.json
 ```
 
-- 主工程版本号：project.godot 的 `application/config/version`（当前 `1.0.0`）。
+- 主工程版本号：project.godot 的 `application/config/version`（当前 `1.0.1`）。
 - 启动器是独立工程（`launcher/`），只依赖 Godot 4.7.x + GDScript，不引用主工程资源，可单独导出一个启动器 exe（默认模板下约 109 MB，见“已知限制”）。
 - 安装目录布局（Windows，以启动器所在目录为根）：
 
@@ -66,7 +66,7 @@ Godot 4 平台跳跃 + 英语单词答题游戏，含多地图、剧情、词包
 
 - macOS 下 Godot 把 pck 放在 `Contents/Resources/<项目名>.pck`（即使 `embed_pck=false` 也不追加到二进制），
   因此导出后需把该文件移动到安装目录根并命名为 `game.pck`；启动器通过 `updater/game_bundle`（默认 `game.app`）
-  定位 `Contents/MacOS/` 下的可执行文件，并以 `--main-pack <pck>` 启动。
+  定位 `Contents/MacOS/` 下的可执行文件并直接启动（资源包由游戏自动从 app 包内加载）。
 - 未做签名与公证，首次打开需右键「打开」或在系统设置里放行；分发前需 Apple Developer ID + notarytool。
 
 ### 已部署的站点（官网 + 更新清单，双模式）
@@ -74,9 +74,9 @@ Godot 4 平台跳跃 + 英语单词答题游戏，含多地图、剧情、词包
 - 官网：https://yingyupaoku.traesite.cn/ —— `site/index.html`（游戏介绍、特色、实机截图、版本信息、Windows/macOS 下载、安装说明、已知限制）
 - 更新说明：https://yingyupaoku.traesite.cn/update/ —— `site/update/index.html`（更新机制、清单字段、下载地址、回滚）
 - 版本清单：https://yingyupaoku.traesite.cn/version.json —— `site/version.json`，启动器读取的就是它
-- Windows 整包：https://yingyupaoku.traesite.cn/download/english-parkour-game-windows-auto-update.zip（192.5 MB，`201,839,473` 字节，支持 Range 断点续传）
+- Windows 整包：https://yingyupaoku.traesite.cn/download/english-parkour-game-windows-auto-update.zip（192.5 MB，`201,842,825` 字节，支持 Range 断点续传）
 - macOS 整包：https://yingyupaoku.traesite.cn/download/english-parkour-game-macos-auto-update.zip
-  （233.8 MB，`245,175,878` 字节，universal arm64 + x86_64；解压后右键打开 `Launcher.app`，未签名未公证，
+  （233.8 MB，`245,179,326` 字节，universal arm64 + x86_64；解压后右键打开 `Launcher.app`，未签名未公证，
   `game.pck` 在 `game.app` 之外，必须从 `Launcher.app` 启动）
 - 启动器默认 `feed_url` 已指向该清单；换托管地址时改 `launcher/project.godot` 的 `updater/feed_url` 后重新导出启动器。
 - 部署方式：站内发布超过静态页阈值（>50 MiB），站点以 Node.js 静态适配层发布，`/assets/`、`/download/`、`/screenshots/`
@@ -84,8 +84,10 @@ Godot 4 平台跳跃 + 英语单词答题游戏，含多地图、剧情、词包
   `download/` 与 `screenshots/` 不在仓库里，发布时把 `english-parkour-game-windows-auto-update.zip`、
   `english-parkour-game-macos-auto-update.zip` 与仓库 `screenshots/` 复制进部署目录。
 - 启动器仍会在清单 URL 后追加 `?t=<unix 时间戳>` 强制回源；生产环境仍建议在 CDN / 对象存储上显式配置 `Cache-Control: no-store`。
-- 资源包 `game.pck`（126,725,764 字节）已随站点托管：https://yingyupaoku.traesite.cn/download/game-1.0.0.pck，
-  清单里的 `pck_url` / `pck_sha256` / `pck_size` 均为真实值（`620c16ee…8e3841a`）。
+- 资源包已随站点托管，清单值均为真实构建：
+  - Windows：`game-1.0.1.pck`（126,725,908 字节，`b3a3c426…629d80d0`）
+  - macOS：`game-1.0.1-macos.pck`（126,793,468 字节，`b8ea3636…79e9f01922`）
+  - 清单用 `pck_url_macos` / `pck_sha256_macos` / `pck_size_macos` 做平台区分，顶层字段为 Windows 取值。
 - 启动器检查更新有 5 秒硬超时、下载 10 秒无进度中断，失败提示「重试 / 使用当前版本」并自动回退；
   清单与下载请求均为非线程模式，避免线程模式下 `cancel_request()` 卡住主线程（旧包卡在 0% 的原因）。
 

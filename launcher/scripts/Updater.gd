@@ -661,6 +661,24 @@ func _parse_manifest(body: PackedByteArray) -> Dictionary:
 	}
 	if not manifest["exe_sha256"].is_empty() and not _is_sha256_hex(manifest["exe_sha256"]):
 		manifest["exe_sha256"] = ""
+
+	# 两个平台导出的 pck 纹理压缩不同（Windows 走 S3TC/BPTC，macOS 走 ETC2/ASTC），
+	# 清单可用 pck_url_macos / pck_sha256_macos / pck_size_macos 单独覆盖；
+	# 顶层的 pck_url/pck_sha256/pck_size 始终保留为 Windows（默认）取值。
+	var suffix := "_macos" if _is_macos() else "_windows"
+	var url_key := "pck_url" + suffix
+	if raw.has(url_key) and typeof(raw[url_key]) == TYPE_STRING and not str(raw[url_key]).strip_edges().is_empty():
+		manifest["pck_url"] = str(raw[url_key]).strip_edges()
+	var sha_key := "pck_sha256" + suffix
+	if raw.has(sha_key) and typeof(raw[sha_key]) == TYPE_STRING:
+		var platform_sha := str(raw[sha_key]).strip_edges().to_lower()
+		if _is_sha256_hex(platform_sha):
+			manifest["pck_sha256"] = platform_sha
+	var size_key := "pck_size" + suffix
+	if raw.has(size_key) and (typeof(raw[size_key]) == TYPE_FLOAT or typeof(raw[size_key]) == TYPE_INT):
+		var platform_size := int(raw[size_key])
+		if platform_size >= 0:
+			manifest["pck_size"] = platform_size
 	return manifest
 
 

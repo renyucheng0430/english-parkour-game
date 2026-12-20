@@ -16,7 +16,7 @@ const WEB_PK_URL := "https://37kwfrcucalb0ofc4rd.traesite.cn"
 ## 是否在首页底部显示「AI 英语老师」对话面板（依赖本地 Ollama）。
 ## 设为 false 时整块面板不构建、内容区也不再为它留白，得到「无 AI 版」界面；
 ## 其余玩法、地图、背单词模式完全一致。
-const AI_TEACHER_ENABLED := true
+const AI_TEACHER_ENABLED := false
 
 var _selected: MapConfig
 var _cards: Array = []   # 元素: {"map": MapConfig, "panel": PanelContainer, "wide": bool}

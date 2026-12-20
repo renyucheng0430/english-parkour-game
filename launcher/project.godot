@@ -9,7 +9,7 @@ config/name="英语刷题跑酷 启动器"
 config/description="英语刷题跑酷的自动更新启动器"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/version="1.0.0"
+config/version="1.0.1"
 
 [display]
 

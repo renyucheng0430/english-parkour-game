@@ -1,10 +1,13 @@
 {
-  "version": "1.0.0",
-  "pck_url": "https://yingyupaoku.traesite.cn/download/game-1.0.0.pck",
-  "pck_sha256": "620c16ee4d7772f6283ce9f48603365baa52256e243baa8a52b57f2cf8e3841a",
-  "pck_size": 126725764,
+  "version": "1.0.1",
+  "pck_url": "https://yingyupaoku.traesite.cn/download/game-1.0.1.pck",
+  "pck_sha256": "b3a3c426f62464240179f94071e959a682fe2141074cc0f78eb920c0629d80d0",
+  "pck_size": 126725908,
+  "pck_url_macos": "https://yingyupaoku.traesite.cn/download/game-1.0.1-macos.pck",
+  "pck_sha256_macos": "b8ea363648766318b2a34400e570900eb9fd0d463460a7e5a8e25c79e9f01922",
+  "pck_size_macos": 126793468,
   "mandatory": false,
   "min_supported": "1.0.0",
-  "notes": "集成分支构建：合并玩法补丁（背单词模式直连地图与四类单词题、答题闸门 140/120/100/80 米、每 4 段一个宝箱、绿色加号回血道具）与背景重做（圆柱环带背景，四张地图独立远景与环境参数），并修复启动器清单请求在服务端只建连不响应时硬超时失效的问题。",
-  "published_at": "2026-12-19T13:40:00Z"
+  "notes": "v1.0.1：修复启动器检查完版本号后不启动游戏（官方导出模板不支持 --main-pack，改为同步资源包后直接启动并在启动后校验子进程）；新增 launcher.log 诊断日志；按要求移除 AI 英语老师面板（不再依赖本地 Ollama）；版本号升至 1.0.1，资源包分平台提供。",
+  "published_at": "2026-12-20T10:52:00Z"
 }

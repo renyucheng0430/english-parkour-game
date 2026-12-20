@@ -36,10 +36,14 @@
   <div class="wrap">
     <div class="card" style="padding:28px">
       <div class="step-no">LATEST</div>
-      <h2 style="margin:8px 0 4px;font-size:24px">1.0.0 · 自动更新 + 玩法补丁 + 背景重做</h2>
-      <p style="color:var(--muted);margin:0 0 18px">发布时间 2026-12-19 · Windows 整合包 192.5 MB · 强制更新：否</p>
+      <h2 style="margin:8px 0 4px;font-size:24px">1.0.1 · 启动器修复 + 移除 AI 英语老师</h2>
+      <p style="color:var(--muted);margin:0 0 18px">发布时间 2026-12-20 · Windows 整合包 192.5 MB · 强制更新：否</p>
       <table>
         <tr><th style="width:130px">类型</th><th>内容</th></tr>
+        <tr><td>修复</td><td><b>启动器检查完版本号后不启动游戏</b>：官方导出模板编译时关闭了命令行路径覆盖，启动器传入的 <code>--main-pack</code> 会让游戏进程立刻 abort（<code>compiled without support for path overrides</code>）。现改为把选中版本的资源包同步到游戏会自动加载的位置（Windows 为 <code>game.pck</code>，macOS 为 app 包内 pck）后直接启动，并在启动后 2 秒校验子进程存活，失败时保留窗口并把原因写入 <code>launcher.log</code>。</td></tr>
+        <tr><td>改进</td><td>启动器新增 <code>launcher.log</code> 诊断日志（安装目录内，每次启动重写，失败时可直接回传）；更新后在 <code>packs/</code> 归档旧版本资源包，回滚仍可用。</td></tr>
+        <tr><td>移除</td><td>按要求关闭「AI 英语老师」面板：首页不再显示入口，启动不请求本地 Ollama，未安装 Ollama 也不再有任何提示；其余玩法、地图、背单词模式不受影响。</td></tr>
+        <tr><td>版本</td><td>版本号升至 <b>1.0.1</b>；资源包改为 <code>game-1.0.1.pck</code>（Windows）与 <code>game-1.0.1-macos.pck</code>（macOS，纹理压缩不同，清单分平台提供）。</td></tr>
         <tr><td>新增</td><td>独立启动器（Launcher.exe）：启动前检查版本、下载 pck、SHA-256 与大小校验、原子更新本地状态后启动游戏</td></tr>
         <tr><td>新增</td><td><code>current.json</code> 记录当前版本与 pack 路径，旧版本保留在 <code>packs\</code> 目录用于回滚</td></tr>
         <tr><td>新增</td><td>Windows「可更新版」导出预设：<code>game.exe</code> 与 <code>game.pck</code> 分离（<code>embed_pck=false</code>），便于只更新资源包</td></tr>
@@ -64,15 +68,15 @@
     <div class="grid g2">
       <div class="card">
         <h3>Windows 10 / 11（64 位）</h3>
-        <p style="margin-bottom:14px">版本 1.0.0 · 192.5 MB · 解压后双击 <code>Launcher.exe</code></p>
+        <p style="margin-bottom:14px">版本 1.0.1 · 192.5 MB · 解压后双击 <code>Launcher.exe</code></p>
         <p style="margin-bottom:14px"><a class="btn btn-primary" style="padding:10px 18px;font-size:14px" href="/download/english-parkour-game-windows-auto-update.zip" download>↓ 下载 Windows 版</a></p>
-        <p class="note" style="word-break:break-all">/download/english-parkour-game-windows-auto-update.zip<br>201,839,473 字节 · SHA-256 7cdec2cd…b0c61897</p>
+        <p class="note" style="word-break:break-all">/download/english-parkour-game-windows-auto-update.zip<br>201,842,825 字节 · SHA-256 2f0afaf9…d199ea67ae</p>
       </div>
       <div class="card">
         <h3>macOS 11+ / 10.13+（Universal）</h3>
-        <p style="margin-bottom:14px">版本 1.0.0 · 233.8 MB · arm64 + x86_64 同一个包，解压后右键打开 <code>Launcher.app</code></p>
+        <p style="margin-bottom:14px">版本 1.0.1 · 233.8 MB · arm64 + x86_64 同一个包，解压后右键打开 <code>Launcher.app</code></p>
         <p style="margin-bottom:14px"><a class="btn btn-blue" style="padding:10px 18px;font-size:14px" href="/download/english-parkour-game-macos-auto-update.zip" download>↓ 下载 macOS 版</a></p>
-        <p class="note" style="word-break:break-all">/download/english-parkour-game-macos-auto-update.zip<br>245,175,878 字节 · SHA-256 6123680d…d744ae303</p>
+        <p class="note" style="word-break:break-all">/download/english-parkour-game-macos-auto-update.zip<br>245,179,326 字节 · SHA-256 3a90c723…4285663770</p>
       </div>
     </div>
     <div class="alert" style="margin-top:18px">
@@ -144,7 +148,7 @@
     <div class="grid g2">
       <ol class="ol">
         <li>运行 <code>Launcher.exe --rollback</code>，切回 <code>current.json</code> 记录的上一版本。</li>
-        <li>或删除 <code>current.json</code>，下次启动回到随包的 <code>game.pck</code>（1.0.0）。</li>
+        <li>或删除 <code>current.json</code>，下次启动回到随包的 <code>game.pck</code>（1.0.1）。</li>
         <li>或把 <code>current.json.bak</code> 改名为 <code>current.json</code> 后启动。</li>
       </ol>
       <div class="card">

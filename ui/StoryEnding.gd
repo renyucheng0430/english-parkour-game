@@ -11,7 +11,6 @@ extends CanvasLayer
 const CHAR_INTERVAL: float = 0.03
 const LINE_HOLD: float = 0.85
 const FADE_IN: float = 0.5
-const MENU_SCENE: String = "res://main/Menu.tscn"
 
 var _root_ui: Control
 var _bg: TextureRect
@@ -342,25 +341,19 @@ func _finish_typing() -> void:
 	tw.tween_callback(func() -> void: _text.visible = false)
 	tw.tween_property(_summary, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.25)
 
-## 返回地图选择：解除冻结状态并切场景。
+## 返回地图选择：解除冻结并关闭本游戏标签，回到首页标签（地图选择仍在首页）。
 func _go_menu() -> void:
 	if _closing:
 		return
 	_closing = true
 	GameManager.frozen = false
-	var err := get_tree().change_scene_to_file(MENU_SCENE)
-	if err != OK:
-		_closing = false
-		push_error("StoryEnding：返回菜单失败（错误码 %d）：%s" % [err, MENU_SCENE])
+	TabService.close_game_now()
 
-## 错题复习：带复习标记回菜单，由菜单的「开始游戏」带入对应地图。
+## 错题复习：带复习标记关闭游戏标签回到首页，由首页的「开始游戏」带入对应地图。
 func _on_review() -> void:
 	if _closing:
 		return
 	_closing = true
 	StudyTracker.set_review_mode(true)
 	GameManager.frozen = false
-	var err := get_tree().change_scene_to_file(MENU_SCENE)
-	if err != OK:
-		_closing = false
-		push_error("StoryEnding：错题复习返回菜单失败（错误码 %d）：%s" % [err, MENU_SCENE])
+	TabService.close_game_now()

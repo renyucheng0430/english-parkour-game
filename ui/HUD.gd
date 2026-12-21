@@ -25,14 +25,16 @@ var _fly_btn: Button
 var _hidden_by_quiz: Dictionary = {}
 
 func _ready() -> void:
+	# 顶部让出标签栏高度：标签栏盖在所有游戏 UI 之上，HUD 不能钻到它下面。
+	var pad := TabService.safe_top()
 	_score = Label.new()
-	_score.position = Vector2(24, 20)
+	_score.position = Vector2(24, 20 + pad)
 	_score.add_theme_font_size_override("font_size", 30)
 	_apply_readable_outline(_score)
 	add_child(_score)
 
 	_health = Label.new()
-	_health.position = Vector2(24, 60)
+	_health.position = Vector2(24, 60 + pad)
 	_health.add_theme_font_size_override("font_size", 30)
 	_apply_readable_outline(_health)
 	add_child(_health)
@@ -40,28 +42,28 @@ func _ready() -> void:
 	# 生命条（槽底 160x14，填充 156x10，位于「生命」文字正下方）
 	_hp_bar_back = ColorRect.new()
 	_hp_bar_back.color = Color(0.08, 0.08, 0.1, 0.75)
-	_hp_bar_back.position = Vector2(24, 102)
+	_hp_bar_back.position = Vector2(24, 102 + pad)
 	_hp_bar_back.size = Vector2(160, 14)
 	_hp_bar_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hp_bar_back)
 
 	_hp_fill = ColorRect.new()
 	_hp_fill.color = Color(0.25, 0.85, 0.3)
-	_hp_fill.position = Vector2(26, 104)
+	_hp_fill.position = Vector2(26, 104 + pad)
 	_hp_fill.size = Vector2(156, 10)
 	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hp_fill)
 
 	_hint = Label.new()
 	_hint.text = "键盘：A/D 或 ←/→ 换道 · 按住 W/↑ 前进（松手即停）· 空格跳跃\n触屏：左下摇杆—上推前进、左右换道 · 右下按钮跳跃\n遇到能量闸门须答题才能继续；中间道有宝箱；小心滑动/旋转的动态障碍"
-	_hint.position = Vector2(24, 200)
+	_hint.position = Vector2(24, 200 + pad)
 	_apply_readable_outline(_hint)
 	add_child(_hint)
 
 	# 状态栏：显示护盾层数 / 无敌 / 缓速 / 吸铁石 / 幸运星等临时道具状态。
 	# 字号 20 + 自动换行，避免状态项变多后横向溢出或与下方提示重叠。
 	_status = Label.new()
-	_status.position = Vector2(24, 124)
+	_status.position = Vector2(24, 124 + pad)
 	_status.size = Vector2(900, 64)
 	_status.add_theme_font_size_override("font_size", 20)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -76,8 +78,8 @@ func _ready() -> void:
 	_dmg_msg.anchor_bottom = 0.0
 	_dmg_msg.offset_left = 0.0
 	_dmg_msg.offset_right = 0.0
-	_dmg_msg.offset_top = 300.0
-	_dmg_msg.offset_bottom = 340.0
+	_dmg_msg.offset_top = 300.0 + pad
+	_dmg_msg.offset_bottom = 340.0 + pad
 	_dmg_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dmg_msg.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_dmg_msg.add_theme_font_size_override("font_size", 28)
@@ -359,9 +361,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if GameManager.game_over:
 		match key.keycode:
 			KEY_R:
-				get_tree().reload_current_scene()
+				# 重开本局 = 关掉当前游戏标签，用同一张地图新开一局（不再 reload 整个场景）。
+				TabService.restart_game()
 			KEY_M:
-				get_tree().change_scene_to_file("res://main/Menu.tscn")
+				# 返回选图 = 关闭游戏标签回到首页标签（已结束的局不会再弹放弃确认）。
+				TabService.close_game()
 			KEY_V:
 				GameManager.revive()
 	else:

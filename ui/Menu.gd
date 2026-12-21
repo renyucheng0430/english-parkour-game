@@ -2,16 +2,17 @@ class_name Menu
 extends Control
 
 ## 开局界面：先选择地图与单词包，再点击「开始游戏」进入游戏。
-## 地图选择结果写入 GameManager.selected_map，然后切换到所选地图对应的主场景
-## （跑酷图 → res://main/Game.tscn，平台跳跃 → res://main/PlatformGame.tscn）。
-## 单词包入口打开卡片列表：点击卡片即选中该包并弹出详情（按类型列出道具数量与总数），
-## 关闭详情不影响选包；本局宝箱掉落与商城道具都限定在所选包内。
-## 另在开始行右侧提供两个联机玩法入口，点击后调用系统浏览器打开已部署的网页游戏。
+## 本场景现在是标签页壳层（ui/TabHost.tscn）里的「首页」标签，不再单独作为主场景：
+## 开始游戏 / 背单词进地图都改为打开一个游戏标签（TabService.launch_game），
+## 单词包与学习报告各自是独立标签页，不再用整窗覆盖的弹层。
 
 ## 网页版「蛋仔竞速联机」（3D 竞速，5 人快速匹配）。
 const WEB_RACING_URL := "https://37l9f22wcz31n28yn2w.traesite.cn"
 ## 网页版「单词 PK」（答题对战，房间码联机）。
 const WEB_PK_URL := "https://37kwfrcucalb0ofc4rd.traesite.cn"
+
+## 统一 UI 样式（原 Menu 内部私有函数已抽到 UiStyle，供标签栏与各页面共用）。
+const UiStyle = preload("res://ui/UiStyle.gd")
 
 ## 是否在首页底部显示「AI 英语老师」对话面板（依赖本地 Ollama）。
 ## 设为 false 时整块面板不构建、内容区也不再为它留白，得到「无 AI 版」界面；
@@ -44,25 +45,13 @@ var _ai_panel: Control
 
 ## 当前选中的单词包 id（与 GameManager.selected_wordpack 同步）。
 var _selected_pack: String = ""
-## 单词包卡片：元素 {"id": String, "panel": PanelContainer}。
-var _pack_cards: Array = []
-## 开始栏里的「单词包」入口按钮（文案随选中包变化）。
+## 开始栏里的「单词包」入口按钮（文案随选中包变化；点击打开「单词包」标签页）。
 var _pack_btn: Button
-## 单词包列表弹层（卡片网格）与道具详情弹层（二者独立，关闭详情不影响选包）。
-var _pack_browser: Control
-var _pack_detail: Control
-var _detail_title: Label
-var _detail_meta: Label
-var _detail_list: VBoxContainer
-
-## 学习报告弹层：显示累计数据 / 薄弱知识点 / 错题列表，并提供复习与清空入口。
-var _report_layer: Control
-var _report_meta: Label
-var _report_weak: VBoxContainer
-var _report_wrong: VBoxContainer
-var _report_clear_btn: Button
-## 清空按钮的二次确认状态：第一次点击只改文案，第二次才真正清空。
-var _report_confirming: bool = false
+## 学习报告入口按钮（点击打开「学习报告」标签页）。
+var _report_btn: Button
+## 左上角模式切换条 / 右上角状态条：窗口缩放或标签栏高度变化时需要下移，故留引用。
+var _mode_bar: HBoxContainer
+var _hud_bar: HBoxContainer
 
 ## ── AI 英语老师对话（本地 phi4-mini） ──────────────────────────────
 ## 本地 Ollama 推理地址（离线包内启动器会拉起 11434 服务）。
@@ -243,21 +232,21 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	_pack_btn.pressed.connect(_on_pack_toggle)
 	action_row.add_child(_pack_btn)
 
-	# 学习报告入口：与选包 / 开始同一行，不额外占用纵向空间。
-	var report_btn := Button.new()
-	report_btn.text = "学习报告"
-	report_btn.custom_minimum_size = Vector2(126, 58)
-	report_btn.add_theme_font_size_override("font_size", 19)
-	report_btn.add_theme_color_override("font_color", Color(0.82, 0.94, 1.0))
-	report_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
-	report_btn.add_theme_stylebox_override("normal", _neon_button_style(
+	# 学习报告入口：与选包 / 开始同一行，不额外占用纵向空间（点击打开学习报告标签页）。
+	_report_btn = Button.new()
+	_report_btn.text = "学习报告"
+	_report_btn.custom_minimum_size = Vector2(126, 58)
+	_report_btn.add_theme_font_size_override("font_size", 19)
+	_report_btn.add_theme_color_override("font_color", Color(0.82, 0.94, 1.0))
+	_report_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
+	_report_btn.add_theme_stylebox_override("normal", _neon_button_style(
 		Color(0.06, 0.09, 0.15, 0.88), Color(0.35, 0.82, 1.0, 0.55), Color(0.30, 0.80, 1.0, 0.18), 1, 10))
-	report_btn.add_theme_stylebox_override("hover", _neon_button_style(
+	_report_btn.add_theme_stylebox_override("hover", _neon_button_style(
 		Color(0.08, 0.16, 0.24, 0.95), Color(0.55, 0.92, 1.0, 0.95), Color(0.35, 0.85, 1.0, 0.35), 2, 10))
-	report_btn.add_theme_stylebox_override("pressed", _neon_button_style(
+	_report_btn.add_theme_stylebox_override("pressed", _neon_button_style(
 		Color(0.06, 0.18, 0.26, 0.98), Color(0.62, 0.96, 1.0, 1.0), Color(0.35, 0.85, 1.0, 0.30), 2, 10))
-	report_btn.pressed.connect(_on_report_toggle)
-	action_row.add_child(report_btn)
+	_report_btn.pressed.connect(_on_report_toggle)
+	action_row.add_child(_report_btn)
 
 	# 开始按钮：整页最亮的青色霓虹块，作为唯一主行动点。
 	var start := Button.new()
@@ -325,24 +314,22 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	# 模式切换条：叠在页面左上角，两种模式都可见。
 	_build_mode_switch()
 
-	# 两个弹层最后添加，保证绘制/输入都在菜单内容之上；默认隐藏，不影响选图与开始。
-	_build_pack_browser()
-	_build_pack_detail()
-	_build_study_report()
-
 ## ── 模式切换：刷题模式 / 背单词模式（内联，不弹窗）──────────────────
 
 ## 左上角模式切换条：两个页签，当前模式高亮；点击另一页签只切换内容区显示。
+## 纵向位置让出顶部标签栏（TabService.safe_top()），避免被页签压住。
 func _build_mode_switch() -> void:
 	var bar := HBoxContainer.new()
+	var top := TabService.safe_top() + 12.0
 	bar.anchor_top = 0.0
 	bar.anchor_bottom = 0.0
 	bar.offset_left = 16.0
-	bar.offset_top = 16.0
+	bar.offset_top = top
 	bar.offset_right = 340.0
-	bar.offset_bottom = 58.0
+	bar.offset_bottom = top + 42.0
 	bar.add_theme_constant_override("separation", 10)
 	add_child(bar)
+	_mode_bar = bar
 
 	_quiz_tab = _make_mode_tab("刷题模式", "quiz")
 	_vocab_tab = _make_mode_tab("背单词模式", "vocab")
@@ -594,76 +581,39 @@ func _set_ai_status(text: String) -> void:
 ## ── 单词包：弹层、卡片与详情 ─────────────────────────────────────────
 
 ## 统一深色面板样式（与菜单卡片、商城面板同一色系）。
+## 实现已抽到 ui/UiStyle.gd，供标签栏与各页面共用；这里保留同名方法保证调用点不变。
 func _panel_style(bg: Color, border: Color, border_width: int, radius: int, margin: int = 0) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(border_width)
-	sb.set_corner_radius_all(radius)
-	if margin > 0:
-		sb.set_content_margin_all(margin)
-	return sb
+	return UiStyle.panel_style(bg, border, border_width, radius, margin)
 
 ## 霓虹按钮样式：在 _panel_style 之上加外发光（shadow）与内边距，
 ## 用于开始按钮、页签、输入框等所有需要「发光」的控件。
 func _neon_button_style(bg: Color, border: Color, glow: Color, width: int, radius: int) -> StyleBoxFlat:
-	var sb := _panel_style(bg, border, width, radius, 0)
-	sb.shadow_color = glow
-	sb.shadow_size = 10
-	sb.shadow_offset = Vector2(0, 2)
-	sb.content_margin_left = 14.0
-	sb.content_margin_right = 14.0
-	sb.content_margin_top = 6.0
-	sb.content_margin_bottom = 6.0
-	return sb
+	return UiStyle.neon_button_style(bg, border, glow, width, radius)
 
 ## 水平渐变贴图（用于标题分隔线、卡片霓虹顶条、AI 面板顶边）。
 func _gradient_texture(colors: Array) -> GradientTexture2D:
-	var g := Gradient.new()
-	var offs := PackedFloat32Array()
-	var cols := PackedColorArray()
-	var last := maxi(1, colors.size() - 1)
-	for i in colors.size():
-		offs.append(float(i) / float(last))
-		cols.append(colors[i])
-	g.offsets = offs
-	g.colors = cols
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.width = 256
-	t.height = 8
-	t.fill_from = Vector2(0.0, 0.0)
-	t.fill_to = Vector2(1.0, 0.0)
-	return t
+	return UiStyle.gradient_texture(colors)
 
 ## 径向柔光贴图（标题背后的呼吸光晕）。
 func _radial_texture(inner: Color, outer: Color) -> GradientTexture2D:
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	g.colors = PackedColorArray([inner,
-		Color(inner.r, inner.g, inner.b, inner.a * 0.35), outer])
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.width = 256
-	t.height = 256
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(1.0, 0.5)
-	return t
+	return UiStyle.radial_texture(inner, outer)
 
 ## 右上角 HUD：呼吸指示灯 + 引擎状态文字，纯装饰、不接收鼠标。
+## 纵向位置同样让出顶部标签栏。
 func _build_hud() -> void:
 	var hud := HBoxContainer.new()
+	var top := TabService.safe_top() + 18.0
 	hud.anchor_left = 1.0
 	hud.anchor_right = 1.0
 	hud.offset_left = -478.0
 	hud.offset_right = -22.0
-	hud.offset_top = 18.0
-	hud.offset_bottom = 44.0
+	hud.offset_top = top
+	hud.offset_bottom = top + 26.0
 	hud.alignment = BoxContainer.ALIGNMENT_END
 	hud.add_theme_constant_override("separation", 8)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hud)
+	_hud_bar = hud
 
 	var dot := Label.new()
 	dot.text = "●"
@@ -718,443 +668,39 @@ func _open_web(url: String) -> void:
 	if err != OK:
 		push_warning("打开浏览器失败（错误码 %d）：%s" % [err, url])
 
-## 单词包列表弹层：卡片网格 + 关闭按钮。
-func _build_pack_browser() -> void:
-	_pack_browser = Control.new()
-	_pack_browser.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pack_browser.visible = false
-	add_child(_pack_browser)
-
-	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.04, 0.07, 0.80)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_pack_browser.add_child(dim)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pack_browser.add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(960, 600)
-	panel.add_theme_stylebox_override("panel",
-		_panel_style(Color(0.10, 0.13, 0.19, 0.98), Color(0.30, 0.40, 0.50), 2, 16, 24))
-	center.add_child(panel)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	panel.add_child(vb)
-
-	var title := Label.new()
-	title.text = "选择单词包"
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(title)
-
-	var sub := Label.new()
-	sub.text = "点击卡片查看该包的道具构成；选中后关闭本面板，点「开始游戏」带着该包进入"
-	sub.add_theme_font_size_override("font_size", 17)
-	sub.add_theme_color_override("font_color", Color(0.8, 0.85, 0.95))
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(sub)
-
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 16)
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	vb.add_child(grid)
-
-	for pack in WordPack.packs():
-		grid.add_child(_make_pack_card(pack))
-
-	var footer := HBoxContainer.new()
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var close := Button.new()
-	close.text = "关闭"
-	close.custom_minimum_size = Vector2(140, 44)
-	close.add_theme_font_size_override("font_size", 20)
-	close.pressed.connect(_on_pack_toggle)
-	footer.add_child(spacer)
-	footer.add_child(close)
-	vb.add_child(footer)
-
-## 单张单词包卡片：彩色图标 + 名称 + 说明 + 「道具 N 种 · 共 M 件」。
-## 点击卡片 = 选中该包（供开始游戏使用）并弹出详情；二者互不冲突。
-func _make_pack_card(pack: Dictionary) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.custom_minimum_size = Vector2(440, 190)
-	p.add_theme_stylebox_override("panel",
-		_panel_style(Color(0.12, 0.16, 0.22), Color(0.30, 0.40, 0.50), 2, 12))
-
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 18)
-	p.add_child(hb)
-
-	var swatch := Label.new()
-	swatch.text = str(pack["glyph"])
-	swatch.custom_minimum_size = Vector2(64, 64)
-	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	swatch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	swatch.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	swatch.add_theme_font_size_override("font_size", 26)
-	swatch.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
-	swatch.add_theme_stylebox_override("normal", _panel_style(pack["color"], pack["color"], 0, 12))
-	hb.add_child(swatch)
-
-	var vb := VBoxContainer.new()
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 6)
-	hb.add_child(vb)
-
-	var nm := Label.new()
-	nm.text = str(pack["name"])
-	nm.add_theme_font_size_override("font_size", 28)
-	nm.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
-	vb.add_child(nm)
-
-	var desc := Label.new()
-	desc.text = str(pack["desc"])
-	desc.add_theme_font_size_override("font_size", 16)
-	desc.add_theme_color_override("font_color", Color(0.82, 0.86, 0.94))
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(desc)
-
-	var meta := Label.new()
-	var pack_id: String = str(pack["id"])
-	meta.text = "道具 %d 种 · 共 %d 件" % [
-		WordPack.pack_item_kind_count(pack_id), WordPack.pack_item_total(pack_id)]
-	meta.add_theme_font_size_override("font_size", 20)
-	meta.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
-	vb.add_child(meta)
-
-	p.gui_input.connect(_on_pack_card_gui_input.bind(pack, p))
-	_pack_cards.append({"id": pack_id, "panel": p})
-	return p
-
-## 单词包卡片点击：先选中（写入 GameManager），再弹出详情。
-func _on_pack_card_gui_input(event: InputEvent, pack: Dictionary, panel: PanelContainer) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_choose_pack(pack, panel)
-		_open_pack_detail(pack)
-
-## 选中单词包：同步到 GameManager、刷新入口按钮与卡片高亮。
-func _choose_pack(pack: Dictionary, _panel: PanelContainer) -> void:
-	_selected_pack = str(pack["id"])
-	GameManager.selected_wordpack = _selected_pack
-	_sync_pack_selection()
-
-## 刷新入口按钮文案与全部卡片的高亮状态。
+## 刷新入口按钮文案（卡片高亮在「单词包」标签页内维护）。
 func _sync_pack_selection() -> void:
 	var pack := WordPack.pack_by_id(_selected_pack)
 	if _pack_btn != null:
 		_pack_btn.text = "单词包：%s" % str(pack.get("name", "未选择"))
-	for c in _pack_cards:
-		var sb := c["panel"].get_theme_stylebox("panel") as StyleBoxFlat
-		if sb == null:
-			continue
-		if str(c["id"]) == _selected_pack:
-			sb.border_color = Color(1.0, 0.85, 0.2)
-			sb.set_border_width_all(4)
-		else:
-			sb.border_color = Color(0.30, 0.40, 0.50)
-			sb.set_border_width_all(2)
 
-## 道具详情弹层：标题 + 种类/总数摘要 + 逐类型数量列表 + 关闭按钮。
-func _build_pack_detail() -> void:
-	_pack_detail = Control.new()
-	_pack_detail.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pack_detail.visible = false
-	add_child(_pack_detail)
-
-	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.04, 0.07, 0.72)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_pack_detail.add_child(dim)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pack_detail.add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(720, 540)
-	panel.add_theme_stylebox_override("panel",
-		_panel_style(Color(0.10, 0.13, 0.19, 0.98), Color(1.0, 0.85, 0.2), 2, 16, 24))
-	center.add_child(panel)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	panel.add_child(vb)
-
-	_detail_title = Label.new()
-	_detail_title.add_theme_font_size_override("font_size", 30)
-	_detail_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
-	_detail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(_detail_title)
-
-	_detail_meta = Label.new()
-	_detail_meta.add_theme_font_size_override("font_size", 19)
-	_detail_meta.add_theme_color_override("font_color", Color(0.85, 0.88, 0.95))
-	_detail_meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(_detail_meta)
-
-	_detail_list = VBoxContainer.new()
-	_detail_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detail_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detail_list.add_theme_constant_override("separation", 8)
-	# 道具多的包可能超过面板高度，放进 ScrollContainer 保证任何包都能完整查看。
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.add_child(_detail_list)
-	vb.add_child(scroll)
-
-	var footer := HBoxContainer.new()
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var close := Button.new()
-	close.text = "关闭"
-	close.custom_minimum_size = Vector2(140, 44)
-	close.add_theme_font_size_override("font_size", 20)
-	close.pressed.connect(_on_pack_detail_close)
-	footer.add_child(spacer)
-	footer.add_child(close)
-	vb.add_child(footer)
-
-## 打开详情：数据全部来自 WordPack 的查询方法（数量与列表同源，不会两处对不上）。
-func _open_pack_detail(pack: Dictionary) -> void:
-	var pack_id: String = str(pack["id"])
-	_detail_title.text = "「%s」道具详情" % str(pack["name"])
-	_detail_meta.text = "包含 %d 种道具 · 合计 %d 件" % [
-		WordPack.pack_item_kind_count(pack_id), WordPack.pack_item_total(pack_id)]
-	for c in _detail_list.get_children():
-		_detail_list.remove_child(c)
-		c.queue_free()
-	for row in WordPack.pack_item_rows(pack_id):
-		_detail_list.add_child(_make_detail_row(row))
-	_pack_detail.visible = true
-
-## 详情里的一行：彩色图标 + 道具名/说明 + 数量。
-func _make_detail_row(row: Dictionary) -> Control:
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 12)
-
-	var swatch := Label.new()
-	swatch.text = str(row["glyph"])
-	swatch.custom_minimum_size = Vector2(40, 40)
-	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	swatch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	swatch.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	swatch.add_theme_font_size_override("font_size", 20)
-	swatch.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
-	swatch.add_theme_stylebox_override("normal", _panel_style(row["color"], row["color"], 0, 8))
-	hb.add_child(swatch)
-
-	var vb := VBoxContainer.new()
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 2)
-	var nm := Label.new()
-	nm.text = str(row["name"])
-	nm.add_theme_font_size_override("font_size", 21)
-	nm.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
-	vb.add_child(nm)
-	var desc := Label.new()
-	desc.text = str(row["desc"])
-	desc.add_theme_font_size_override("font_size", 14)
-	desc.add_theme_color_override("font_color", Color(0.75, 0.80, 0.90))
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(desc)
-	hb.add_child(vb)
-
-	var count := Label.new()
-	count.text = "×%d" % int(row["count"])
-	count.custom_minimum_size = Vector2(56, 0)
-	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	count.add_theme_font_size_override("font_size", 24)
-	count.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
-	hb.add_child(count)
-	return hb
-
-## 单词包入口按钮：打开/关闭卡片列表。
+## 单词包入口按钮：打开（或切到）「单词包」标签页。
 func _on_pack_toggle() -> void:
-	if _pack_browser == null:
-		return
-	_pack_browser.visible = not _pack_browser.visible
-	if _pack_browser.visible:
-		_sync_pack_selection()
+	TabService.open_wordpack()
 
-## 关闭详情弹层：只收起详情，卡片选择与列表状态保持不变。
-func _on_pack_detail_close() -> void:
-	if _pack_detail != null:
-		_pack_detail.visible = false
-
-## ── 学习报告：全屏弹层 ─────────────────────────────────────────
-
-func _build_study_report() -> void:
-	_report_layer = Control.new()
-	_report_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_report_layer.visible = false
-	add_child(_report_layer)
-
-	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.04, 0.07, 0.80)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_report_layer.add_child(dim)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_report_layer.add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(960, 640)
-	panel.add_theme_stylebox_override("panel",
-		_panel_style(Color(0.10, 0.13, 0.19, 0.98), Color(0.30, 0.40, 0.50), 2, 16, 24))
-	center.add_child(panel)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
-	panel.add_child(vb)
-
-	var title := Label.new()
-	title.text = "学习报告"
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(title)
-
-	_report_meta = Label.new()
-	_report_meta.add_theme_font_size_override("font_size", 19)
-	_report_meta.add_theme_color_override("font_color", Color(0.85, 0.90, 0.98))
-	_report_meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(_report_meta)
-
-	vb.add_child(_report_section_title("薄弱知识点 TOP 5"))
-	_report_weak = VBoxContainer.new()
-	_report_weak.add_theme_constant_override("separation", 4)
-	vb.add_child(_report_weak)
-
-	vb.add_child(_report_section_title("错题本（最近 8 道）"))
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_report_wrong = VBoxContainer.new()
-	_report_wrong.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_report_wrong.add_theme_constant_override("separation", 6)
-	scroll.add_child(_report_wrong)
-	vb.add_child(scroll)
-
-	var footer := HBoxContainer.new()
-	_report_clear_btn = Button.new()
-	_report_clear_btn.text = "清空错题"
-	_report_clear_btn.custom_minimum_size = Vector2(150, 44)
-	_report_clear_btn.add_theme_font_size_override("font_size", 18)
-	_report_clear_btn.pressed.connect(_on_report_clear)
-	footer.add_child(_report_clear_btn)
-
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer.add_child(spacer)
-
-	var review := Button.new()
-	review.text = "开始错题复习"
-	review.custom_minimum_size = Vector2(190, 44)
-	review.add_theme_font_size_override("font_size", 18)
-	review.pressed.connect(_on_review_start)
-	footer.add_child(review)
-
-	var close := Button.new()
-	close.text = "关闭"
-	close.custom_minimum_size = Vector2(110, 44)
-	close.add_theme_font_size_override("font_size", 18)
-	close.pressed.connect(_on_report_toggle)
-	footer.add_child(close)
-	vb.add_child(footer)
-
-func _report_section_title(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 22)
-	l.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
-	return l
-
+## 学习报告入口按钮：打开（或切到）「学习报告」标签页。
 func _on_report_toggle() -> void:
-	if _report_layer == null:
-		return
-	_report_layer.visible = not _report_layer.visible
-	if _report_layer.visible:
-		_reset_clear_confirm()
-		_refresh_report()
+	TabService.open_report()
 
-func _reset_clear_confirm() -> void:
-	_report_confirming = false
-	if _report_clear_btn != null:
-		_report_clear_btn.text = "清空错题"
+## ── 首页作为标签页时的壳层回调 ──────────────────────────────────
 
-func _clear_children(node: Node) -> void:
-	for c in node.get_children():
-		node.remove_child(c)
-		c.queue_free()
+## 切回首页：词包可能在「单词包」标签里被改过，重新同步入口文案。
+func on_page_activate() -> void:
+	_selected_pack = GameManager.selected_wordpack
+	_sync_pack_selection()
 
-func _refresh_report() -> void:
-	var life: Dictionary = StudyTracker.lifetime_summary()
-	var pct: int = int(round(float(life.get("accuracy", 0.0)) * 100.0))
-	_report_meta.text = "累计作答 %d · 正确 %d · 正确率 %d%% · 累计错误 %d 次 · 错题 %d 道" % [
-		int(life.get("answered", 0)), int(life.get("correct", 0)), pct,
-		int(life.get("wrong_total", 0)), int(life.get("distinct_wrong", 0))]
+## 首页的 Esc 不做任何事（不关标签）。
+func on_page_back() -> bool:
+	return false
 
-	_clear_children(_report_weak)
-	var weak: Array[Dictionary] = StudyTracker.weak_topics(5)
-	if weak.is_empty():
-		_report_weak.add_child(_report_plain("暂无薄弱知识点数据"))
-	else:
-		for i in range(weak.size()):
-			var row: Dictionary = weak[i]
-			var acc: int = int(round(float(row.get("accuracy", 0.0)) * 100.0))
-			_report_weak.add_child(_report_plain("%d. %s — 错 %d 次 / 作答 %d 次 · 正确率 %d%%" % [
-				i + 1, str(row.get("topic", "")), int(row.get("wrong", 0)),
-				int(row.get("answered", 0)), acc]))
-
-	_clear_children(_report_wrong)
-	var wrong: Array[Dictionary] = StudyTracker.wrong_questions(8)
-	if wrong.is_empty():
-		_report_wrong.add_child(_report_plain("暂无错题，继续保持！"))
-	else:
-		for row in wrong:
-			var prompt: String = str(row.get("prompt", ""))
-			if prompt.length() > 60:
-				prompt = prompt.substr(0, 60) + "…"
-			_report_wrong.add_child(_report_plain(
-				"· %s\n   答案：%s · 错 %d 次 / 作答 %d 次 · 知识点：%s" % [
-					prompt, str(row.get("answer", "")), int(row.get("wrong", 0)),
-					int(row.get("seen", 0)), str(row.get("topic", ""))]))
-
-func _report_plain(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 16)
-	l.add_theme_color_override("font_color", Color(0.88, 0.91, 0.96))
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return l
-
-## 清空错题：第一次只把按钮变成「确认清空？」，第二次才真正清空。
-func _on_report_clear() -> void:
-	if not _report_confirming:
-		_report_confirming = true
-		_report_clear_btn.text = "确认清空？"
-		return
-	_reset_clear_confirm()
-	StudyTracker.clear_all()
-	_refresh_report()
-
-## 报告弹层里的复习入口：即使没有错题也允许进入，抽不到错题会回退普通题。
-func _on_review_start() -> void:
-	StudyTracker.set_review_mode(true)
-	_enter_selected_map("bank")
+## 标签栏高度变化（窗口缩放）：模式条与右上状态条同步下移。
+func on_metrics_changed(bar_h: float) -> void:
+	if _mode_bar != null:
+		_mode_bar.offset_top = bar_h + 12.0
+		_mode_bar.offset_bottom = bar_h + 54.0
+	if _hud_bar != null:
+		_hud_bar.offset_top = bar_h + 18.0
+		_hud_bar.offset_bottom = bar_h + 44.0
 
 ## 构建单张地图卡片（PanelContainer + 内部信息 + 点击选择）。
 ## 视觉：玻璃暗底 + 赛道霓虹描边 + 外发光，顶条是渐变光带（不再是纯色块）。
@@ -1352,8 +898,11 @@ func _paint_card(c: Dictionary, selected: bool, hovered: bool) -> void:
 			tag.add_theme_color_override("font_color", Color(accent.r, accent.g, accent.b, 0.85))
 
 ## 高亮选中卡片（青白霓虹边框 + 强发光），其余恢复各自的赛道色描边。
+## 同时把选择写回 GameManager.selected_map：学习报告页的「错题复习」等入口
+## 不在首页内，需要从全局读到当前选中的地图。
 func _select(m: MapConfig, panel: PanelContainer) -> void:
 	_selected = m
+	GameManager.selected_map = m
 	for c in _cards:
 		_paint_card(c, c["panel"] == panel, false)
 
@@ -1389,7 +938,8 @@ func _find_map(map_id: String) -> MapConfig:
 
 ## 统一进入地图：把 StudyTracker 的复习开关同步给 GameManager 的抽题开关。
 ## [param source] 为题目来源："bank" 题库（刷题模式）/ "vocab" 背单词词表。
-## 背单词模式下同时写入所选单元；返菜单后再点「开始游戏」会显式写回 "bank"，两种模式不会串。
+## 现在改为在当前标签页壳层里新开一个「游戏标签」（不再切场景），
+## 首页保持原状，关掉游戏标签即可回到首页（背单词模式回来仍停在背单词视图）。
 func _enter_selected_map(source: String = "bank") -> void:
 	GameManager.review_mode = StudyTracker.is_review_mode()
 	GameManager.selected_map = _selected
@@ -1397,4 +947,11 @@ func _enter_selected_map(source: String = "bank") -> void:
 	GameManager.vocab_unit = 0
 	if GameManager.quiz_source == "vocab" and _vocab_section != null:
 		GameManager.vocab_unit = int(_vocab_section.call("selected_unit"))
-	get_tree().change_scene_to_file(_selected.scene_path)
+	var title: String = _selected.name
+	if _selected.is_platform():
+		title += "·平台"
+	if GameManager.quiz_source == "vocab":
+		title += "·单词"
+	if GameManager.review_mode:
+		title += "·复习"
+	TabService.launch_game(_selected.scene_path, title, _selected.accent)

@@ -260,6 +260,25 @@ func _stop_map_bgm() -> void:
 	_map_bgm_player.queue_free()
 	_map_bgm_player = null
 
+## 标签切走时调用：地图专属 BGM 挂起（保留播放位置），默认 BGM 接上。
+## 用 stream_paused 而不是销毁播放器，切回来时能原地续播，也不会出现两首同时出声。
+func suspend_map_bgm() -> void:
+	if _headless:
+		return
+	if _map_bgm_player != null:
+		_map_bgm_player.stream_paused = true
+	if _bgm_player != null:
+		_bgm_player.stream_paused = false
+
+## 标签切回时调用：恢复地图专属 BGM，默认 BGM 重新挂起。
+func resume_map_bgm() -> void:
+	if _headless:
+		return
+	if _map_bgm_player != null:
+		_map_bgm_player.stream_paused = false
+	if _bgm_player != null:
+		_bgm_player.stream_paused = _map_bgm_player != null
+
 ## 加载专属 BGM 并保证循环：
 ## - WAV：导入设置已带循环则原样使用；若重新导入后丢了循环标记，按整首长度（采样帧）补前向循环。
 ## - MP3：显式开启 loop（引擎暴露 AudioStreamMP3.loop 时），API 不可用时原样使用。

@@ -65,10 +65,11 @@ func _apply_layout() -> void:
 	anchor_right = 0.5
 	anchor_top = 0.0
 	anchor_bottom = 0.0
+	var top := TOP_OFFSET + TabService.safe_top()
 	offset_left = -width * 0.5
 	offset_right = width * 0.5
-	offset_top = TOP_OFFSET
-	offset_bottom = TOP_OFFSET + BANNER_HEIGHT
+	offset_top = top
+	offset_bottom = top + BANNER_HEIGHT
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_END
 

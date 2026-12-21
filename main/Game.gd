@@ -170,6 +170,14 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	SoundFX.set_map_bgm("")
 
+## 标签切走：本局逻辑由壳层统一冻结/隐藏，这里只让地图专属 BGM 让位给默认 BGM。
+func on_page_deactivate() -> void:
+	SoundFX.suspend_map_bgm()
+
+## 标签切回：恢复本图专属 BGM（默认 BGM 继续挂起，不会双播）。
+func on_page_activate() -> void:
+	SoundFX.resume_map_bgm()
+
 func _physics_process(delta: float) -> void:
 	# 游戏结束（含坠落身亡）后直接返回：相机彻底冻结在最后一帧的位置，
 	# 不会跟着坠落的玩家一起沉到地下造成穿帮。

@@ -200,6 +200,14 @@ func _exit_tree() -> void:
 	if GameManager.player == _player:
 		GameManager.player = null
 
+## 标签切走：本局逻辑由壳层统一冻结/隐藏，这里只让地图专属 BGM 让位给默认 BGM。
+func on_page_deactivate() -> void:
+	SoundFX.suspend_map_bgm()
+
+## 标签切回：恢复平台专属 BGM（默认 BGM 继续挂起，不会双播）。
+func on_page_activate() -> void:
+	SoundFX.resume_map_bgm()
+
 ## 闸门已开启：通知关卡（登记新还原点等）并释放对玩家的阻挡。
 func _on_gate_cleared(gate: QuizGate) -> void:
 	_level.on_gate_cleared(gate)
@@ -575,9 +583,9 @@ func _check_portal_entry() -> void:
 		_return_to_menu()
 
 
-## 复用工程现有的切场景流程回到地图选择页面。
-## 先解除本局的冻结 / 结束标志并清空玩家引用，确保再次进入时由 PlatformGame._ready
-## 里的 GameManager.reset() 干净地开始新一局（不会残留上一局 HUD / 进度）。
+## 复用工程现有的标签页流程回到地图选择页面：关闭游戏标签（不弹「放弃本局」确认，
+## 因为玩家已经走进传送门主动结束本局）。先解除本局的冻结 / 结束标志并清空玩家引用，
+## 确保再次进入时由 PlatformGame._ready 里的 GameManager.reset() 干净地开始新一局。
 func _return_to_menu() -> void:
 	_returning_to_menu = true
 	SoundFX.play_power()
@@ -585,7 +593,7 @@ func _return_to_menu() -> void:
 	GameManager.game_over = false
 	GameManager.player = null
 	GameManager.track = null
-	get_tree().change_scene_to_file("res://main/Menu.tscn")
+	TabService.close_game_now()
 
 
 ## 验证用：是否已越过终点线（传送门是否已开启）。

@@ -52,10 +52,12 @@ func _on_quiz_closed() -> void:
 func _build_bar() -> void:
 	_bar = HBoxContainer.new()
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_bar.offset_top = 16
+	# 顶部让出标签栏高度，按钮不钻到页签下面。
+	var pad := TabService.safe_top()
+	_bar.offset_top = 16 + pad
 	_bar.offset_right = -16
 	_bar.offset_left = -240
-	_bar.offset_bottom = 60
+	_bar.offset_bottom = 60 + pad
 	_bar.add_theme_constant_override("separation", 8)
 	add_child(_bar)
 
@@ -75,10 +77,11 @@ func _build_bar() -> void:
 ## 返回内容容器 VBoxContainer 供调用方追加列表；[param on_close] 绑定关闭按钮。
 func _build_panel_shell(panel: Panel, on_close: Callable) -> VBoxContainer:
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	panel.offset_top = 64
+	var pad := TabService.safe_top()
+	panel.offset_top = 64 + pad
 	panel.offset_right = -16
 	panel.offset_left = -376
-	panel.offset_bottom = 504
+	panel.offset_bottom = 504 + pad
 	panel.custom_minimum_size = Vector2(360, 440)
 	_apply_panel_style(panel)
 	panel.visible = false
@@ -146,8 +149,9 @@ func _build_shop_panel() -> void:
 func _build_toast() -> void:
 	_toast = Label.new()
 	_toast.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_toast.offset_top = 16
-	_toast.offset_bottom = 56
+	var pad := TabService.safe_top()
+	_toast.offset_top = 16 + pad
+	_toast.offset_bottom = 56 + pad
 	_toast.add_theme_font_size_override("font_size", 24)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

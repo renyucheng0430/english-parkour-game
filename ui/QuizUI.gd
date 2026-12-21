@@ -76,6 +76,14 @@ var _submitting: bool = false
 ## 避免旧题的收尾流程误关闭/清空新题的状态。
 var _settling_question: QuestionData = null
 
+## 结算挂起：本页被标签切走时置 true，等待期结束后不立刻结算，改为存到 _pending_settle，
+## 由游戏页切回来时（set_settle_deferred(false)）继续投递。
+## 原因：SceneTreeTimer 不受 process_mode 影响，切走 1.3 秒后仍会触发；
+## 若直接结算，玩家会在别的标签里被悄悄扣血/加分。
+var _settle_deferred: bool = false
+var _pending_settle: Callable = Callable()
+var _pending_question: QuestionData = null
+
 ## 全屏半透明暗色遮罩，让面板从 3D 场景中凸显出来。
 var _mask: ColorRect
 ## 面板外框（切角八边形 + 羊皮纸内衬）。
@@ -128,9 +136,9 @@ func _build() -> void:
 	_panel.anchor_right = 0.5
 	_panel.anchor_bottom = 0.5
 	_panel.offset_left = -PANEL_SIZE.x * 0.5
-	_panel.offset_top = -PANEL_SIZE.y * 0.5
+	_panel.offset_top = -PANEL_SIZE.y * 0.5 + _safe_half()
 	_panel.offset_right = PANEL_SIZE.x * 0.5
-	_panel.offset_bottom = PANEL_SIZE.y * 0.5
+	_panel.offset_bottom = PANEL_SIZE.y * 0.5 + _safe_half()
 	_panel.resized.connect(_relayout)
 	add_child(_panel)
 
@@ -262,9 +270,9 @@ func _request_fit() -> void:
 		if absf(ph - needed) >= 1.0:
 			_panel.custom_minimum_size = Vector2(PANEL_SIZE.x, needed)
 			_panel.size = Vector2(PANEL_SIZE.x, needed)
-			# 保持居中：锚点在中心，改高度后需同步偏移。
-			_panel.offset_top = -needed * 0.5
-			_panel.offset_bottom = needed * 0.5
+			# 保持居中：锚点在中心，改高度后需同步偏移（并让出顶部标签栏的一半高度）。
+			_panel.offset_top = -needed * 0.5 + _safe_half()
+			_panel.offset_bottom = needed * 0.5 + _safe_half()
 			_relayout()
 	_fit_pending = false
 	# 若期间又有新内容进来，再跑一轮。
@@ -602,25 +610,48 @@ func _submit_answer(given: String) -> void:
 		else:
 			_set_feedback("❌ 回答错误，未能起飞。\n正确答案：%s" % _accepted_text(question), FEEDBACK_ERR)
 		await get_tree().create_timer(1.3).timeout
-		# fly_quiz_result 由 GameManager.resolve_fly_quiz 统一广播，此处不重复 emit。
-		GameManager.resolve_fly_quiz(correct)
+		_deliver_settle(question, correct, chest, gate, true)
 	elif chest != null:
 		# 宝箱：答对开箱得分，答错保持锁定
 		_set_feedback(_feedback_text(question, correct, false, chest),
 			FEEDBACK_OK if correct else FEEDBACK_ERR)
 		await get_tree().create_timer(1.3).timeout
-		GameManager.resolve_quiz(correct, chest)
+		_deliver_settle(question, correct, chest, gate, false)
 	elif gate != null:
 		# 闸门：答对开启+加分；答错扣 1 生命但仍开启放行
 		_set_feedback(_feedback_text(question, correct, true, null),
 			FEEDBACK_OK if correct else FEEDBACK_ERR)
 		await get_tree().create_timer(1.3).timeout
-		GameManager.resolve_gate(correct, gate)
+		_deliver_settle(question, correct, chest, gate, false)
 	else:
 		# 既无宝箱也无闸门（异常兜底）：仅展示反馈后关闭。
 		await get_tree().create_timer(1.3).timeout
+		_deliver_settle(question, correct, chest, gate, false)
 
-	# 等待期间若已准备新题：不关闭新面板、不清空新题状态。
+## 投递结算：正常情况立即结算并收尾；若本页已被标签切走（_settle_deferred），
+## 则把结算挂起，等切回游戏标签时再继续（避免在其它标签里悄悄扣血/加分）。
+func _deliver_settle(question: QuestionData, correct: bool, chest: Chest, gate: QuizGate,
+		fly: bool) -> void:
+	if _settle_deferred:
+		_pending_settle = func() -> void:
+			if fly:
+				GameManager.resolve_fly_quiz(correct)
+			elif chest != null:
+				GameManager.resolve_quiz(correct, chest)
+			elif gate != null:
+				GameManager.resolve_gate(correct, gate)
+		_pending_question = question
+		return
+	if fly:
+		GameManager.resolve_fly_quiz(correct)
+	elif chest != null:
+		GameManager.resolve_quiz(correct, chest)
+	elif gate != null:
+		GameManager.resolve_gate(correct, gate)
+	_finish_settle(question)
+
+## 结算收尾：等待期间若已准备新题，不关闭新面板、不清空新题状态。
+func _finish_settle(question: QuestionData) -> void:
 	if _current_question == question:
 		hide()
 		_current_question = null
@@ -628,6 +659,24 @@ func _submit_answer(given: String) -> void:
 		_current_gate = null
 	_settling_question = null
 	_submitting = false
+
+## 由游戏页在标签切换时调用：true = 切走，结算等待期结束后先挂起；
+## false = 切回，若有挂起的结算立刻继续投递（此前的 1.3 秒等待已经走完）。
+func set_settle_deferred(deferred: bool) -> void:
+	_settle_deferred = deferred
+	if deferred:
+		return
+	if _pending_settle.is_valid():
+		var settle: Callable = _pending_settle
+		var question: QuestionData = _pending_question
+		_pending_settle = Callable()
+		_pending_question = null
+		settle.call()
+		_finish_settle(question)
+
+## 顶部标签栏让出的一半高度（答题面板垂直居中时整体下移半个标签栏）。
+func _safe_half() -> float:
+	return TabService.safe_top() * 0.5
 
 ## 答对高亮：把正确选项换成亮黄样式 + 深色文字，并点亮右侧白色对勾；
 ## 同时让标题牌星星短暂放大发光。[param question] 当前题目，[param correct] 是否答对。

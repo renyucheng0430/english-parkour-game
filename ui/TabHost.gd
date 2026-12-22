@@ -102,10 +102,10 @@ func _build_chrome() -> void:
 	_bar.offset_right = 0.0
 	_bar.offset_top = 0.0
 	_bar.offset_bottom = _bar_height
-	_bar.set_metrics(_bar_height, _tab_height, _font_size)
 	_bar.connect("tab_selected", Callable(self, "_on_tab_selected"))
 	_bar.connect("tab_close_requested", Callable(self, "_on_tab_close"))
 	_chrome_root.add_child(_bar)
+	_bar.set_metrics(_bar_height, _tab_height, _font_size)
 
 	_build_toast()
 	_build_confirm()

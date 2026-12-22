@@ -165,6 +165,9 @@ func set_metrics(p_bar_h: float, p_tab_h: float, p_font: int) -> void:
 	_queue_relayout()
 
 func _apply_metrics() -> void:
+	# set_metrics 可能在 _ready 之前被壳层调用（先下发度量再入树），此时控件还没建好。
+	if _scroll == null:
+		return
 	var scale := _scale()
 	if _overflow_btn != null:
 		_overflow_btn.custom_minimum_size = Vector2(62.0 * scale, tab_height)
@@ -221,6 +224,8 @@ func _do_relayout() -> void:
 func _rebuild() -> void:
 	if _box == null:
 		return
+	# 重建后保持横向滚动位置，避免关闭/切换标签时页签条突然跳回最左。
+	var keep_scroll := _scroll.scroll_horizontal
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
@@ -251,6 +256,7 @@ func _rebuild() -> void:
 		_overflow_btn.visible = scroll_needed
 		_overflow_btn.text = "▾ %d" % _metas.size()
 	_apply_metrics()
+	_scroll.scroll_horizontal = keep_scroll
 	_update_fades()
 	# 布局完成后再把选中标签滚进可见区（首帧容器尺寸尚未确定，延后一帧最稳）。
 	call_deferred("_ensure_active_visible")

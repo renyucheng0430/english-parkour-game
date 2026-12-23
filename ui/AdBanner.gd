@@ -34,8 +34,11 @@ const SCREEN_MARGIN := 48.0
 var _close_btn: Button
 ## 防止重复关闭（按钮双击时 guard）。
 var _dismissed := false
+## 当前已应用的顶部安全区（标签栏高度）：窗口缩放时按新值重新摆放。
+var _safe_top: float = 0.0
 
 func _ready() -> void:
+	_safe_top = TabService.safe_top()
 	# 横幅不抢键盘焦点，避免玩家按键被吞掉。
 	focus_mode = Control.FOCUS_NONE
 	# 横幅本体不接收鼠标事件（只有叉按钮可点），不阻挡场景里其它 UI。
@@ -65,13 +68,18 @@ func _apply_layout() -> void:
 	anchor_right = 0.5
 	anchor_top = 0.0
 	anchor_bottom = 0.0
-	var top := TOP_OFFSET + TabService.safe_top()
+	var top := TOP_OFFSET + _safe_top
 	offset_left = -width * 0.5
 	offset_right = width * 0.5
 	offset_top = top
 	offset_bottom = top + BANNER_HEIGHT
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_END
+
+## 标签栏高度变化（窗口缩放）：记录新的安全区并重新摆放横幅。
+func apply_safe_top(bar_h: float) -> void:
+	_safe_top = bar_h
+	_apply_layout()
 
 ## 底板：深色半透明圆角面板 + 白色描边，内含标题与正文两行文字。
 func _build_plate() -> void:

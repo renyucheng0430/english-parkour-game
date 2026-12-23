@@ -70,10 +70,11 @@ func _ready() -> void:
 	var vp := get_viewport()
 	if vp != null and not vp.size_changed.is_connected(_on_viewport_resized):
 		vp.size_changed.connect(_on_viewport_resized)
-	# 允许最小 1024×600：标签栏在窄窗口下会自动压缩页签并出现「▾ N」总览。
+	# 最小窗口 1280×720：低于这个尺寸时首页标题区会被顶部标签栏压住（1024×600 实测被压约 17px），
+	# 而 1280×720 正是工程的基准分辨率，抬高下限不会改变基准视觉。
 	var win := get_window()
 	if win != null and DisplayServer.get_name() != "headless":
-		win.min_size = Vector2i(1024, 600)
+		win.min_size = Vector2i(1280, 720)
 
 func _build_pages_root() -> void:
 	_pages = Node.new()
@@ -345,8 +346,23 @@ func restart_game() -> void:
 	var scene_path := str(_last_game.get("scene", ""))
 	var title := str(_last_game.get("title", ""))
 	var accent: Color = _last_game.get("accent", HOME_ACCENT)
+	# 重开必须固定回本局的同一张地图：Game._ready 是按 GameManager.selected_map 生成跑道的，
+	# 不能依赖首页此刻的选择（后续版本里首页可在标签间切换）。
+	var map := _map_for_scene(scene_path)
+	if map != null:
+		GameManager.selected_map = map
 	_close_tab(_game_tab)
 	open_game(scene_path, title, accent)
+
+## 按场景路径找回地图配置（跑酷图在 Maps.all() 里，平台图是独立条目）。
+func _map_for_scene(scene_path: String) -> MapConfig:
+	var platform := Maps.platform()
+	if platform != null and platform.scene_path == scene_path:
+		return platform
+	for m in Maps.all():
+		if m.scene_path == scene_path:
+			return m
+	return null
 
 func has_game() -> bool:
 	return _game_tab >= 0
@@ -382,12 +398,14 @@ func _close_tab(index: int) -> void:
 			_active -= 1
 		_refresh_bar()
 
-## 清理一局游戏留下的全局状态：专属 BGM、冻结标志、玩家与跑道引用。
+## 清理一局游戏留下的全局状态：专属 BGM、冻结标志、玩家 / 跑道 / 当前闸门引用。
 func _cleanup_game() -> void:
 	SoundFX.set_map_bgm("")
 	GameManager.frozen = false
 	GameManager.player = null
 	GameManager.track = null
+	# 关闭标签时闸门节点会随场景一起释放，全局不能再留引用（否则下一局可能指向已释放对象）。
+	GameManager._active_gate = null
 
 func _game_in_progress() -> bool:
 	return _game_tab >= 0 and GameManager.player != null \
@@ -418,11 +436,16 @@ func _show_confirm(action: String, index: int = -1) -> void:
 		_confirm_body.text = "本局尚未结束，关闭标签将放弃本局（得分不计入最高分）"
 		_confirm_ok.text = "放弃并关闭"
 	_confirm_root.visible = true
+	# 确认框期间停用标签栏输入：页签走自绘 _input，仅靠 GUI 层遮挡拦不住点击。
+	if _bar != null:
+		_bar.call("set_input_enabled", false)
 
 func _on_confirm_cancel() -> void:
 	_confirm_root.visible = false
 	_confirm_action = ""
 	_confirm_index = -1
+	if _bar != null:
+		_bar.call("set_input_enabled", true)
 
 func _on_confirm_accept() -> void:
 	var action := _confirm_action
@@ -430,6 +453,8 @@ func _on_confirm_accept() -> void:
 	_confirm_root.visible = false
 	_confirm_action = ""
 	_confirm_index = -1
+	if _bar != null:
+		_bar.call("set_input_enabled", true)
 	if action == "quit":
 		get_tree().quit()
 	elif action == "close" and index >= 0:
@@ -467,19 +492,19 @@ func _shortcut_input(event: InputEvent) -> void:
 		return
 	if _confirm_root != null and _confirm_root.visible:
 		return
-	if event.is_action_pressed("tab_next"):
-		_cycle(1)
-	elif event.is_action_pressed("tab_prev"):
+	if event.is_action_pressed("tab_prev", false, true):
 		_cycle(-1)
-	elif event.is_action_pressed("tab_close"):
+	elif event.is_action_pressed("tab_next", false, true):
+		_cycle(1)
+	elif event.is_action_pressed("tab_close", false, true):
 		_on_tab_close(_active)
-	elif event.is_action_pressed("tab_home"):
+	elif event.is_action_pressed("tab_home", false, true):
 		_activate(_find_kind("home"))
-	elif event.is_action_pressed("tab_wordpack"):
+	elif event.is_action_pressed("tab_wordpack", false, true):
 		var wi := _find_kind("wordpack")
 		if wi >= 0:
 			_activate(wi)
-	elif event.is_action_pressed("tab_report"):
+	elif event.is_action_pressed("tab_report", false, true):
 		var ri := _find_kind("report")
 		if ri >= 0:
 			_activate(ri)

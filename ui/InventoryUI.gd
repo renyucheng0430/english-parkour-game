@@ -18,9 +18,12 @@ var _shop_tip: Label
 
 var _toast: Label
 var _toast_timer: Timer
+## 当前已应用的顶部安全区（标签栏高度）：窗口缩放时按差值整体下移/上移。
+var _safe_top: float = 0.0
 
 func _ready() -> void:
 	layer = 5
+	_safe_top = TabService.safe_top()
 
 	_build_bar()
 	_build_inv_panel()
@@ -43,17 +46,33 @@ func _ready() -> void:
 func _on_quiz_opened(_a: Variant = null, _b: Variant = null) -> void:
 	if _bar != null:
 		_bar.visible = false
-
 ## 答题面板关闭：恢复顶栏按钮。
 func _on_quiz_closed() -> void:
 	if _bar != null:
 		_bar.visible = true
 
+## 标签栏高度变化（窗口缩放）：按新旧安全区差值平移顶栏、背包/商城面板与 Toast。
+func apply_safe_top(bar_h: float) -> void:
+	var delta := bar_h - _safe_top
+	if is_zero_approx(delta):
+		return
+	_safe_top = bar_h
+	if _bar != null:
+		_bar.offset_top += delta
+		_bar.offset_bottom += delta
+	for p in [_inv_panel, _shop_panel]:
+		if p != null:
+			(p as Panel).offset_top += delta
+			(p as Panel).offset_bottom += delta
+	if _toast != null:
+		_toast.offset_top += delta
+		_toast.offset_bottom += delta
+
 func _build_bar() -> void:
 	_bar = HBoxContainer.new()
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	# 顶部让出标签栏高度，按钮不钻到页签下面。
-	var pad := TabService.safe_top()
+	var pad := _safe_top
 	_bar.offset_top = 16 + pad
 	_bar.offset_right = -16
 	_bar.offset_left = -240
@@ -77,7 +96,7 @@ func _build_bar() -> void:
 ## 返回内容容器 VBoxContainer 供调用方追加列表；[param on_close] 绑定关闭按钮。
 func _build_panel_shell(panel: Panel, on_close: Callable) -> VBoxContainer:
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	var pad := TabService.safe_top()
+	var pad := _safe_top
 	panel.offset_top = 64 + pad
 	panel.offset_right = -16
 	panel.offset_left = -376
@@ -149,7 +168,7 @@ func _build_shop_panel() -> void:
 func _build_toast() -> void:
 	_toast = Label.new()
 	_toast.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	var pad := TabService.safe_top()
+	var pad := _safe_top
 	_toast.offset_top = 16 + pad
 	_toast.offset_bottom = 56 + pad
 	_toast.add_theme_font_size_override("font_size", 24)

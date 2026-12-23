@@ -23,10 +23,13 @@ var _fly_btn: Button
 ## 答题期间隐藏 HUD（避免分数/血条/操作提示压在答题面板上）。
 ## 记录每个控件答题前的可见性，答题结束后原样恢复。
 var _hidden_by_quiz: Dictionary = {}
+## 当前已应用的顶部安全区（标签栏高度）：窗口缩放时按差值整体下移/上移。
+var _safe_top: float = 0.0
 
 func _ready() -> void:
 	# 顶部让出标签栏高度：标签栏盖在所有游戏 UI 之上，HUD 不能钻到它下面。
-	var pad := TabService.safe_top()
+	_safe_top = TabService.safe_top()
+	var pad := _safe_top
 	_score = Label.new()
 	_score.position = Vector2(24, 20 + pad)
 	_score.add_theme_font_size_override("font_size", 30)
@@ -353,6 +356,23 @@ func apply_platform_theme() -> void:
 			l.add_theme_color_override("font_color", Color(0.20, 0.17, 0.24, 1.0))
 			l.add_theme_color_override("font_outline_color", Color(1.0, 1.0, 1.0, 0.80))
 			l.add_theme_constant_override("outline_size", 4)
+
+## 标签栏高度变化（窗口缩放）：按新旧安全区差值平移顶部控件，保持既有的 720 基准间距不变。
+func apply_safe_top(bar_h: float) -> void:
+	var delta := bar_h - _safe_top
+	if is_zero_approx(delta):
+		return
+	_safe_top = bar_h
+	for l in [_score, _health, _hint, _status]:
+		if l != null:
+			(l as Label).position.y += delta
+	if _hp_bar_back != null:
+		_hp_bar_back.position.y += delta
+	if _hp_fill != null:
+		_hp_fill.position.y += delta
+	if _dmg_msg != null:
+		_dmg_msg.offset_top += delta
+		_dmg_msg.offset_bottom += delta
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):

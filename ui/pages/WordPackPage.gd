@@ -6,6 +6,8 @@ extends Control
 ## 页面栈只有两层：[列表, 详情]；点另一张卡替换栈顶，返回/Esc 弹栈。
 
 const UiStyle = preload("res://ui/UiStyle.gd")
+## 与 Menu.gd 一致：用 preload 而不是全局类名，避免新克隆首次运行时类缓存尚未扫描到 MenuFX。
+const MenuFXScript = preload("res://ui/MenuFX.gd")
 
 var _root: MarginContainer
 var _list_view: VBoxContainer
@@ -25,7 +27,7 @@ func _ready() -> void:
 	_sync_selection()
 
 func _build_background() -> void:
-	var fx := MenuFX.new()
+	var fx := MenuFXScript.new()
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(fx)

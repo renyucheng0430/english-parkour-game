@@ -104,8 +104,11 @@ var _option_buttons: Dictionary = {}
 var _fit_pending: bool = false
 ## 是否有待测量的新内容。
 var _fit_needed: bool = false
+## 当前已应用的顶部安全区（标签栏高度）：面板垂直居中时整体下移其一半。
+var _safe_top: float = 0.0
 
 func _ready() -> void:
+	_safe_top = TabService.safe_top()
 	_build()
 	EventBus.quiz_opened.connect(_on_opened)
 	EventBus.gate_quiz_opened.connect(_on_gate_opened)
@@ -676,7 +679,17 @@ func set_settle_deferred(deferred: bool) -> void:
 
 ## 顶部标签栏让出的一半高度（答题面板垂直居中时整体下移半个标签栏）。
 func _safe_half() -> float:
-	return TabService.safe_top() * 0.5
+	return _safe_top * 0.5
+
+## 标签栏高度变化（窗口缩放）：按新旧安全区的半个差值平移面板，保持居中关系。
+func apply_safe_top(bar_h: float) -> void:
+	var delta := (bar_h - _safe_top) * 0.5
+	if is_zero_approx(delta):
+		return
+	_safe_top = bar_h
+	if _panel != null:
+		_panel.offset_top += delta
+		_panel.offset_bottom += delta
 
 ## 答对高亮：把正确选项换成亮黄样式 + 深色文字，并点亮右侧白色对勾；
 ## 同时让标题牌星星短暂放大发光。[param question] 当前题目，[param correct] 是否答对。

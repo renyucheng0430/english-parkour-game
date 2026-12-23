@@ -237,36 +237,39 @@ func _rebuild() -> void:
 		_apply_metrics()
 		return
 
-	var avail := _available_width()
 	var scale := _scale()
 	var sep := TAB_GAP * scale
-	var widths := _compute_widths(avail, scale, sep)
-	var scroll_needed := false
+	# 先按「不预留溢出按钮」算一次；确实需要滚动时才预留按钮宽度重算，
+	# 避免用上一帧的 _overflow_visible 参与本次宽度计算（旧实现会自我影响）。
+	var avail_plain := _available_width(false)
+	var widths := _compute_widths(avail_plain, scale, sep)
 	var total := sep * float(maxi(0, _metas.size() - 1))
-	for i in _metas.size():
-		var w: float = float(widths[i])
-		total += w
-		var tab := _make_tab(i, _metas[i], w)
-		_box.add_child(tab)
-		_items.append(tab)
-	if total > avail + 0.5:
-		scroll_needed = true
+	for w in widths:
+		total += float(w)
+	var scroll_needed: bool = total > avail_plain + 0.5
+	if scroll_needed:
+		widths = _compute_widths(_available_width(true), scale, sep)
 	_overflow_visible = scroll_needed
 	if _overflow_btn != null:
 		_overflow_btn.visible = scroll_needed
 		_overflow_btn.text = "▾ %d" % _metas.size()
+	for i in _metas.size():
+		var w: float = float(widths[i])
+		var tab := _make_tab(i, _metas[i], w)
+		_box.add_child(tab)
+		_items.append(tab)
 	_apply_metrics()
 	_scroll.scroll_horizontal = keep_scroll
 	_update_fades()
 	# 布局完成后再把选中标签滚进可见区（首帧容器尺寸尚未确定，延后一帧最稳）。
 	call_deferred("_ensure_active_visible")
 
-func _available_width() -> float:
+func _available_width(reserve_overflow: bool = false) -> float:
 	var w := size.x
 	if w <= 1.0:
 		w = get_viewport_rect().size.x
 	var scale := _scale()
-	if _overflow_visible:
+	if reserve_overflow and _overflow_btn != null:
 		w -= _overflow_btn.custom_minimum_size.x + 16.0 * scale
 	return maxf(80.0, w - 16.0 * scale)
 
@@ -422,6 +425,10 @@ func _input(event: InputEvent) -> void:
 		# 点击落在溢出总览面板上时交给面板里的按钮处理，避免按下就关掉面板导致点击丢失。
 		if _popup != null and _popup.visible and _popup.get_global_rect().has_point(mb.position):
 			return
+		# 点在标签栏与总览之外：先把总览收起（否则总览会一直挂在那里）。
+		if _popup != null and _popup.visible and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT \
+				and not _strip_rect().has_point(mb.position):
+			_close_popup()
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN \
 				or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
 			if _strip_rect().has_point(mb.position) and _overflow_visible:
@@ -517,6 +524,23 @@ func _update_fades() -> void:
 		< int(_scroll.get_h_scroll_bar().max_value)
 
 ## ── 溢出总览（「▾ N」）────────────────────────────────────────────
+
+## 壳层显示关闭确认框时调用：暂停标签栏自身的输入处理。
+## 页签是自绘控件（不是 Button），确认框的 GUI 层 STOP 拦不住这里基于 _input 的点击，
+## 必须显式停用，否则确认框显示时点页签仍会切换标签。
+func set_input_enabled(enabled: bool) -> void:
+	set_process_input(enabled)
+	mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
+	if enabled:
+		return
+	_pressed = false
+	_press_kind = ""
+	_press_index = -1
+	_close_popup()
+	if _hover != -1:
+		var old := _hover
+		_hover = -1
+		_paint_tab(old)
 
 func _toggle_popup() -> void:
 	if _popup == null:

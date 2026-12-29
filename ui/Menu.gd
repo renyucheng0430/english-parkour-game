@@ -14,10 +14,10 @@ const WEB_PK_URL := "https://37kwfrcucalb0ofc4rd.traesite.cn"
 ## 统一 UI 样式（原 Menu 内部私有函数已抽到 UiStyle，供标签栏与各页面共用）。
 const UiStyle = preload("res://ui/UiStyle.gd")
 
-## 是否在首页底部显示「AI 英语老师」对话面板（依赖本地 Ollama）。
-## 设为 false 时整块面板不构建、内容区也不再为它留白，得到「无 AI 版」界面；
-## 其余玩法、地图、背单词模式完全一致。
-const AI_TEACHER_ENABLED := false
+## 是否显示「AI 英语老师」入口（云端 HTTP 服务，见 autoloads/EnglishTeacherClient.gd）。
+## 入口不再占用底部对话栏：点击后在标签容器里新开「AI 老师」标签页；
+## 设为 false 时入口按钮不构建，其余玩法、地图、背单词模式完全一致。
+const AI_TEACHER_ENABLED := true
 
 var _selected: MapConfig
 var _cards: Array = []   # 元素: {"map": MapConfig, "panel": PanelContainer, "wide": bool}
@@ -28,8 +28,6 @@ var _mode: String = "quiz"
 var _title_label: Label
 ## 标题整块（眉标 + 主标题 + 分隔线），背单词模式下整块隐藏。
 var _title_box: VBoxContainer
-## 主内容容器（底部为 AI 面板留白）。
-var _root_box: VBoxContainer
 ## 标题背后的呼吸柔光。
 var _halo: TextureRect
 ## 右上角状态条上的指示灯。
@@ -40,8 +38,10 @@ var _quiz_section: VBoxContainer
 var _vocab_section: Control
 var _quiz_tab: Button
 var _vocab_tab: Button
-## AI 英语老师面板（页面底部固定）：背单词模式时隐藏，避免遮挡速记卡片。
-var _ai_panel: Control
+## AI 英语老师入口按钮（右上角悬浮胶囊）：点击打开「AI 老师」标签页。
+var _ai_entry: Control
+## 入口按钮副标题（配置了 key / 缺 key 时文案不同）。
+var _ai_entry_sub: Label
 
 ## 当前选中的单词包 id（与 GameManager.selected_wordpack 同步）。
 var _selected_pack: String = ""
@@ -52,29 +52,6 @@ var _report_btn: Button
 ## 左上角模式切换条 / 右上角状态条：窗口缩放或标签栏高度变化时需要下移，故留引用。
 var _mode_bar: HBoxContainer
 var _hud_bar: HBoxContainer
-
-## ── AI 英语老师对话（本地 phi4-mini） ──────────────────────────────
-## 本地 Ollama 推理地址（离线包内启动器会拉起 11434 服务）。
-const AI_OLLAMA_URL := "http://127.0.0.1:11434/api/chat"
-## 使用的本地模型名（与离线包内模型一致）。
-const AI_MODEL := "phi4-mini:latest"
-## AI 老师的系统身份设定（结合本游戏背景：六年级英语刷题跑酷）。
-const AI_SYSTEM_PROMPT := "你是一位耐心、亲切、善于鼓励的 AI 英语老师，正在辅导一名六年级小学生玩这款" + \
-	"「英语刷题跑酷」学习游戏。游戏里学生通过跑酷躲避障碍，在宝箱和答题闸门处完成英语选择题、" + \
-	"填空题来得分，题库为人教版 PEP 六年级上册（Unit 1–6）。" + \
-	"请用简单清楚、口语化的英语讲解，必要时附简短中文说明；耐心纠正学生的语法和用词错误，" + \
-	"多表扬、多鼓励，语气像亲切的课外辅导老师；每次回答简短，符合六年级英语水平；" + \
-	"若学生问到游戏里的单词或题目，请结合六年级难度帮他讲懂。"
-
-var _ai_http: HTTPRequest
-var _ai_reply: RichTextLabel
-var _ai_input: LineEdit
-var _ai_send: Button
-var _ai_status: Label
-## 多轮对话历史（含 system 消息），发送时整体带上。
-var _ai_history: Array = []
-## 是否正在等待模型回复，避免重复发送。
-var _ai_busy: bool = false
 
 func _ready() -> void:
 	var maps := Maps.all()
@@ -124,18 +101,15 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	pulse.tween_property(halo, "modulate:a", 0.92, 1.9)
 	pulse.tween_property(halo, "modulate:a", 0.42, 1.9)
 
-	# 右上角科技感状态条（本地 AI 引擎在线 / 呼吸指示灯）。
+	# 右上角科技感状态条（云端 AI 老师在线 / 呼吸指示灯）。
 	_build_hud()
 
-	# 整体垂直居中容器：底部留出 AI 面板的 168px，避免按钮被面板盖住。
-	# 无 AI 版没有底部面板，内容区直接用满高。
+	# 整体垂直居中容器：AI 老师改为独立标签页后，底部不再为对话栏留白。
 	var root := VBoxContainer.new()
 	root.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.offset_bottom = -168.0 if AI_TEACHER_ENABLED else 0.0
 	root.add_theme_constant_override("separation", 4)
 	add_child(root)
-	_root_box = root
 
 	# 标题区：技术感眉标 + 霓虹主标题 + 渐变分隔线。
 	var title_box := VBoxContainer.new()
@@ -306,10 +280,9 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	_vocab_section.call("set_maps", vocab_maps)
 	_vocab_section.connect("play_map_requested", _on_vocab_play)
 
-	# 首页最下方：AI 英语老师对话面板（固定底部，叠加在菜单内容之上）。
-	# 无 AI 版直接跳过构建，也不创建 HTTPRequest 节点。
+	# AI 英语老师入口：右上角悬浮胶囊，点击在标签容器内新开「AI 老师」标签页。
 	if AI_TEACHER_ENABLED:
-		_build_ai_panel()
+		_build_ai_entry()
 
 	# 模式切换条：叠在页面左上角，两种模式都可见。
 	_build_mode_switch()
@@ -346,7 +319,7 @@ func _make_mode_tab(text: String, mode: String) -> Button:
 	btn.pressed.connect(_on_mode_switch.bind(mode))
 	return btn
 
-## 切换模式：只切换内容区与 AI 面板的可见性，保留各自界面状态（牌组/进度不丢）。
+## 切换模式：只切换内容区显示，保留各自界面状态（牌组/进度不丢）。
 func _on_mode_switch(mode: String) -> void:
 	if mode == _mode:
 		return
@@ -360,12 +333,6 @@ func _on_mode_switch(mode: String) -> void:
 	# 标题背后的柔光只在刷题模式显示，否则背单词模式顶部会剩一团孤立亮斑。
 	if _halo != null:
 		_halo.visible = _mode == "quiz"
-	if _ai_panel != null:
-		_ai_panel.visible = _mode == "quiz"
-	# 背单词模式没有底部 AI 面板，内容区可用满高，避免速记卡片被压。
-	if _root_box != null:
-		var need_panel := AI_TEACHER_ENABLED and _mode == "quiz"
-		_root_box.offset_bottom = -168.0 if need_panel else 0.0
 	_sync_mode_tabs()
 
 ## 刷新两个页签的高亮：当前模式青色霓虹，另一模式玻璃暗底。
@@ -391,202 +358,107 @@ func _style_mode_tab(btn: Button, active: bool) -> void:
 	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
 	btn.add_theme_color_override("font_pressed_color", Color(0.92, 0.98, 1.0))
 
-## ── AI 英语老师：底部对话面板 ──────────────────────────────────────
+## ── AI 英语老师：右上角入口按钮 ────────────────────────────────────
 
-func _build_ai_panel() -> void:
-	# 底部固定底板（Control 而非 PanelContainer，避免被子内容撑高遮挡菜单）。
-	var panel := Control.new()
-	panel.anchor_top = 1.0
-	panel.anchor_bottom = 1.0
-	panel.anchor_right = 1.0
-	panel.offset_left = 12.0
-	panel.offset_right = -12.0
-	panel.offset_top = -168.0
-	panel.offset_bottom = 0.0
-	add_child(panel)
-	_ai_panel = panel
+## 精致胶囊入口：不再占用底部对话栏，点击后在标签容器里新开「AI 老师」标签页。
+## 固定在右上角状态条下方（锚点随窗口缩放），1280×720 与 1440p 都不会压住地图卡片。
+func _build_ai_entry() -> void:
+	var btn := Button.new()
+	btn.name = "AITeacherEntry"
+	btn.anchor_left = 1.0
+	btn.anchor_right = 1.0
+	btn.offset_left = -242.0
+	btn.offset_right = -22.0
+	btn.offset_top = TabService.safe_top() + 56.0
+	btn.offset_bottom = TabService.safe_top() + 112.0
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.tooltip_text = "打开 AI 英语老师标签页（Ctrl+4）"
+	btn.add_theme_stylebox_override("normal", _neon_button_style(
+		Color(0.075, 0.060, 0.145, 0.92), Color(0.62, 0.48, 1.0, 0.62), Color(0.45, 0.30, 1.0, 0.22), 1, 14))
+	btn.add_theme_stylebox_override("hover", _neon_button_style(
+		Color(0.12, 0.09, 0.24, 0.98), Color(0.78, 0.66, 1.0, 0.98), Color(0.55, 0.38, 1.0, 0.45), 2, 14))
+	btn.add_theme_stylebox_override("pressed", _neon_button_style(
+		Color(0.16, 0.11, 0.30, 1.0), Color(0.86, 0.76, 1.0, 1.0), Color(0.55, 0.38, 1.0, 0.35), 2, 14))
+	btn.pressed.connect(_on_ai_entry_pressed)
+	add_child(btn)
+	_ai_entry = btn
 
-	# 底板背景与描边（玻璃暗底 + 顶部霓虹分隔线）
-	var bg := ColorRect.new()
-	bg.color = Color(0.035, 0.052, 0.092, 0.93)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	panel.add_child(bg)
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 12.0
+	row.offset_right = -12.0
+	row.add_theme_constant_override("separation", 9)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(row)
 
-	var top_rule := TextureRect.new()
-	top_rule.texture = _gradient_texture([
-		Color(0.36, 0.92, 1.0, 0.10), Color(0.36, 0.92, 1.0, 0.95),
-		Color(0.90, 0.45, 1.0, 0.95), Color(1.0, 0.40, 0.80, 0.10)])
-	top_rule.anchor_right = 1.0
-	top_rule.offset_bottom = 2.0
-	top_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	top_rule.stretch_mode = TextureRect.STRETCH_SCALE
-	top_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(top_rule)
+	var badge := PanelContainer.new()
+	badge.custom_minimum_size = Vector2(34, 34)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var badge_style := StyleBoxFlat.new()
+	badge_style.bg_color = Color(0.20, 0.13, 0.40, 0.98)
+	badge_style.border_color = Color(0.72, 0.56, 1.0, 0.95)
+	badge_style.set_border_width_all(1)
+	badge_style.set_corner_radius_all(17)
+	badge_style.shadow_color = Color(0.55, 0.40, 1.0, 0.50)
+	badge_style.shadow_size = 8
+	badge.add_theme_stylebox_override("panel", badge_style)
+	row.add_child(badge)
 
-	var vb := VBoxContainer.new()
-	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vb.add_theme_constant_override("separation", 6)
-	vb.offset_left = 12.0
-	vb.offset_right = -12.0
-	vb.offset_top = 8.0
-	vb.offset_bottom = -8.0
-	panel.add_child(vb)
+	var badge_text := Label.new()
+	badge_text.text = "AI"
+	badge_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge_text.add_theme_font_size_override("font_size", 13)
+	badge_text.add_theme_color_override("font_color", Color(0.94, 0.90, 1.0))
+	badge.add_child(badge_text)
+
+	var text_box := VBoxContainer.new()
+	text_box.add_theme_constant_override("separation", 0)
+	text_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(text_box)
 
 	var title := Label.new()
-	title.text = "◈  AI 英语老师  ·  phi4-mini 在线"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_color_override("font_color", Color(0.62, 0.96, 1.0))
-	title.add_theme_color_override("font_shadow_color", Color(0.30, 0.85, 1.0, 0.45))
-	title.add_theme_constant_override("shadow_offset_x", 0)
-	title.add_theme_constant_override("shadow_offset_y", 0)
-	title.add_theme_constant_override("shadow_outline_size", 8)
-	vb.add_child(title)
+	title.text = "AI 英语老师"
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_color_override("font_color", Color(0.93, 0.89, 1.0))
+	title.add_theme_color_override("font_shadow_color", Color(0.48, 0.32, 1.0, 0.55))
+	title.add_theme_constant_override("shadow_outline_size", 6)
+	text_box.add_child(title)
 
-	# 回复区（RichTextLabel 自带滚动，固定高度，不参与撑高面板）
-	_ai_reply = RichTextLabel.new()
-	_ai_reply.custom_minimum_size = Vector2(0, 62)
-	_ai_reply.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_ai_reply.scroll_following = true
-	_ai_reply.bbcode_enabled = false
-	_ai_reply.add_theme_font_size_override("normal_font_size", 16)
-	_ai_reply.add_theme_color_override("default_color", Color(0.90, 0.96, 1.0))
-	_ai_reply.text = "老师：你好！我是你的 AI 英语老师，用英语或中文问我问题吧～"
-	vb.add_child(_ai_reply)
+	_ai_entry_sub = Label.new()
+	_ai_entry_sub.text = "点击提问 · 老师在线"
+	_ai_entry_sub.add_theme_font_size_override("font_size", 11)
+	_ai_entry_sub.add_theme_color_override("font_color", Color(0.68, 0.72, 0.92))
+	text_box.add_child(_ai_entry_sub)
+	_sync_ai_entry()
 
-	# 输入行：输入框 + 发送按钮
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	vb.add_child(row)
-
-	_ai_input = LineEdit.new()
-	_ai_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ai_input.custom_minimum_size = Vector2(0, 44)
-	_ai_input.placeholder_text = "输入你想问英语老师的内容…"
-	_ai_input.add_theme_font_size_override("font_size", 18)
-	_ai_input.add_theme_color_override("font_color", Color(0.94, 0.99, 1.0))
-	_ai_input.add_theme_color_override("caret_color", Color(0.55, 0.95, 1.0))
-	_ai_input.add_theme_stylebox_override("normal", _panel_style(
-		Color(0.020, 0.035, 0.070, 0.90), Color(0.30, 0.78, 1.0, 0.45), 1, 8, 8))
-	_ai_input.add_theme_stylebox_override("focus", _neon_button_style(
-		Color(0.020, 0.050, 0.090, 0.95), Color(0.50, 0.95, 1.0, 0.90), Color(0.28, 0.85, 1.0, 0.28), 1, 8))
-	_ai_input.text_submitted.connect(_on_ai_send)
-	row.add_child(_ai_input)
-
-	_ai_send = Button.new()
-	_ai_send.text = "发送"
-	_ai_send.custom_minimum_size = Vector2(110, 44)
-	_ai_send.add_theme_font_size_override("font_size", 19)
-	_ai_send.add_theme_color_override("font_color", Color(0.92, 1.0, 1.0))
-	_ai_send.add_theme_stylebox_override("normal", _neon_button_style(
-		Color(0.03, 0.30, 0.46, 0.95), Color(0.50, 0.98, 1.0, 0.80), Color(0.24, 0.86, 1.0, 0.42), 1, 9))
-	_ai_send.add_theme_stylebox_override("hover", _neon_button_style(
-		Color(0.04, 0.42, 0.62, 1.0), Color(0.70, 1.0, 1.0, 1.0), Color(0.32, 0.92, 1.0, 0.60), 2, 9))
-	_ai_send.add_theme_stylebox_override("pressed", _neon_button_style(
-		Color(0.02, 0.24, 0.38, 1.0), Color(0.55, 0.96, 1.0, 1.0), Color(0.24, 0.86, 1.0, 0.40), 2, 9))
-	_ai_send.pressed.connect(_on_ai_send)
-	row.add_child(_ai_send)
-
-	_ai_status = Label.new()
-	_ai_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_ai_status.add_theme_font_size_override("font_size", 14)
-	_ai_status.add_theme_color_override("font_color", Color(0.62, 0.78, 0.92))
-	vb.add_child(_ai_status)
-
-	# 初始化对话历史：首条为 AI 老师身份设定。
-	_ai_history = [{"role": "system", "content": AI_SYSTEM_PROMPT}]
-
-	# HTTP 请求节点（调用本地 Ollama）。
-	_ai_http = HTTPRequest.new()
-	_ai_http.timeout = 300.0
-	_ai_http.request_completed.connect(_on_ai_request_completed)
-	add_child(_ai_http)
-
-## 发送一条消息给本地 phi4-mini 模型。
-func _on_ai_send(_entered: String = "") -> void:
-	if _ai_busy:
+## 入口按钮副标题随 key 配置状态变化（缺 key 时提示点击查看，不隐藏入口）。
+func _sync_ai_entry() -> void:
+	if _ai_entry_sub == null:
 		return
-	var question := _ai_input.text.strip_edges()
-	if question.is_empty():
+	if EnglishTeacherClient.is_configured():
+		_ai_entry_sub.text = "点击提问 · 老师在线"
+		_ai_entry_sub.add_theme_color_override("font_color", Color(0.68, 0.72, 0.92))
+	else:
+		_ai_entry_sub.text = "缺少 API Key · 点击查看"
+		_ai_entry_sub.add_theme_color_override("font_color", Color(1.0, 0.74, 0.46))
+
+func _on_ai_entry_pressed() -> void:
+	TabService.open_ai_teacher()
+
+## 入口按钮跟随标签栏高度下移（窗口缩放时避免压住状态条）。
+func _layout_ai_entry(bar_h: float) -> void:
+	if _ai_entry == null:
 		return
-	_ai_input.text = ""
-	_ai_busy = true
-	_ai_send.disabled = true
-	_set_ai_status("老师正在思考…")
-
-	_ai_history.append({"role": "user", "content": question})
-	_trim_ai_history()
-	_append_ai_bubble("我", question)
-
-	var payload := {
-		"model": AI_MODEL,
-		"messages": _ai_history,
-		"stream": false,
-	}
-	var body := JSON.stringify(payload)
-	var headers := PackedStringArray(["Content-Type: application/json"])
-	var err := _ai_http.request(AI_OLLAMA_URL, headers, HTTPClient.METHOD_POST, body)
-	print("[AI老师] 发送请求 -> ", AI_OLLAMA_URL, " model=", AI_MODEL, " err=", err)
-	if err != OK:
-		_on_ai_request_failed("请求发送失败（错误码 %d）" % err)
-
-## 接收 Ollama 返回结果并解析老师回复。
-func _on_ai_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	_ai_busy = false
-	_ai_send.disabled = false
-	print("[AI老师] 完成 result=", result, " code=", response_code, " bytes=", body.size())
-	if result != HTTPRequest.RESULT_SUCCESS:
-		_on_ai_request_failed("无法连接本地 Ollama 服务（代码 %d）。请确认 Ollama 已启动。" % result)
-		return
-	if response_code != 200:
-		_on_ai_request_failed("模型返回错误（HTTP %d）" % response_code)
-		return
-	var data = JSON.parse_string(body.get_string_from_utf8())
-	if typeof(data) != TYPE_DICTIONARY or not data.has("message"):
-		_on_ai_request_failed("返回内容无法解析")
-		return
-	var msg: Dictionary = data["message"]
-	var reply := str(msg.get("content", "")).strip_edges()
-	if reply.is_empty():
-		reply = "（老师没有给出回复）"
-	print("[AI老师] 回复: ", reply)
-	_ai_history.append({"role": "assistant", "content": reply})
-	_trim_ai_history()
-	_append_ai_bubble("老师", reply)
-	_set_ai_status("")
-
-## 请求失败：提示原因，并回滚未得到回答的用户消息。
-func _on_ai_request_failed(reason: String) -> void:
-	print("[AI老师] 失败: ", reason)
-	_set_ai_status(reason)
-	if _ai_history.size() > 1 and str(_ai_history[-1].get("role", "")) == "user":
-		_ai_history.pop_back()
-
-## 始终保留 system 首条，其余最多保留 20 条，避免上下文过长。
-func _trim_ai_history() -> void:
-	while _ai_history.size() > 21:
-		_ai_history.remove_at(1)
-
-## 在回复区追加一条对话气泡。
-func _append_ai_bubble(role: String, text: String) -> void:
-	_ai_reply.append_text("【%s】 %s\n" % [role, text])
-
-## 更新底部状态提示文字。
-func _set_ai_status(text: String) -> void:
-	if _ai_status != null:
-		_ai_status.text = text
+	_ai_entry.offset_top = bar_h + 56.0
+	_ai_entry.offset_bottom = bar_h + 112.0
 
 ## ── 单词包：弹层、卡片与详情 ─────────────────────────────────────────
 
-## 统一深色面板样式（与菜单卡片、商城面板同一色系）。
-## 实现已抽到 ui/UiStyle.gd，供标签栏与各页面共用；这里保留同名方法保证调用点不变。
-func _panel_style(bg: Color, border: Color, border_width: int, radius: int, margin: int = 0) -> StyleBoxFlat:
-	return UiStyle.panel_style(bg, border, border_width, radius, margin)
-
-## 霓虹按钮样式：在 _panel_style 之上加外发光（shadow）与内边距，
-## 用于开始按钮、页签、输入框等所有需要「发光」的控件。
+## 霓虹按钮样式：在 UiStyle.panel_style 之上加外发光（shadow）与内边距，
+## 用于开始按钮、页签、入口按钮等所有需要「发光」的控件。
 func _neon_button_style(bg: Color, border: Color, glow: Color, width: int, radius: int) -> StyleBoxFlat:
 	return UiStyle.neon_button_style(bg, border, glow, width, radius)
 
@@ -629,7 +501,7 @@ func _build_hud() -> void:
 	var txt := Label.new()
 	var hud_text := "SYSTEM ONLINE   ·   纯本地离线版   ·   1280 × 720"
 	if AI_TEACHER_ENABLED:
-		hud_text = "SYSTEM ONLINE   ·   LOCAL AI · phi4-mini   ·   1280 × 720"
+		hud_text = "SYSTEM ONLINE   ·   CLOUD AI TEACHER   ·   1280 × 720"
 	txt.text = hud_text
 	txt.add_theme_font_size_override("font_size", 14)
 	txt.add_theme_color_override("font_color", Color(0.42, 0.88, 1.0, 0.72))
@@ -688,12 +560,13 @@ func _on_report_toggle() -> void:
 func on_page_activate() -> void:
 	_selected_pack = GameManager.selected_wordpack
 	_sync_pack_selection()
+	_sync_ai_entry()
 
 ## 首页的 Esc 不做任何事（不关标签）。
 func on_page_back() -> bool:
 	return false
 
-## 标签栏高度变化（窗口缩放）：模式条与右上状态条同步下移。
+## 标签栏高度变化（窗口缩放）：模式条、右上状态条与 AI 入口同步下移。
 func on_metrics_changed(bar_h: float) -> void:
 	if _mode_bar != null:
 		_mode_bar.offset_top = bar_h + 12.0
@@ -701,6 +574,7 @@ func on_metrics_changed(bar_h: float) -> void:
 	if _hud_bar != null:
 		_hud_bar.offset_top = bar_h + 18.0
 		_hud_bar.offset_bottom = bar_h + 44.0
+	_layout_ai_entry(bar_h)
 
 ## 构建单张地图卡片（PanelContainer + 内部信息 + 点击选择）。
 ## 视觉：玻璃暗底 + 赛道霓虹描边 + 外发光，顶条是渐变光带（不再是纯色块）。

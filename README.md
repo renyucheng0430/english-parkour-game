@@ -5,18 +5,76 @@ Godot 4 平台跳跃 + 英语单词答题游戏，含多地图、剧情、词包
 ## 运行
 
 1. 用 Godot 4.x 打开 project.godot
-2. F5 运行主场景 main/Menu.tscn
+2. F5 运行主场景 ui/TabHost.tscn（标签页壳层，首页 / 单词包 / 学习报告 / AI 老师 / 游戏都在标签内）
 
 ## 目录
 
 - main/ 场景与主流程
 - characters/ 角色控制（跑酷 / 平台）
 - world/ 地形生成、地图配置、剧情导演
-- ui/ HUD、答题面板、背包、摇杆
+- ui/ HUD、答题面板、背包、摇杆；ui/pages/ 标签页（首页以外的词包 / 报告 / AI 老师）
 - data/ 题库、词包、答题归一化
 - assets/ 音频与贴图
 - launcher/ 独立启动器工程（自动更新）
 - site/ 静态更新页与 version.json 清单示例
+
+## AI 英语老师（云端 HTTP 服务）
+
+- 服务基址 `https://englishaiteacher.traesite.cn`，模型 `english-teacher`，OpenAI chat.completion 兼容；服务端自带「小英老师」人设，只取最后一条 `role=user`。
+- 游戏内入口：首页右上角「AI 英语老师」胶囊按钮（1280×720 与 1440p 都不遮挡地图卡片），点击在现有标签容器内新开「AI 老师」标签页（快捷键 Ctrl+4），不是弹窗 / 全屏覆盖。切走再切回，会话保持。
+- 网络封装：[EnglishTeacherClient.gd](autoloads/EnglishTeacherClient.gd)（autoload 单例）。已处理：
+  - `POST /v1/chat/completions` 仅此处需要 `Authorization: Bearer <KEY>`；`GET /health` / `GET /v1/models` 不需要鉴权；
+  - 客户端 40 秒超时（HTTPRequest.timeout + 单调时钟兜底，网关约 30 秒超时）；
+  - 503 `model_warming`：显示「老师正在准备中…」及下载进度，轮询 `GET /health`，模型 `loaded=true` 后自动续发；按 `retry_after_seconds` 重试，最多 30 次；
+  - 504 `request_timeout`：`max_tokens` 160 → 96 重试一次，仍失败返回「老师想得有点久，请再说一次～」；
+  - 串行队列：服务单序列推理，客户端同一时刻只发一个对话请求，其余排队；
+  - `content` 统一 `strip_edges()`；空回复 / `finish_reason=length` 截断都有兜底文案；
+  - 可选代理：若系统设置了 `HTTPS_PROXY` / `HTTP_PROXY` 会自动走代理，`127.0.0.1` / `localhost` 始终直连。
+
+### API Key 配置（不要提交到仓库）
+
+按优先级读取：
+
+1. 环境变量 `CHAT_API_KEY`（推荐自测 / 启动器注入）；
+2. `user://ai_teacher.cfg`（Windows 默认在 `%APPDATA%\Godot\app_userdata\英语刷题跑酷\ai_teacher.cfg`）；
+3. 游戏可执行文件同目录的 `ai_teacher.cfg`（安装目录 / 启动器注入；macOS 会向上找两层，兼容 `.app/Contents/MacOS/`）。
+
+配置文件格式：
+
+```ini
+[auth]
+api_key="<你的 key>"
+
+[server]
+base_url="https://englishaiteacher.traesite.cn"
+```
+
+`ai_teacher.cfg` 已加入 `.gitignore`。缺 key 时首页入口照常显示，但 AI 标签页内输入禁用，并展示配置路径与「重新读取配置」按钮；其它玩法不受影响。
+
+自测时可用环境变量 `CHAT_API_URL=http://127.0.0.1:<端口>` 把客户端指向本地 mock 服务（同样不需要改代码）。
+
+### 最小调用示例
+
+```gdscript
+func _ask_teacher() -> void:
+    var res: Dictionary = await EnglishTeacherClient.ask_async("What's the past tense of go?")
+    if res.get("ok", false):
+        print(res["text"])   # 已 trim 的回复
+    else:
+        print(res["error"])  # 可直接展示的中文提示
+```
+
+界面也可以不等待，改用信号并按 `job_id` 过滤（AI 标签页就是这种用法）：
+
+```gdscript
+var job_id := EnglishTeacherClient.ask("Please check: I go to school yesterday.")
+EnglishTeacherClient.reply_ready.connect(func(id, text, meta):
+    if id == job_id:
+        print(text)
+)
+```
+
+`status_changed(job_id, text, progress)` 用于显示「老师正在准备中… 49%」等进度；`cancel(job_id)` 可取消未完成请求；`probe_health()` 主动探测服务状态。
 
 ## 自动更新架构
 

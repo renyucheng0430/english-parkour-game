@@ -20,6 +20,7 @@ const GamePageScript = preload("res://ui/pages/GamePage.gd")
 const HOME_SCENE := "res://main/Menu.tscn"
 const WORDPACK_SCENE := "res://ui/pages/WordPackPage.tscn"
 const REPORT_SCENE := "res://ui/pages/StudyReportPage.tscn"
+const AI_TEACHER_SCENE := "res://ui/pages/AITeacherPage.tscn"
 
 ## 标签栏几何基准（1280×720）：条形高度 / 页签高度 / 字号；随窗口高度按比例放大。
 const BAR_H_BASE := 46.0
@@ -31,6 +32,7 @@ const SCALE_MAX := 1.75
 const HOME_ACCENT := Color(0.45, 0.98, 1.0)
 const PACK_ACCENT := Color(1.0, 0.85, 0.2)
 const REPORT_ACCENT := Color(0.55, 0.88, 1.0)
+const AI_ACCENT := Color(0.72, 0.56, 1.0)
 
 var _pages: Node
 var _chrome: CanvasLayer
@@ -242,6 +244,14 @@ func open_report() -> void:
 	var idx := _find_kind("report")
 	if idx < 0:
 		idx = _add_scene_page("report", REPORT_SCENE, "学习报告", REPORT_ACCENT, "◫")
+	if idx >= 0:
+		_activate(idx)
+
+## 打开（或切到）「AI 老师」标签页：与其它页面共用同一个标签容器，不弹窗。
+func open_ai_teacher() -> void:
+	var idx := _find_kind("ai")
+	if idx < 0:
+		idx = _add_scene_page("ai", AI_TEACHER_SCENE, "AI 老师", AI_ACCENT, "✦")
 	if idx >= 0:
 		_activate(idx)
 
@@ -508,6 +518,8 @@ func _shortcut_input(event: InputEvent) -> void:
 		var ri := _find_kind("report")
 		if ri >= 0:
 			_activate(ri)
+	elif event.is_action_pressed("tab_ai", false, true):
+		open_ai_teacher()
 	else:
 		return
 	get_viewport().set_input_as_handled()

@@ -30,6 +30,11 @@ func open_report() -> void:
 	if _alive():
 		host.call("open_report")
 
+## 打开（或切到）「AI 老师」标签页：与首页/词包/报告共用同一个标签容器。
+func open_ai_teacher() -> void:
+	if _alive():
+		host.call("open_ai_teacher")
+
 ## 启动新的一局：只允许 1 个游戏标签，已存在则先关闭旧游戏标签。
 func launch_game(scene_path: String, title: String, accent: Color) -> void:
 	if _alive():

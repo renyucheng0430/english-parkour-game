@@ -19,6 +19,9 @@
 # 项目报告等本地文档（保留在本地，不入库）
 /项目报告.md
 
+# AI 英语老师 API Key 本地配置（安装目录 / 项目根，绝不入库）
+ai_teacher.cfg
+
 # 系统与编辑器临时文件
 .DS_Store
 Thumbs.db

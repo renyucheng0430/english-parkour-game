@@ -361,7 +361,7 @@ func _install_pack() -> void:
 	var old_pack_rel := str(_local["pack"])
 	var prev_pack_rel := old_pack_rel
 	var active := _active_pack_path()
-	if _install_dir.path_join(old_pack_rel) == active and FileAccess.file_exists(active):
+	if _resolve_pack_abs(old_pack_rel) == active and FileAccess.file_exists(active):
 		var archived_rel := PACKS_DIR + "/" + old_version + ".pck"
 		if DirAccess.copy_absolute(active, _install_dir.path_join(archived_rel)) == OK:
 			prev_pack_rel = archived_rel
@@ -489,7 +489,7 @@ func _perform_rollback() -> void:
 	var previous_pack: String = str(previous.get("pack", ""))
 	if previous_pack.is_empty():
 		previous_pack = _default_pack
-	if not FileAccess.file_exists(_install_dir.path_join(previous_pack)):
+	if not FileAccess.file_exists(_resolve_pack_abs(previous_pack)):
 		_show_fatal("回滚目标不存在：%s" % previous_pack)
 		return
 
@@ -584,6 +584,21 @@ func _active_pack_path() -> String:
 	return _install_dir.path_join(_default_pack)
 
 
+## 把 current.json 的 pack 字段解析成真实绝对路径。
+## 该字段有两种形态：
+##   · 相对路径（packs/1.0.1.pck，初次安装后的状态）；
+##   · 仅文件名（game.pck，_ensure_active_pack 归一化后的状态）。
+## macOS 下「游戏会自动加载的位置」在 app 包内，单靠拼安装目录会指向不存在的文件，
+## 导致「归档旧包」与「回滚」都判定为文件缺失（回滚直接失效）。
+func _resolve_pack_abs(pack_rel: String) -> String:
+	var direct := _install_dir.path_join(pack_rel)
+	if FileAccess.file_exists(direct):
+		return direct
+	var active := _active_pack_path()
+	if pack_rel.get_file() == active.get_file():
+		return active
+	return direct
+
 ## 把 current.json 里选中的包同步到游戏会自动加载的位置，成功后把状态改写成该位置，
 ## 之后每次启动都走短路分支，不再复制。
 func _ensure_active_pack() -> bool:
@@ -591,7 +606,7 @@ func _ensure_active_pack() -> bool:
 	var pack_rel := str(_local.get("pack", "")).strip_edges()
 	if pack_rel.is_empty():
 		return FileAccess.file_exists(active)
-	var selected := _install_dir.path_join(pack_rel)
+	var selected := _resolve_pack_abs(pack_rel)
 	if selected == active:
 		return FileAccess.file_exists(active)
 	if not FileAccess.file_exists(selected):

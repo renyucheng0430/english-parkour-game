@@ -43,6 +43,8 @@ const MAX_LATERAL_SPEED: float = 20.0
 const AIR_CONTROL: float = 0.8
 ## 空中前进惯性加速度（m/s²）：空中松手不会瞬间失速，仍可加速/刹车微调。
 const AIR_ACCEL: float = 40.0
+## 障碍扫掠射线的最大跳数：穿透非障碍 Area3D 时继续向前扫的上限。
+const SWEEP_MAX_HOPS: int = 4
 
 ## ============================================================
 ## 飞行（I to fly）
@@ -267,7 +269,8 @@ func _build_egg() -> void:
 	body.mesh = bm
 	body.scale = Vector3(0.9, 1.2, 0.9)
 	body.position = Vector3(0.0, 0.15, 0.0)
-	var body_mat := PartyTheme.glossy(PartyTheme.CREAM)
+	# 同样要 duplicate：glossy(CREAM) 是共享缓存的蛋身/装饰通用材质，闪红会串色。
+	var body_mat := PartyTheme.glossy(PartyTheme.CREAM).duplicate() as StandardMaterial3D
 	_body_mats.append(body_mat)
 	_body_base_colors.append(PartyTheme.CREAM)
 	body.material_override = body_mat
@@ -512,8 +515,12 @@ func _mat_classic(col: Color) -> StandardMaterial3D:
 	return m
 
 ## 蛋形形态材质：《蛋仔派对》糖果质感。
+## 注意必须是 duplicate()：PartyTheme.candy() 返回的是**全局静态缓存**的共享材质，
+## 而本类会把材质登记进 _body_mats，受击时直接改写 albedo_color 做闪红。
+## 不复制的话闪红会连带把场景里同色的糖果装饰（闸门立柱、宝箱、还原点等）一起染红，
+## 而且闪红补间没跑完就切场景时，红色会残留在这份静态缓存里、带进下一局。
 func _mat_egg(col: Color) -> StandardMaterial3D:
-	var m := PartyTheme.candy(col, 0.08)
+	var m := PartyTheme.candy(col, 0.08).duplicate() as StandardMaterial3D
 	_body_mats.append(m)
 	_body_base_colors.append(col)
 	return m
@@ -696,11 +703,10 @@ func _physics_process(delta: float) -> void:
 		if get_world_3d() != null:
 			var state := get_world_3d().direct_space_state
 			for side: float in [-0.30, 0.0, 0.30]:
-				_ray_area.from = from_pos + Vector3.UP * 0.25 + normal_h * side
-				_ray_area.to = global_position + Vector3.UP * 0.25 + normal_h * side
-				var hit := state.intersect_ray(_ray_area)
-				if not hit.is_empty() and hit["collider"] is Hazard:
-					var hz: Hazard = hit["collider"]
+				var sweep_from: Vector3 = from_pos + Vector3.UP * 0.25 + normal_h * side
+				var sweep_to: Vector3 = global_position + Vector3.UP * 0.25 + normal_h * side
+				var hz: Hazard = _swept_hazard(state, sweep_from, sweep_to)
+				if hz != null:
 					EventBus.player_hit.emit(hz.label, hz.damage)
 					GameManager.damage(hz.damage)
 					break
@@ -775,6 +781,27 @@ func _physics_process(delta: float) -> void:
 
 	# 阴影：贴着脚下地面（跳跃时留在地面，抬升段/落层也能正确贴地）。
 	_update_shadow(ground_hit)
+
+## 沿本帧位移扫掠，找出第一个 Hazard。
+## intersect_ray 只返回最近的碰撞体，而这条扫掠路径上可能先穿过非障碍的 Area3D
+## （回血道具 / 宝箱触发区都在车道中央），一次命中就放弃会让后面的障碍漏判，
+## 玩家看起来像「高速穿过障碍却没掉血」。这里遇到非 Hazard 就把射线起点推到命中点之后继续扫，
+## 最多跳 SWEEP_MAX_HOPS 次（正常情况 0~1 次，跳数上限只为防死循环）。
+func _swept_hazard(space: PhysicsDirectSpaceState3D, from_pos: Vector3, to_pos: Vector3) -> Hazard:
+	var origin: Vector3 = from_pos
+	var dir: Vector3 = to_pos - from_pos
+	for _hop in SWEEP_MAX_HOPS:
+		_ray_area.from = origin
+		_ray_area.to = to_pos
+		var hit: Dictionary = space.intersect_ray(_ray_area)
+		if hit.is_empty():
+			return null
+		if hit["collider"] is Hazard:
+			return hit["collider"]
+		# 起点推到命中点之后一点点，避免原地反复命中同一个面。
+		var hit_pos: Vector3 = hit["position"]
+		origin = hit_pos + dir.normalized() * 0.02
+	return null
 
 ## 向下探测脚下的实体地面（不含 Area3D 触发器），返回 intersect_ray 结果；
 ## 探测不到（断桥缺口/深渊）时返回空字典，由调用方决定回退策略。

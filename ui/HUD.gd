@@ -157,6 +157,13 @@ func _ready() -> void:
 	EventBus.game_revived.connect(_on_revived)
 	EventBus.fly_state_changed.connect(_on_fly_state_changed)
 	EventBus.fly_charge_changed.connect(_on_fly_charge_changed)
+	# 回血提示到期计时器：到点只清掉提示文案，不必每帧轮询。
+	_heal_timer = Timer.new()
+	_heal_timer.wait_time = 1.6
+	_heal_timer.one_shot = true
+	_heal_timer.timeout.connect(_on_heal_note_timeout)
+	add_child(_heal_timer)
+
 	_on_score(GameManager.score)
 	_on_health(GameManager.health)
 	_update_status()
@@ -277,6 +284,8 @@ func _on_fly_state_changed(active: bool, seconds_left: float) -> void:
 	else:
 		_fly_btn.disabled = false
 		_fly_btn.text = _fly_idle_text()
+	# 飞行剩余秒数由本信号驱动刷新（GameManager 飞行期间每 0.1 秒广播一次）。
+	_update_status()
 
 ## 累计成功次数变化：仅在非飞行时更新文案，避免覆盖「飞行中」倒计时。
 func _on_fly_charge_changed(count: int) -> void:
@@ -293,13 +302,16 @@ func _fly_idle_text() -> String:
 func _on_fly_quiz_opened(_question: QuestionData) -> void:
 	_on_quiz_opened(_question)
 
-func _process(d: float) -> void:
-	# 回血提示倒计时：状态行每帧重建，用剩余时间驱动「显示一会儿再消失」。
-	if _heal_note_time > 0.0:
-		_heal_note_time = maxf(0.0, _heal_note_time - d)
+## 回血提示到期：只清掉提示文案（飞行剩余时间由 GameManager 每 0.1 秒广播的
+## fly_state_changed 驱动刷新，不依赖每帧轮询）。
+func _on_heal_note_timeout() -> void:
+	_heal_note_time = 0.0
 	_update_status()
 
-## 状态栏缓存：只有文案真的变化时才写 label，避免每帧重建字符串 + 触发 UI 重排。
+## 回血提示的到期计时器（一次性）：原本靠每帧 _process 递减倒计时，
+## 现改为事件驱动，HUD 不再每帧重建状态行字符串（低端机上省下持续的字符串/UI 开销）。
+var _heal_timer: Timer
+## 状态栏缓存：只有文案真的变化时才写 label，避免重复写 label 触发 UI 重排。
 var _status_cache: String = ""
 ## 回血提示（绿色加号道具）：状态行短暂显示「生命 +2」。
 var _heal_note: String = ""
@@ -325,6 +337,9 @@ func _on_player_healed(amount: int) -> void:
 		return
 	_heal_note = "生命 +%d" % amount
 	_heal_note_time = 1.6
+	if _heal_timer != null:
+		_heal_timer.start(1.6)
+	_update_status()
 
 ## 覆盖操作提示文案（供平台跳跃等其它模式复用 HUD）。
 func set_hint_text(t: String) -> void:

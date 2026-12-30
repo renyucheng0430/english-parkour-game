@@ -89,6 +89,19 @@ var _lane_mat: StandardMaterial3D
 var _edge_mat: StandardMaterial3D
 var _chev_mat: StandardMaterial3D
 var _edge_cluster_mat: StandardMaterial3D
+
+## 玩法物料的共享材质。跑道地面 / 高栏 / 警示条 / 台阶（楼梯与平台）/ 台阶发光边的参数
+## 在整张地图里完全一致，原本每个段、每个障碍都 new 一份：低端设备上每份材质都是额外的
+## 内存占用与渲染状态切换，大量同材质合并后 draw call 更容易被合批。
+## 这些材质创建后从不被改写（受击闪红只发生在角色身上），共享不会串色。
+var _floor_mat: StandardMaterial3D
+var _barrier_mat: StandardMaterial3D
+var _stripe_mat: StandardMaterial3D
+var _stair_body_mat: StandardMaterial3D
+var _platform_body_mat: StandardMaterial3D
+var _block_edge_mat: StandardMaterial3D
+## _mat(col) 的按色缓存（同一颜色只建一次）。
+var _mat_cache: Dictionary = {}
 var _vis_time: float = 0.0
 ## 边缘小簇网格缓存（按地图，跨段共享）。
 static var _edge_mesh_cache: Dictionary = {}
@@ -179,14 +192,24 @@ func update() -> void:
 
 ## ---- 曲线 / 前向距离工具 ----
 
-## 返回 [world_pos] 沿当前跑道方向距离起点的累计长度（近似，用最近段插值）。
-## 旧实现返回「遍历到的第一个命中段」，在弯道上会命中身后/侧向的段导致距离回跳；
-## 这里改成与 get_track_frame 一致的「最近段」判定。
-func _forward_distance_to(world_pos: Vector3) -> float:
-	if _segments.is_empty():
-		return 0.0
-	var best_seg: Node3D = null
-	var best_lz: float = 0.0
+## 每物理帧共享一次「最近段」扫描结果：同一帧里 Player（前进/换道）、Game（相机 /
+## 计分 / 终点判定）与 TrackDecorator（装饰朝向）会针对同一个玩家坐标各查一次，
+## 原实现每次都要遍历一遍段列表（含弯道上的若干次点积），低端机上属于重复计算。
+## 这里合并成一遍，结果与原实现逐项一致，只是不再重复扫。
+var _query_frame: int = -1
+var _query_pos: Vector3 = Vector3.ZERO
+var _query_seg: Node3D = null
+var _query_lz: float = 0.0
+
+## 保证本帧对 [world_pos] 的「最近段」扫描结果已就绪（同帧同位置直接复用）。
+func _ensure_query(world_pos: Vector3) -> void:
+	var frame_id: int = Engine.get_physics_frames()
+	if _query_frame == frame_id and _query_pos.distance_squared_to(world_pos) < 0.0001:
+		return
+	_query_frame = frame_id
+	_query_pos = world_pos
+	_query_seg = null
+	_query_lz = 0.0
 	var best_score: float = INF
 	for seg in _segments:
 		var basis_z: Vector3 = seg.global_transform.basis.z
@@ -195,13 +218,26 @@ func _forward_distance_to(world_pos: Vector3) -> float:
 			var score: float = absf(lz)
 			if score < best_score:
 				best_score = score
-				best_seg = seg
-				best_lz = lz
-	if best_seg == null:
+				_query_seg = seg
+				_query_lz = lz
+
+## 段列表发生变化（生成/回收）时作废本帧缓存，避免用到过期的最近段。
+func _invalidate_query() -> void:
+	_query_frame = -1
+	_query_seg = null
+
+## 返回 [world_pos] 沿当前跑道方向距离起点的累计长度（近似，用最近段插值）。
+## 旧实现返回「遍历到的第一个命中段」，在弯道上会命中身后/侧向的段导致距离回跳；
+## 这里改成与 get_track_frame 一致的「最近段」判定。
+func _forward_distance_to(world_pos: Vector3) -> float:
+	if _segments.is_empty():
+		return 0.0
+	_ensure_query(world_pos)
+	if _query_seg == null:
 		# 不在任何段内：返回最前端段的 fwd（极端兜底）。
 		return float(_segments[_segments.size() - 1].get_meta("fwd", 0.0))
 	# lz 是段局部 z（+z 向后），前向距离增量 = -lz（前向是 -z）。
-	return float(best_seg.get_meta("fwd", 0.0)) + (-best_lz)
+	return float(_query_seg.get_meta("fwd", 0.0)) + (-_query_lz)
 
 ## 对外只读接口：玩家沿跑道累计前进距离（米）。弯道连续递增，供计分使用。
 func forward_distance(world_pos: Vector3) -> float:
@@ -215,18 +251,9 @@ func _tangent_at(world_pos: Vector3) -> Vector3:
 ## 查询 [world_pos] 处的跑道局部坐标系：切线 / 水平切线 / 水平法线 / 中线点。
 ## 供 Player（前进+换道）、Game（相机）、TrackDecorator（远景）使用。
 func get_track_frame(world_pos: Vector3) -> Dictionary:
-	var best_seg: Node3D = null
-	var best_lz: float = 0.0
-	var best_score: float = INF
-	for seg in _segments:
-		var basis_z: Vector3 = seg.global_transform.basis.z
-		var lz: float = (world_pos - seg.global_position).dot(basis_z)
-		if absf(lz) <= TrackConfig.SEG_LEN / 2.0 + 2.0:
-			var score: float = absf(lz)
-			if score < best_score:
-				best_score = score
-				best_seg = seg
-				best_lz = lz
+	_ensure_query(world_pos)
+	var best_seg: Node3D = _query_seg
+	var best_lz: float = _query_lz
 	if best_seg == null:
 		if _segments.is_empty():
 			return {"tangent": Vector3(0.0, 0.0, -1.0), "tangent_h": Vector3(0.0, 0.0, -1.0),
@@ -256,6 +283,8 @@ func get_track_frame(world_pos: Vector3) -> Dictionary:
 ## 生成一段跑道。
 func _spawn_segment() -> void:
 	_segment_index += 1
+	# 段列表即将变化：本帧缓存的「最近段」查询结果不再可信。
+	_invalidate_query()
 	# 出生安全区：前 3 段（约 60 米）不生成任何可交互物，给玩家熟悉操作的时间。
 	var is_start_safe: bool = _segment_index <= 3
 	# 终点区的三级缓冲：
@@ -622,14 +651,7 @@ func _build_floor(seg: Node3D, center_z: float, length: float, surface_y: float,
 	var box := BoxMesh.new()
 	box.size = Vector3(TrackConfig.TRACK_WIDTH, 1.0, length)
 	track.mesh = box
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = track_color
-	mat.roughness = 0.9
-	# 主题表面纹理：让跑道不再是单一纯色块（贴图按地图生成一次并缓存）。
-	mat.albedo_texture = DecorConfig.track_texture(map_id)
-	# 高清外部贴图重复更密（细节更丰富）；无图退化时程序化噪点重复少一些也无妨。
-	mat.uv1_scale = Vector3(6.0, 1.0, 12.0)
-	track.material_override = mat
+	track.material_override = _get_floor_mat()
 	track.position = Vector3(0.0, box_y, center_z)
 	# 注意：段本身已带 rotation.x=pitch，此处不再重复旋转，否则世界坡度=2×pitch。
 	seg.add_child(track)
@@ -961,10 +983,16 @@ func _is_safe_zone(world_z: float) -> bool:
 
 ## 出生安全区内的纯装饰。
 func _add_safe_zone_decor(seg: Node3D, y_off: float) -> void:
-	var plate_mat := _mat(accent)
+	# 这里要改写材质的自发光，不能借用 _mat() 的按色缓存（共享材质会被其它使用者读到），
+	# 单独 new 两份，与改动前的行为一致。
+	var plate_mat := StandardMaterial3D.new()
+	plate_mat.albedo_color = accent
+	plate_mat.roughness = 0.6
 	plate_mat.emission = accent
 	plate_mat.emission_energy = 0.5
-	var arrow_mat := _mat(Color(1.0, 0.92, 0.55))
+	var arrow_mat := StandardMaterial3D.new()
+	arrow_mat.albedo_color = Color(1.0, 0.92, 0.55)
+	arrow_mat.roughness = 0.6
 	arrow_mat.emission = Color(1.0, 0.85, 0.3)
 	arrow_mat.emission_energy = 0.8
 	for i in TrackConfig.LANE_COUNT:
@@ -1154,22 +1182,14 @@ func _spawn_stairs(seg: Node3D, lane: int) -> void:
 		bm.size = Vector3(step_w, box_h, tread)
 		body.mesh = bm
 		body.position = Vector3(TrackConfig.lane_x(lane), center_y, cz)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.44, 0.46, 0.55)
-		mat.roughness = 0.85
-		body.material_override = mat
+		body.material_override = _get_stair_body_mat()
 		step.add_child(body)
 		var edge := MeshInstance3D.new()
 		var em := BoxMesh.new()
 		em.size = Vector3(step_w + 0.14, 0.09, tread + 0.1)
 		edge.mesh = em
 		edge.position = Vector3(TrackConfig.lane_x(lane), surface_y + top_h + 0.03, cz)
-		var emat := StandardMaterial3D.new()
-		emat.albedo_color = accent
-		emat.emission = accent
-		emat.emission_energy = 1.0
-		emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		edge.material_override = emat
+		edge.material_override = _get_block_edge_mat()
 		step.add_child(edge)
 		seg.add_child(step)
 	seg.set_meta("stairs", true)
@@ -1196,22 +1216,14 @@ func _spawn_platform(seg: Node3D, lane: int) -> void:
 	bm.size = Vector3(pw, box_h, pd)
 	body.mesh = bm
 	body.position = Vector3(TrackConfig.lane_x(lane), center_y, 0.0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.38, 0.4, 0.5)
-	mat.roughness = 0.8
-	body.material_override = mat
+	body.material_override = _get_platform_body_mat()
 	plat.add_child(body)
 	var edge := MeshInstance3D.new()
 	var em := BoxMesh.new()
 	em.size = Vector3(pw + 0.2, 0.1, pd + 0.2)
 	edge.mesh = em
 	edge.position = Vector3(TrackConfig.lane_x(lane), surface_y + ph + 0.04, 0.0)
-	var emat := StandardMaterial3D.new()
-	emat.albedo_color = accent
-	emat.emission = accent
-	emat.emission_energy = 1.0
-	emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	edge.material_override = emat
+	edge.material_override = _get_block_edge_mat()
 	plat.add_child(edge)
 	seg.add_child(plat)
 	seg.set_meta("platform", true)
@@ -1236,11 +1248,7 @@ func _spawn_barrier(seg: Node3D, lane: int) -> void:
 	var m := BoxMesh.new()
 	m.size = Vector3(1.7, h, 1.7)
 	vis.mesh = m
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.9, 0.2, 0.18)
-	mat.emission = Color(0.5, 0.05, 0.05)
-	mat.emission_energy = 0.3
-	vis.material_override = mat
+	vis.material_override = _get_barrier_mat()
 	area.add_child(vis)
 	var stripe := MeshInstance3D.new()
 	var sm := BoxMesh.new()
@@ -1248,11 +1256,7 @@ func _spawn_barrier(seg: Node3D, lane: int) -> void:
 	stripe.mesh = sm
 	# 黄色警示条：与基线一致，横贯高栏上部（距顶面 0.3 米），提示「这是墙，跳不过去」。
 	stripe.position = Vector3(0.0, h / 2.0 - 0.3, 0.0)
-	var smat := StandardMaterial3D.new()
-	smat.albedo_color = Color(1.0, 0.85, 0.1)
-	smat.emission = Color(0.6, 0.5, 0.0)
-	smat.emission_energy = 0.3
-	stripe.material_override = smat
+	stripe.material_override = _get_stripe_mat()
 	area.add_child(stripe)
 	area.body_entered.connect(_on_obstacle_hit.bind(area))
 
@@ -1287,10 +1291,81 @@ func _spawn_hurdle(seg: Node3D, lane: int) -> void:
 	area.body_entered.connect(_on_obstacle_hit.bind(area))
 
 func _mat(col: Color) -> StandardMaterial3D:
+	var cached: StandardMaterial3D = _mat_cache.get(col, null)
+	if cached != null:
+		return cached
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
 	m.roughness = 0.6
+	_mat_cache[col] = m
 	return m
+
+## 跑道表面材质（每张地图一份）：颜色与贴图都由地图决定，全段完全一致。
+func _get_floor_mat() -> StandardMaterial3D:
+	if _floor_mat != null:
+		return _floor_mat
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = track_color
+	mat.roughness = 0.9
+	# 主题表面纹理：让跑道不再是单一纯色块（贴图按地图生成一次并缓存）。
+	mat.albedo_texture = DecorConfig.track_texture(map_id)
+	# 高清外部贴图重复更密（细节更丰富）；无图退化时程序化噪点重复少一些也无妨。
+	mat.uv1_scale = Vector3(6.0, 1.0, 12.0)
+	_floor_mat = mat
+	return _floor_mat
+
+## 高栏主体材质（红色发光）：全地图所有高栏共用。
+func _get_barrier_mat() -> StandardMaterial3D:
+	if _barrier_mat != null:
+		return _barrier_mat
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.9, 0.2, 0.18)
+	mat.emission = Color(0.5, 0.05, 0.05)
+	mat.emission_energy = 0.3
+	_barrier_mat = mat
+	return _barrier_mat
+
+## 高栏黄色警示条材质：全地图共用。
+func _get_stripe_mat() -> StandardMaterial3D:
+	if _stripe_mat != null:
+		return _stripe_mat
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.85, 0.1)
+	mat.emission = Color(0.6, 0.5, 0.0)
+	mat.emission_energy = 0.3
+	_stripe_mat = mat
+	return _stripe_mat
+
+## 台阶 / 平台的灰色主体材质（两种颜色不同，各缓存一份）。
+func _get_stair_body_mat() -> StandardMaterial3D:
+	if _stair_body_mat != null:
+		return _stair_body_mat
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.44, 0.46, 0.55)
+	mat.roughness = 0.85
+	_stair_body_mat = mat
+	return _stair_body_mat
+
+func _get_platform_body_mat() -> StandardMaterial3D:
+	if _platform_body_mat != null:
+		return _platform_body_mat
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.38, 0.4, 0.5)
+	mat.roughness = 0.8
+	_platform_body_mat = mat
+	return _platform_body_mat
+
+## 台阶 / 平台顶面的发光描边（地图主题色）：全地图共用。
+func _get_block_edge_mat() -> StandardMaterial3D:
+	if _block_edge_mat != null:
+		return _block_edge_mat
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = accent
+	mat.emission = accent
+	mat.emission_energy = 1.0
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_block_edge_mat = mat
+	return _block_edge_mat
 
 func _spawn_chest(seg: Node3D, lane: int) -> void:
 	var chest := Chest.new()
@@ -1450,6 +1525,7 @@ func _build_obstacle_visual(obs: Node3D, col: Color, w: float, h: float, d: floa
 	area.body_entered.connect(_on_obstacle_hit.bind(area))
 
 func _recycle(seg: Node3D) -> void:
+	_invalidate_query()
 	_segments.erase(seg)
 	_gates = _gates.filter(func(g: QuizGate) -> bool: return g.seg != seg)
 	seg.queue_free()

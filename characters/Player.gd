@@ -98,6 +98,13 @@ var _was_flying: bool = false
 ## 最近一次探测到的脚下地面高度（断桥缺口处沿用上一次，避免飞行高度突降）。
 var _last_ground_y: float = 0.5
 
+## 复用的物理射线查询参数。跑酷每帧要做 5~6 次射线（障碍扫掠 3 条 + 地面 + 台阶辅助
+## + 台阶头部空间），每次 PhysicsRayQueryParameters3D.create() 都会新分配一个对象，
+## 低端机上属于纯分配开销。两种互不重叠的查询各留一份复用对象，每次只改 from/to：
+## intersect_ray 会即时拷贝参数，同一帧内复用不会串场。
+var _ray_body: PhysicsRayQueryParameters3D
+var _ray_area: PhysicsRayQueryParameters3D
+
 var _leg_l: Node3D
 var _leg_r: Node3D
 var _arm_l: Node3D
@@ -121,6 +128,7 @@ func _ready() -> void:
 	floor_snap_length = 1.0
 	# 高速贴墙安全边距（默认 0.001）：加大后换道/前进高速下不易嵌入障碍碰撞盒。
 	safe_margin = 0.06
+	_init_ray_queries()
 	_build()
 	# 接收触屏/虚拟摇杆控制信号
 	EventBus.ui_move_left.connect(_on_ui_left)
@@ -133,6 +141,18 @@ func _ready() -> void:
 	EventBus.player_hit.connect(_on_hit)
 	# 复活后把玩家从深渊/断桥缺口拉回安全位置
 	EventBus.game_revived.connect(_on_revived)
+
+## 初始化两份复用的射线查询参数（地面/台阶查实体，障碍扫掠查 Area）。
+func _init_ray_queries() -> void:
+	_ray_body = PhysicsRayQueryParameters3D.new()
+	_ray_body.collide_with_bodies = true
+	_ray_body.collide_with_areas = false
+	_ray_body.exclude = [get_rid()]
+
+	_ray_area = PhysicsRayQueryParameters3D.new()
+	_ray_area.collide_with_bodies = false
+	_ray_area.collide_with_areas = true
+	_ray_area.collision_mask = 0xFFFFFFFF
 
 ## 运行时构建碰撞体与角色外观，避免手写 .tscn。
 ## 按 body_style 分派两种外观：
@@ -676,13 +696,9 @@ func _physics_process(delta: float) -> void:
 		if get_world_3d() != null:
 			var state := get_world_3d().direct_space_state
 			for side: float in [-0.30, 0.0, 0.30]:
-				var a: Vector3 = from_pos + Vector3.UP * 0.25 + normal_h * side
-				var b: Vector3 = global_position + Vector3.UP * 0.25 + normal_h * side
-				var par := PhysicsRayQueryParameters3D.create(a, b)
-				par.collide_with_areas = true
-				par.collide_with_bodies = false
-				par.collision_mask = 0xFFFFFFFF
-				var hit := state.intersect_ray(par)
+				_ray_area.from = from_pos + Vector3.UP * 0.25 + normal_h * side
+				_ray_area.to = global_position + Vector3.UP * 0.25 + normal_h * side
+				var hit := state.intersect_ray(_ray_area)
 				if not hit.is_empty() and hit["collider"] is Hazard:
 					var hz: Hazard = hit["collider"]
 					EventBus.player_hit.emit(hz.label, hz.damage)
@@ -767,16 +783,11 @@ func _surface_hit(max_dist: float) -> Dictionary:
 
 ## 在指定世界坐标向下探测实体地面（供飞行前视探测使用）。
 func _surface_hit_at(world_pos: Vector3, max_dist: float) -> Dictionary:
-	if get_world_3d() == null:
+	if get_world_3d() == null or _ray_body == null:
 		return {}
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var from: Vector3 = world_pos + Vector3.UP * 0.5
-	var to: Vector3 = from + Vector3.DOWN * max_dist
-	var params: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to)
-	params.exclude = [get_rid()]
-	params.collide_with_areas = false
-	params.collide_with_bodies = true
-	return space.intersect_ray(params)
+	_ray_body.from = world_pos + Vector3.UP * 0.5
+	_ray_body.to = _ray_body.from + Vector3.DOWN * max_dist
+	return get_world_3d().direct_space_state.intersect_ray(_ray_body)
 
 ## 阴影贴地：按脚下方地面的实际高度摆放，并按离地高度缩放（越高越小越淡）。
 func _update_shadow(ground_hit: Dictionary) -> void:
@@ -804,26 +815,24 @@ func _apply_step_assist(move_dir: Vector3) -> void:
 		return
 	if move_dir.length() < 0.01:
 		return
+	if get_world_3d() == null or _ray_body == null:
+		return
 	var fwd_n: Vector3 = move_dir
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var foot_y: float = global_position.y - FOOT_OFFSET
 	# 从脚上方一点向前下方射线，覆盖「前方出现的台阶」。
-	var from: Vector3 = global_position + fwd_n * 0.55 + Vector3.UP * (STEP_ASSIST_MAX + 0.2)
-	var to: Vector3 = from + Vector3.DOWN * (STEP_ASSIST_MAX + 1.0)
-	var params: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to)
-	params.exclude = [get_rid()]
-	var result: Dictionary = space.intersect_ray(params)
+	_ray_body.from = global_position + fwd_n * 0.55 + Vector3.UP * (STEP_ASSIST_MAX + 0.2)
+	_ray_body.to = _ray_body.from + Vector3.DOWN * (STEP_ASSIST_MAX + 1.0)
+	var result: Dictionary = space.intersect_ray(_ray_body)
 	if result.is_empty():
 		return
 	var hit_y: float = float(result["position"].y)
 	var diff: float = hit_y - foot_y
 	if diff > 0.06 and diff <= STEP_ASSIST_MAX:
 		# 二次检查：上方是否有足够头部空间（避免把玩家塞进天花板）。
-		var head_from: Vector3 = global_position + fwd_n * 0.3 + Vector3.UP * 1.2
-		var head_to: Vector3 = head_from + Vector3.UP * (diff + 0.1)
-		var hparams: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(head_from, head_to)
-		hparams.exclude = [get_rid()]
-		var hresult: Dictionary = space.intersect_ray(hparams)
+		_ray_body.from = global_position + fwd_n * 0.3 + Vector3.UP * 1.2
+		_ray_body.to = _ray_body.from + Vector3.UP * (diff + 0.1)
+		var hresult: Dictionary = space.intersect_ray(_ray_body)
 		if hresult.is_empty():
 			global_position.y += diff
 			velocity.y = 0.0

@@ -2,6 +2,17 @@
 
 ## 未发布（Unreleased，基于 1.0.1）
 
+### 新增
+
+- **画质档位（低 / 中 / 高）**：新增自动加载 `Quality`（`autoloads/Quality.gd`），档位持久化到
+  `user://settings.cfg`，菜单右上角一键切换（默认「高」，与改动前一致）。档位只影响装饰密度、
+  远景层数、粒子数量与障碍扫掠条数，**不改任何玩法数值**；换算集中在
+  `world/DecorConfig.gd` 的按档位访问器（`density()` / `bg_quality()` / `particle_count()` /
+  `bg_radial_segments()` 等），`TrackDecorator`、`BackgroundBuilder`、`Player` 改为按档位读取。
+- **题库校验工具** `tools/validate_questions.py`：校验选择题答案是否在选项内、题干+答案稳定键
+  是否重复、`alt_answers` / `rarity` / `type` / `level` 是否合法；`--strict` 追加 topic、解析与
+  题干长度检查。当前 252 题全部通过。
+
 ### 修复
 
 - **蛋形角色受击闪红串色**：`PartyTheme.candy()` / `PartyTheme.glossy()` 返回的是全局静态缓存

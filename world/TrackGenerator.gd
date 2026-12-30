@@ -810,6 +810,8 @@ func _add_edge_decor(seg: Node3D, center_z: float, length: float, surface_y: flo
 ##     绝不横跨车道、不遮挡前方障碍物视线；
 ##   * 每段每类细节合并成 1 个 MultiMesh（单段 draw call 增量 ≤ 2），材质与网格全局共享。
 ## 断桥段按 span 生成：细节只出现在残留的两截地面上，不会掉进缺口。
+## 贴地片统一抬到地面 + 0.05 米（厚 0.02）：分道线在 +0.01、护栏边条在 +0.02，
+## 共面会让这些贴片与分道线互相闪烁（z-fighting），抬高 5 厘米在游戏尺度下看不出来。
 func _add_map_detail(seg: Node3D, center_z: float, length: float, surface_y: float) -> void:
 	match map_id:
 		"snow":
@@ -827,7 +829,7 @@ func _add_grass_detail(seg: Node3D, center_z: float, length: float, surface_y: f
 	var planks: Array[Transform3D] = []
 	var z: float = center_z - half + 3.5
 	while z <= center_z + half - 2.0:
-		planks.append(Transform3D(Basis.IDENTITY, Vector3(0.0, surface_y + 0.012, z))
+		planks.append(Transform3D(Basis.IDENTITY, Vector3(0.0, surface_y + 0.05, z))
 			.scaled(Vector3(TrackConfig.TRACK_WIDTH - 1.2, 0.02, 0.16)))
 		z += 7.0
 	_add_multimesh(seg, _get_box(Vector3.ONE), _get_struct_mat("grass_plank"), planks)
@@ -870,8 +872,8 @@ func _add_snow_detail(seg: Node3D, center_z: float, length: float, surface_y: fl
 	var sheen: Array[Transform3D] = []
 	for side: float in [-1.0, 1.0]:
 		sheen.append(Transform3D(Basis.IDENTITY,
-			Vector3(side * (TrackConfig.TRACK_WIDTH / 2.0 - 2.4), surface_y + 0.014, center_z))
-			.scaled(Vector3(2.4, 0.02, maxf(length - 1.0, 1.0))))
+			Vector3(side * (TrackConfig.TRACK_WIDTH / 2.0 - 0.9), surface_y + 0.05, center_z))
+			.scaled(Vector3(1.6, 0.02, maxf(length - 1.0, 1.0))))
 	_add_multimesh(seg, _get_box(Vector3.ONE), _get_struct_mat("snow_sheen"), sheen)
 
 ## 熔岩险境：地面发光熔岩裂缝（细长扁盒，随机角度）+ 外缘黑曜石碎块。
@@ -884,7 +886,7 @@ func _add_lava_detail(seg: Node3D, center_z: float, length: float, surface_y: fl
 		var cz: float = randf_range(center_z - half + 1.0, center_z + half - 1.0)
 		var w: float = randf_range(1.2, 3.0)
 		var rot := Basis(Vector3.UP, randf_range(-0.7, 0.7))
-		cracks.append(Transform3D(rot, Vector3(cx, surface_y + 0.013, cz))
+		cracks.append(Transform3D(rot, Vector3(cx, surface_y + 0.05, cz))
 			.scaled(Vector3(w, 0.02, 0.16)))
 	_add_multimesh(seg, _get_box(Vector3.ONE), _get_struct_mat("lava_crack"), cracks)
 
@@ -906,8 +908,8 @@ func _add_space_detail(seg: Node3D, center_z: float, length: float, surface_y: f
 	while z <= center_z + half - 1.0:
 		for side: float in [-1.0, 1.0]:
 			pads.append(Transform3D(Basis.IDENTITY,
-				Vector3(side * (TrackConfig.TRACK_WIDTH / 2.0 - 1.3), surface_y + 0.012, z))
-				.scaled(Vector3(1.1, 0.02, 1.1)))
+				Vector3(side * (TrackConfig.TRACK_WIDTH / 2.0 - 1.05), surface_y + 0.05, z))
+				.scaled(Vector3(1.0, 0.02, 1.0)))
 		z += 5.0
 	_add_multimesh(seg, _get_box(Vector3.ONE), _get_struct_mat("tech_pad"), pads)
 

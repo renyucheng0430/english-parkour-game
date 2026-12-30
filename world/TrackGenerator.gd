@@ -111,6 +111,9 @@ var _struct_mat_cache: Dictionary = {}
 ## 廊柱顶灯球与低栏立柱的共享网格（尺寸固定）。
 var _orb_mesh: SphereMesh
 var _hurdle_post_mesh: CylinderMesh
+## 地图细节用的单位网格（MultiMesh 按实例缩放，全图共用一份）。
+var _unit_sphere_mesh: SphereMesh
+var _unit_cone_mesh: CylinderMesh
 var _vis_time: float = 0.0
 ## 边缘小簇网格缓存（按地图，跨段共享）。
 static var _edge_mesh_cache: Dictionary = {}
@@ -697,6 +700,7 @@ func _add_track_visuals(seg: Node3D, is_gap: bool, surface_y: float) -> void:
 		_add_side_rails(seg, span.x, span.y, surface_y)
 		_add_chevrons(seg, span.x, span.y, surface_y)
 		_add_edge_decor(seg, span.x, span.y, surface_y)
+		_add_map_detail(seg, span.x, span.y, surface_y)
 	_add_pillars(seg, surface_y)
 	_maybe_add_milestone(seg, surface_y)
 
@@ -792,6 +796,168 @@ func _add_edge_decor(seg: Node3D, center_z: float, length: float, surface_y: flo
 	mm.multimesh = data
 	mm.material_override = _get_edge_cluster_mat()
 	seg.add_child(mm)
+
+## ------------------------------------------------------------------
+## 地图专属的赛道细节（纯视觉，无碰撞体）：四张图的「跑道本身」也能一眼认出是哪张图。
+##   · 草原：木纹横带 + 路肩草簇 + 白色小野花
+##   · 冰雪：路肩雪堤 + 冰晶簇 + 边缘薄雪
+##   · 熔岩：发光熔岩裂缝 + 黑曜石碎块
+##   · 星际：能量格贴片 + 护栏顶悬浮晶片
+##
+## 三条硬性约束（与 TrackDecorator 一致）：
+##   * 全部为 MeshInstance3D / MultiMeshInstance3D，无任何碰撞体、不参与玩法；
+##   * 高度 ≤ 0.1 米的贴片贴在地面上，其余物件一律贴在两侧护栏/外缘，
+##     绝不横跨车道、不遮挡前方障碍物视线；
+##   * 每段每类细节合并成 1 个 MultiMesh（单段 draw call 增量 ≤ 2），材质与网格全局共享。
+## 断桥段按 span 生成：细节只出现在残留的两截地面上，不会掉进缺口。
+func _add_map_detail(seg: Node3D, center_z: float, length: float, surface_y: float) -> void:
+	match map_id:
+		"snow":
+			_add_snow_detail(seg, center_z, length, surface_y)
+		"volcano":
+			_add_lava_detail(seg, center_z, length, surface_y)
+		"space":
+			_add_space_detail(seg, center_z, length, surface_y)
+		_:
+			_add_grass_detail(seg, center_z, length, surface_y)
+
+## 草原绿洲：木纹横带（每隔约 7 米一道，读作木板拼缝）+ 路肩草簇 + 白色小野花。
+func _add_grass_detail(seg: Node3D, center_z: float, length: float, surface_y: float) -> void:
+	var half: float = length / 2.0
+	var planks: Array[Transform3D] = []
+	var z: float = center_z - half + 3.5
+	while z <= center_z + half - 2.0:
+		planks.append(Transform3D(Basis.IDENTITY, Vector3(0.0, surface_y + 0.012, z))
+			.scaled(Vector3(TrackConfig.TRACK_WIDTH - 1.2, 0.02, 0.16)))
+		z += 7.0
+	_add_multimesh(seg, _get_box(Vector3.ONE), _get_struct_mat("grass_plank"), planks)
+
+	var tufts: Array[Transform3D] = []
+	var flowers: Array[Transform3D] = []
+	for i in 8:
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		var x: float = side * randf_range(TrackConfig.TRACK_WIDTH / 2.0 - 0.75,
+			TrackConfig.TRACK_WIDTH / 2.0 - 0.3)
+		var tz: float = randf_range(center_z - half + 0.8, center_z + half - 0.8)
+		var s: float = randf_range(0.22, 0.42)
+		tufts.append(Transform3D(Basis.IDENTITY, Vector3(x, surface_y + s * 0.5, tz))
+			.scaled(Vector3(s * 0.5, s, s * 0.5)))
+		if i % 3 == 0:
+			flowers.append(Transform3D(Basis.IDENTITY, Vector3(x + side * 0.35, surface_y + 0.06, tz + 0.6))
+				.scaled(Vector3(0.07, 0.05, 0.07)))
+	_add_multimesh(seg, _get_unit_cone(), _get_struct_mat("grass_tuft"), tufts)
+	_add_multimesh(seg, _get_unit_sphere(), _get_struct_mat("grass_flower"), flowers)
+
+## 冰雪世界：两侧护栏内侧的雪堤（压扁的椭球）+ 贴地冰晶簇 + 路肩薄雪带。
+func _add_snow_detail(seg: Node3D, center_z: float, length: float, surface_y: float) -> void:
+	var half: float = length / 2.0
+	var banks: Array[Transform3D] = []
+	var crystals: Array[Transform3D] = []
+	var z: float = center_z - half + 1.5
+	while z <= center_z + half - 1.0:
+		for side: float in [-1.0, 1.0]:
+			var bx: float = side * (TrackConfig.TRACK_WIDTH / 2.0 - 0.6)
+			banks.append(Transform3D(Basis.IDENTITY, Vector3(bx, surface_y - 0.02, z))
+				.scaled(Vector3(1.5, 0.55, 1.9)))
+			if randf() < 0.5:
+				crystals.append(Transform3D(Basis(Vector3.UP, randf() * TAU),
+					Vector3(bx - side * 0.55, surface_y + 0.22, z + 0.7))
+					.scaled(Vector3(0.22, 0.45, 0.22)))
+		z += 4.0
+	_add_multimesh(seg, _get_unit_sphere(), _get_struct_mat("snow_bank"), banks)
+	_add_multimesh(seg, _get_unit_cone(), _get_struct_mat("ice_crystal"), crystals)
+
+	var sheen: Array[Transform3D] = []
+	for side: float in [-1.0, 1.0]:
+		sheen.append(Transform3D(Basis.IDENTITY,
+			Vector3(side * (TrackConfig.TRACK_WIDTH / 2.0 - 2.4), surface_y + 0.014, center_z))
+			.scaled(Vector3(2.4, 0.02, maxf(length - 1.0, 1.0))))
+	_add_multimesh(seg, _get_box(Vector3.ONE), _get_struct_mat("snow_sheen"), sheen)
+
+## 熔岩险境：地面发光熔岩裂缝（细长扁盒，随机角度）+ 外缘黑曜石碎块。
+func _add_lava_detail(seg: Node3D, center_z: float, length: float, surface_y: float) -> void:
+	var half: float = length / 2.0
+	var cracks: Array[Transform3D] = []
+	for i in 4:
+		var cx: float = randf_range(-TrackConfig.TRACK_WIDTH / 2.0 + 1.0,
+			TrackConfig.TRACK_WIDTH / 2.0 - 1.0)
+		var cz: float = randf_range(center_z - half + 1.0, center_z + half - 1.0)
+		var w: float = randf_range(1.2, 3.0)
+		var rot := Basis(Vector3.UP, randf_range(-0.7, 0.7))
+		cracks.append(Transform3D(rot, Vector3(cx, surface_y + 0.013, cz))
+			.scaled(Vector3(w, 0.02, 0.16)))
+	_add_multimesh(seg, _get_box(Vector3.ONE), _get_struct_mat("lava_crack"), cracks)
+
+	var rocks: Array[Transform3D] = []
+	for i in 4:
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		var rx: float = side * (TrackConfig.TRACK_WIDTH / 2.0 - randf_range(0.15, 0.55))
+		var rz: float = randf_range(center_z - half + 1.0, center_z + half - 1.0)
+		var s: float = randf_range(0.25, 0.5)
+		rocks.append(Transform3D(Basis(Vector3.UP, randf() * TAU).rotated(Vector3.RIGHT, 0.5),
+			Vector3(rx, surface_y + s * 0.3, rz)).scaled(Vector3(s, s * 0.8, s)))
+	_add_multimesh(seg, _get_box(Vector3.ONE), _get_struct_mat("obsidian"), rocks)
+
+## 星际轨道：地面能量格贴片（发光方片，强化科技感）+ 护栏顶的悬浮晶片。
+func _add_space_detail(seg: Node3D, center_z: float, length: float, surface_y: float) -> void:
+	var half: float = length / 2.0
+	var pads: Array[Transform3D] = []
+	var z: float = center_z - half + 2.0
+	while z <= center_z + half - 1.0:
+		for side: float in [-1.0, 1.0]:
+			pads.append(Transform3D(Basis.IDENTITY,
+				Vector3(side * (TrackConfig.TRACK_WIDTH / 2.0 - 1.3), surface_y + 0.012, z))
+				.scaled(Vector3(1.1, 0.02, 1.1)))
+		z += 5.0
+	_add_multimesh(seg, _get_box(Vector3.ONE), _get_struct_mat("tech_pad"), pads)
+
+	var shards: Array[Transform3D] = []
+	for i in 4:
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		var sz: float = center_z - half + 2.0 + float(i / 2) * (length - 3.0)
+		var lift: float = randf_range(0.55, 1.1)
+		shards.append(Transform3D(Basis(Vector3.UP, randf() * TAU).rotated(Vector3.RIGHT, 0.35),
+			Vector3(side * (TrackConfig.TRACK_WIDTH / 2.0 + 0.1), surface_y + lift, sz))
+			.scaled(Vector3(0.22, 0.55, 0.22)))
+	_add_multimesh(seg, _get_unit_cone(), _get_struct_mat("crystal_shard"), shards)
+
+## 把一组变换合批成一个 MultiMeshInstance3D（单 draw call）挂到段上。
+## 与 TrackDecorator._build_multimesh 同一套做法：同类物件共享网格 + 材质。
+func _add_multimesh(seg: Node3D, mesh: Mesh, mat: Material, transforms: Array[Transform3D]) -> void:
+	if transforms.is_empty():
+		return
+	var mm := MultiMeshInstance3D.new()
+	var data := MultiMesh.new()
+	data.transform_format = MultiMesh.TRANSFORM_3D
+	data.mesh = mesh
+	data.instance_count = transforms.size()
+	for i in transforms.size():
+		data.set_instance_transform(i, transforms[i])
+	mm.multimesh = data
+	mm.material_override = mat
+	seg.add_child(mm)
+
+## 单位球（半径 0.5 / 高 1）：供 MultiMesh 按实例缩放成雪堤、花朵等。
+func _get_unit_sphere() -> SphereMesh:
+	if _unit_sphere_mesh != null:
+		return _unit_sphere_mesh
+	_unit_sphere_mesh = SphereMesh.new()
+	_unit_sphere_mesh.radius = 0.5
+	_unit_sphere_mesh.height = 1.0
+	_unit_sphere_mesh.radial_segments = 10
+	_unit_sphere_mesh.rings = 5
+	return _unit_sphere_mesh
+
+## 单位圆锥（底半径 0.5 / 高 1）：草簇、冰晶、晶片共用。
+func _get_unit_cone() -> CylinderMesh:
+	if _unit_cone_mesh != null:
+		return _unit_cone_mesh
+	_unit_cone_mesh = CylinderMesh.new()
+	_unit_cone_mesh.top_radius = 0.0
+	_unit_cone_mesh.bottom_radius = 0.5
+	_unit_cone_mesh.height = 1.0
+	_unit_cone_mesh.radial_segments = 10
+	return _unit_cone_mesh
 
 func _get_edge_mat() -> StandardMaterial3D:
 	if _edge_mat != null:
@@ -1298,6 +1464,49 @@ func _get_struct_mat(key: String) -> StandardMaterial3D:
 			m.albedo_color = Color(1.0, 0.25, 0.15)
 			m.emission = Color(1.0, 0.15, 0.05)
 			m.emission_energy = 1.4
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		# ---- 地图专属赛道细节（草原 / 冰雪 / 熔岩 / 星际各四类）----
+		"grass_plank":
+			m.albedo_color = Color(0.34, 0.24, 0.13)
+			m.roughness = 0.95
+		"grass_tuft":
+			m.albedo_color = Color(0.30, 0.62, 0.24)
+			m.roughness = 0.9
+		"grass_flower":
+			m.albedo_color = Color(0.98, 0.97, 0.88)
+			m.emission = Color(0.9, 0.9, 0.8)
+			m.emission_energy = 0.25
+		"snow_bank":
+			m.albedo_color = Color(0.93, 0.97, 1.0)
+			m.roughness = 0.95
+		"snow_sheen":
+			m.albedo_color = Color(0.86, 0.93, 1.0)
+			m.roughness = 1.0
+			m.emission = Color(0.55, 0.75, 1.0)
+			m.emission_energy = 0.08
+		"ice_crystal":
+			m.albedo_color = Color(0.62, 0.86, 1.0)
+			m.emission = Color(0.45, 0.78, 1.0)
+			m.emission_energy = 0.45
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"lava_crack":
+			m.albedo_color = Color(1.0, 0.48, 0.12)
+			m.emission = Color(1.0, 0.32, 0.04)
+			m.emission_energy = 1.6
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"obsidian":
+			m.albedo_color = Color(0.08, 0.07, 0.10)
+			m.roughness = 0.35
+			m.metallic = 0.45
+		"tech_pad":
+			m.albedo_color = accent
+			m.emission = accent
+			m.emission_energy = 0.7
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"crystal_shard":
+			m.albedo_color = accent.lightened(0.25)
+			m.emission = accent
+			m.emission_energy = 1.2
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_:
 			m.albedo_color = accent

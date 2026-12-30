@@ -212,41 +212,56 @@ func _parts_for_kind(kind: String) -> Array:
 		"grass":
 			match kind:
 				"tree":
+					# 三层结构：树干 + 下层宽树冠 + 上层小树冠 + 树根裙摆（让远看是「树」而不是一根棒棒糖）。
 					var h := randf_range(2.5, 4.5)
 					var r := randf_range(0.12, 0.22)
 					var cr := randf_range(1.0, 1.8)
 					parts.append({"m": "cyl", "k": "trunk", "s": Vector3(r, h, r), "p": Vector3(0, h / 2.0, 0)})
-					parts.append({"m": "sphere", "k": "foliage", "s": Vector3(cr, cr * 0.9, cr), "p": Vector3(0, h + cr * 0.3, 0)})
+					parts.append({"m": "cone", "k": "trunk", "s": Vector3(r * 4.0, r * 5.0, r * 4.0), "p": Vector3(0, r * 2.5, 0)})
+					parts.append({"m": "sphere", "k": "foliage", "s": Vector3(cr, cr * 0.85, cr), "p": Vector3(0, h + cr * 0.25, 0)})
+					parts.append({"m": "sphere", "k": "foliage_light", "s": Vector3(cr * 0.62, cr * 0.55, cr * 0.62), "p": Vector3(cr * 0.25, h + cr * 1.05, cr * 0.15)})
 				"rock":
 					var s := randf_range(0.6, 1.3)
 					parts.append({"m": "sphere", "k": "rock", "s": Vector3(s * 1.3, s * 0.7, s * 1.1), "p": Vector3(0, s * 0.35, 0)})
 				"bush":
+					# 双球错位：一大一小，读起来像一丛灌木而不是一颗球。
 					var s := randf_range(0.5, 1.0)
 					parts.append({"m": "sphere", "k": "bush", "s": Vector3(s, s * 0.8, s), "p": Vector3(0, s * 0.4, 0)})
+					parts.append({"m": "sphere", "k": "bush", "s": Vector3(s * 0.6, s * 0.5, s * 0.6), "p": Vector3(s * 0.5, s * 0.3, -s * 0.3)})
 		"snow":
 			match kind:
 				"pine":
+					# 三层锥形枝叶 + 雪顶：形成冷杉轮廓，比单锥更像一棵树。
 					var h := randf_range(2.0, 3.5)
 					var r := randf_range(0.12, 0.2)
 					var cr := randf_range(0.9, 1.5)
 					parts.append({"m": "cyl", "k": "trunk", "s": Vector3(r, h, r), "p": Vector3(0, h / 2.0, 0)})
-					parts.append({"m": "cone", "k": "pine_needles", "s": Vector3(cr, cr * 1.6, cr), "p": Vector3(0, h + cr * 0.4, 0)})
+					parts.append({"m": "cone", "k": "pine_needles", "s": Vector3(cr, cr * 1.1, cr), "p": Vector3(0, h + cr * 0.35, 0)})
+					parts.append({"m": "cone", "k": "pine_needles", "s": Vector3(cr * 0.78, cr * 0.95, cr * 0.78), "p": Vector3(0, h + cr * 0.95, 0)})
+					parts.append({"m": "cone", "k": "snow_cap", "s": Vector3(cr * 0.5, cr * 0.7, cr * 0.5), "p": Vector3(0, h + cr * 1.6, 0)})
 				"ice":
+					# 主晶体 + 两片倾斜副晶体，读作「冰晶簇」。
 					var h := randf_range(1.2, 2.8)
 					var r := randf_range(0.3, 0.6)
 					parts.append({"m": "cone", "k": "ice", "s": Vector3(r, h, r), "p": Vector3(0, h / 2.0, 0)})
+					parts.append({"m": "cone", "k": "ice", "s": Vector3(r * 0.55, h * 0.55, r * 0.55), "p": Vector3(r * 0.9, h * 0.28, r * 0.4)})
+					parts.append({"m": "cone", "k": "ice", "s": Vector3(r * 0.45, h * 0.4, r * 0.45), "p": Vector3(-r * 0.8, h * 0.2, -r * 0.5)})
 				"snow_mound":
 					var s := randf_range(0.8, 1.6)
 					parts.append({"m": "sphere", "k": "snow_mound", "s": Vector3(s * 1.4, s * 0.6, s * 1.3), "p": Vector3(0, s * 0.3, 0)})
 		"volcano":
 			match kind:
 				"lava_rock":
+					# 岩块 + 顶部一道发光熔岩裂纹（扁平盒斜插在岩石顶面）。
 					var s := randf_range(0.7, 1.5)
 					parts.append({"m": "sphere", "k": "lava_rock", "s": Vector3(s * 1.2, s * 0.9, s * 1.1), "p": Vector3(0, s * 0.45, 0)})
+					parts.append({"m": "box", "k": "lava_glow", "s": Vector3(s * 0.9, s * 0.08, s * 0.16), "p": Vector3(0, s * 0.85, s * 0.1)})
 				"obsidian":
+					# 柱身 + 顶部尖锥，像被切开后又重新结晶的黑曜石柱。
 					var h := randf_range(1.5, 3.0)
 					var r := randf_range(0.2, 0.4)
 					parts.append({"m": "cyl", "k": "obsidian", "s": Vector3(r, h, r), "p": Vector3(0, h / 2.0, 0)})
+					parts.append({"m": "cone", "k": "obsidian", "s": Vector3(r * 1.15, h * 0.35, r * 1.15), "p": Vector3(0, h + h * 0.17, 0)})
 				"lava_pillar":
 					var h := randf_range(2.5, 4.5)
 					var r := randf_range(0.3, 0.5)
@@ -254,9 +269,12 @@ func _parts_for_kind(kind: String) -> Array:
 		"space":
 			match kind:
 				"crystal":
+					# 主晶 + 两片矮副晶，形成晶簇；副晶颜色略暗，层次更清楚。
 					var h := randf_range(1.5, 3.5)
 					var r := randf_range(0.3, 0.6)
 					parts.append({"m": "cone", "k": "crystal", "s": Vector3(r, h, r), "p": Vector3(0, h / 2.0, 0)})
+					parts.append({"m": "cone", "k": "crystal_dim", "s": Vector3(r * 0.6, h * 0.55, r * 0.6), "p": Vector3(r * 0.95, h * 0.27, r * 0.3)})
+					parts.append({"m": "cone", "k": "crystal_dim", "s": Vector3(r * 0.5, h * 0.4, r * 0.5), "p": Vector3(-r * 0.85, h * 0.2, -r * 0.45)})
 				"alien_plant":
 					var h := randf_range(1.2, 2.2)
 					var r := randf_range(0.08, 0.15)
@@ -326,13 +344,13 @@ func _build_mid_landmarks(world_root: Node3D) -> void:
 	var kinds: Array[String] = []
 	match map_id:
 		"snow":
-			kinds = ["ice_tower", "stele"]
+			kinds = ["ice_tower", "stele", "ice_arch"]
 		"volcano":
-			kinds = ["volcano", "monolith"]
+			kinds = ["volcano", "monolith", "lava_fall"]
 		"space":
-			kinds = ["ring_station", "obelisk"]
+			kinds = ["ring_station", "obelisk", "moon_gate"]
 		_:
-			kinds = ["windmill", "hut"]
+			kinds = ["windmill", "hut", "oak"]
 	for k in kinds:
 		var node := _make_landmark(k)
 		world_root.add_child(node)
@@ -436,6 +454,65 @@ func _make_landmark(kind: String) -> Node3D:
 			var s := BoxMesh.new()
 			s.size = Vector3(0.5, 20.0, 0.5)
 			root.add_child(_part(s, Color(0.40, 0.80, 1.0), Vector3(2.6, 11.0, 2.6), true))
+		"oak":
+			# 草原地标：一棵三冠大橡树（树干 + 树根裙摆 + 三层树冠），
+			# 体量比路边树大一个量级，远处一眼就能认出是「聚落方向」。
+			var trunk := CylinderMesh.new()
+			trunk.top_radius = 1.2
+			trunk.bottom_radius = 2.4
+			trunk.height = 12.0
+			root.add_child(_part(trunk, Color(0.40, 0.27, 0.16), Vector3(0.0, 6.0, 0.0)))
+			var skirt := CylinderMesh.new()
+			skirt.top_radius = 2.4
+			skirt.bottom_radius = 4.6
+			skirt.height = 2.4
+			root.add_child(_part(skirt, Color(0.33, 0.22, 0.13), Vector3(0.0, 1.2, 0.0)))
+			for i in 3:
+				var canopy := SphereMesh.new()
+				var cr: float = 7.5 - float(i) * 1.6
+				canopy.radius = cr
+				canopy.height = cr * 1.7
+				root.add_child(_part(canopy,
+					Color(0.26, 0.55, 0.24) if i != 1 else Color(0.33, 0.66, 0.28),
+					Vector3(float(i - 1) * 2.6, 14.0 + float(i) * 3.2, 0.0)))
+		"ice_arch":
+			# 冰雪地标：冰拱门（两根厚冰柱 + 半圆拱由 7 段方块拼成）。
+			for sx: float in [-1.0, 1.0]:
+				var pillar := BoxMesh.new()
+				pillar.size = Vector3(4.0, 26.0, 4.0)
+				root.add_child(_part(pillar, Color(0.70, 0.86, 1.0), Vector3(sx * 11.0, 13.0, 0.0)))
+			for k in 7:
+				var a: float = PI * (float(k) + 0.5) / 7.0
+				var seg := BoxMesh.new()
+				seg.size = Vector3(3.4, 3.4, 4.2)
+				root.add_child(_part(seg, Color(0.80, 0.93, 1.0),
+					Vector3(-cos(a) * 11.0, 26.0 + sin(a) * 9.0, 0.0), k % 2 == 0))
+		"lava_fall":
+			# 熔岩地标：黑色崖壁 + 顺崖而下的一道发光熔岩瀑布。
+			var wall := BoxMesh.new()
+			wall.size = Vector3(18.0, 24.0, 3.0)
+			root.add_child(_part(wall, Color(0.09, 0.07, 0.08), Vector3(0.0, 12.0, 0.0)))
+			for k in 6:
+				var band := BoxMesh.new()
+				band.size = Vector3(3.0 + float(k % 2) * 0.8, 3.6, 0.6)
+				root.add_child(_part(band, Color(1.0, 0.45, 0.10),
+					Vector3(-1.5 + float(k % 3) * 1.4, 22.0 - float(k) * 3.4, 1.9), true))
+		"moon_gate":
+			# 星际地标：星门（大环 + 内部月亮球 + 四根支撑光柱）。
+			var gate_ring := TorusMesh.new()
+			gate_ring.inner_radius = 9.0
+			gate_ring.outer_radius = 11.5
+			root.add_child(_part(gate_ring, Color(0.42, 0.36, 0.62), Vector3(0.0, 16.0, 0.0)))
+			var moon := SphereMesh.new()
+			moon.radius = 8.6
+			moon.height = 17.2
+			root.add_child(_part(moon, Color(0.86, 0.88, 1.0), Vector3(0.0, 16.0, 0.0), true))
+			for k in 4:
+				var a2: float = PI * 0.5 * float(k) + PI * 0.25
+				var spoke := BoxMesh.new()
+				spoke.size = Vector3(0.7, 6.0, 0.7)
+				root.add_child(_part(spoke, Color(0.55, 0.45, 0.95),
+					Vector3(cos(a2) * 11.0, 16.0 + sin(a2) * 11.0, 0.0), true))
 		_:
 			var b := BoxMesh.new()
 			b.size = Vector3(3.0, 12.0, 3.0)
@@ -602,6 +679,7 @@ func _mat_defs() -> Dictionary:
 			return {
 				"trunk": [Color(0.42, 0.28, 0.16), Color(0, 0, 0), 0.0, false, "bark"],
 				"foliage": [Color(0.30, 0.60, 0.26), Color(0, 0, 0), 0.0, false, "grass_clump"],
+				"foliage_light": [Color(0.42, 0.72, 0.32), Color(0, 0, 0), 0.0, false, "grass_clump"],
 				"rock": [Color(0.42, 0.40, 0.36), Color(0, 0, 0), 0.0, false, "rock"],
 				"bush": [Color(0.34, 0.52, 0.28), Color(0, 0, 0), 0.0, false, "grass_clump"],
 			}
@@ -609,12 +687,14 @@ func _mat_defs() -> Dictionary:
 			return {
 				"trunk": [Color(0.32, 0.24, 0.16), Color(0, 0, 0), 0.0, false, "bark"],
 				"pine_needles": [Color(0.16, 0.30, 0.20), Color(0, 0, 0), 0.0, false, "grass_clump"],
+				"snow_cap": [Color(0.94, 0.98, 1.0), Color(0, 0, 0), 0.0, false, "track_snow"],
 				"ice": [Color(0.72, 0.90, 1.0), Color(0.5, 0.8, 1.0), 0.25, true, "ice"],
 				"snow_mound": [Color(0.92, 0.96, 1.0), Color(0, 0, 0), 0.0, false, "track_snow"],
 			}
 		"volcano":
 			return {
 				"lava_rock": [Color(0.18, 0.10, 0.08), Color(1.0, 0.42, 0.12), 0.55, false, "lava_rock"],
+				"lava_glow": [Color(1.0, 0.45, 0.10), Color(1.0, 0.35, 0.05), 1.3, false, ""],
 				"obsidian": [Color(0.07, 0.06, 0.08), Color(0, 0, 0), 0.0, false, "obsidian"],
 				"lava_pillar": [Color(0.28, 0.11, 0.07), Color(1.0, 0.55, 0.15), 0.9, false, "lava_rock"],
 			}
@@ -622,6 +702,7 @@ func _mat_defs() -> Dictionary:
 			return {
 				"trunk": [Color(0.22, 0.18, 0.30), Color(0, 0, 0), 0.0, false, "metal_panel"],
 				"crystal": [Color(0.52, 0.28, 0.82), Color(0.65, 0.35, 1.0), 0.75, false, "ice"],
+				"crystal_dim": [Color(0.40, 0.22, 0.62), Color(0.45, 0.25, 0.85), 0.45, false, "ice"],
 				"alien_flower": [Color(0.28, 0.82, 0.72), Color(0.2, 0.6, 0.5), 0.4, false, ""],
 				"asteroid": [Color(0.24, 0.22, 0.30), Color(0, 0, 0), 0.0, false, "rock"],
 			}

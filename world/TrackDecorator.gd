@@ -217,9 +217,13 @@ func _parts_for_kind(kind: String) -> Array:
 					var r := randf_range(0.12, 0.22)
 					var cr := randf_range(1.0, 1.8)
 					parts.append({"m": "cyl", "k": "trunk", "s": Vector3(r, h, r), "p": Vector3(0, h / 2.0, 0)})
-					parts.append({"m": "cone", "k": "trunk", "s": Vector3(r * 4.0, r * 5.0, r * 4.0), "p": Vector3(0, r * 2.5, 0)})
-					parts.append({"m": "sphere", "k": "foliage", "s": Vector3(cr, cr * 0.85, cr), "p": Vector3(0, h + cr * 0.25, 0)})
-					parts.append({"m": "sphere", "k": "foliage_light", "s": Vector3(cr * 0.62, cr * 0.55, cr * 0.62), "p": Vector3(cr * 0.25, h + cr * 1.05, cr * 0.15)})
+					parts.append({"m": "cone", "k": "trunk", "s": Vector3(r * 4.0, r * 5.0, r * 4.0),
+						"p": Vector3(0, r * 2.5, 0)})
+					parts.append({"m": "sphere", "k": "foliage", "s": Vector3(cr, cr * 0.85, cr),
+						"p": Vector3(0, h + cr * 0.25, 0)})
+					parts.append({"m": "sphere", "k": "foliage_light",
+						"s": Vector3(cr * 0.62, cr * 0.55, cr * 0.62),
+						"p": Vector3(cr * 0.25, h + cr * 1.05, cr * 0.15)})
 				"rock":
 					var s := randf_range(0.6, 1.3)
 					parts.append({"m": "sphere", "k": "rock", "s": Vector3(s * 1.3, s * 0.7, s * 1.1), "p": Vector3(0, s * 0.35, 0)})
@@ -227,7 +231,8 @@ func _parts_for_kind(kind: String) -> Array:
 					# 双球错位：一大一小，读起来像一丛灌木而不是一颗球。
 					var s := randf_range(0.5, 1.0)
 					parts.append({"m": "sphere", "k": "bush", "s": Vector3(s, s * 0.8, s), "p": Vector3(0, s * 0.4, 0)})
-					parts.append({"m": "sphere", "k": "bush", "s": Vector3(s * 0.6, s * 0.5, s * 0.6), "p": Vector3(s * 0.5, s * 0.3, -s * 0.3)})
+					parts.append({"m": "sphere", "k": "bush", "s": Vector3(s * 0.6, s * 0.5, s * 0.6),
+						"p": Vector3(s * 0.5, s * 0.3, -s * 0.3)})
 		"snow":
 			match kind:
 				"pine":
@@ -236,16 +241,21 @@ func _parts_for_kind(kind: String) -> Array:
 					var r := randf_range(0.12, 0.2)
 					var cr := randf_range(0.9, 1.5)
 					parts.append({"m": "cyl", "k": "trunk", "s": Vector3(r, h, r), "p": Vector3(0, h / 2.0, 0)})
-					parts.append({"m": "cone", "k": "pine_needles", "s": Vector3(cr, cr * 1.1, cr), "p": Vector3(0, h + cr * 0.35, 0)})
-					parts.append({"m": "cone", "k": "pine_needles", "s": Vector3(cr * 0.78, cr * 0.95, cr * 0.78), "p": Vector3(0, h + cr * 0.95, 0)})
-					parts.append({"m": "cone", "k": "snow_cap", "s": Vector3(cr * 0.5, cr * 0.7, cr * 0.5), "p": Vector3(0, h + cr * 1.6, 0)})
+					parts.append({"m": "cone", "k": "pine_needles", "s": Vector3(cr, cr * 1.1, cr),
+						"p": Vector3(0, h + cr * 0.35, 0)})
+					parts.append({"m": "cone", "k": "pine_needles",
+						"s": Vector3(cr * 0.78, cr * 0.95, cr * 0.78), "p": Vector3(0, h + cr * 0.95, 0)})
+					parts.append({"m": "cone", "k": "snow_cap", "s": Vector3(cr * 0.5, cr * 0.7, cr * 0.5),
+						"p": Vector3(0, h + cr * 1.6, 0)})
 				"ice":
 					# 主晶体 + 两片倾斜副晶体，读作「冰晶簇」。
 					var h := randf_range(1.2, 2.8)
 					var r := randf_range(0.3, 0.6)
 					parts.append({"m": "cone", "k": "ice", "s": Vector3(r, h, r), "p": Vector3(0, h / 2.0, 0)})
-					parts.append({"m": "cone", "k": "ice", "s": Vector3(r * 0.55, h * 0.55, r * 0.55), "p": Vector3(r * 0.9, h * 0.28, r * 0.4)})
-					parts.append({"m": "cone", "k": "ice", "s": Vector3(r * 0.45, h * 0.4, r * 0.45), "p": Vector3(-r * 0.8, h * 0.2, -r * 0.5)})
+					parts.append({"m": "cone", "k": "ice", "s": Vector3(r * 0.55, h * 0.55, r * 0.55),
+						"p": Vector3(r * 0.9, h * 0.28, r * 0.4)})
+					parts.append({"m": "cone", "k": "ice", "s": Vector3(r * 0.45, h * 0.4, r * 0.45),
+						"p": Vector3(-r * 0.8, h * 0.2, -r * 0.5)})
 				"snow_mound":
 					var s := randf_range(0.8, 1.6)
 					parts.append({"m": "sphere", "k": "snow_mound", "s": Vector3(s * 1.4, s * 0.6, s * 1.3), "p": Vector3(0, s * 0.3, 0)})
@@ -255,13 +265,15 @@ func _parts_for_kind(kind: String) -> Array:
 					# 岩块 + 顶部一道发光熔岩裂纹（扁平盒斜插在岩石顶面）。
 					var s := randf_range(0.7, 1.5)
 					parts.append({"m": "sphere", "k": "lava_rock", "s": Vector3(s * 1.2, s * 0.9, s * 1.1), "p": Vector3(0, s * 0.45, 0)})
-					parts.append({"m": "box", "k": "lava_glow", "s": Vector3(s * 0.9, s * 0.08, s * 0.16), "p": Vector3(0, s * 0.85, s * 0.1)})
+					parts.append({"m": "box", "k": "lava_glow", "s": Vector3(s * 0.9, s * 0.08, s * 0.16),
+						"p": Vector3(0, s * 0.85, s * 0.1)})
 				"obsidian":
 					# 柱身 + 顶部尖锥，像被切开后又重新结晶的黑曜石柱。
 					var h := randf_range(1.5, 3.0)
 					var r := randf_range(0.2, 0.4)
 					parts.append({"m": "cyl", "k": "obsidian", "s": Vector3(r, h, r), "p": Vector3(0, h / 2.0, 0)})
-					parts.append({"m": "cone", "k": "obsidian", "s": Vector3(r * 1.15, h * 0.35, r * 1.15), "p": Vector3(0, h + h * 0.17, 0)})
+					parts.append({"m": "cone", "k": "obsidian", "s": Vector3(r * 1.15, h * 0.35, r * 1.15),
+						"p": Vector3(0, h + h * 0.17, 0)})
 				"lava_pillar":
 					var h := randf_range(2.5, 4.5)
 					var r := randf_range(0.3, 0.5)
@@ -273,8 +285,10 @@ func _parts_for_kind(kind: String) -> Array:
 					var h := randf_range(1.5, 3.5)
 					var r := randf_range(0.3, 0.6)
 					parts.append({"m": "cone", "k": "crystal", "s": Vector3(r, h, r), "p": Vector3(0, h / 2.0, 0)})
-					parts.append({"m": "cone", "k": "crystal_dim", "s": Vector3(r * 0.6, h * 0.55, r * 0.6), "p": Vector3(r * 0.95, h * 0.27, r * 0.3)})
-					parts.append({"m": "cone", "k": "crystal_dim", "s": Vector3(r * 0.5, h * 0.4, r * 0.5), "p": Vector3(-r * 0.85, h * 0.2, -r * 0.45)})
+					parts.append({"m": "cone", "k": "crystal_dim", "s": Vector3(r * 0.6, h * 0.55, r * 0.6),
+						"p": Vector3(r * 0.95, h * 0.27, r * 0.3)})
+					parts.append({"m": "cone", "k": "crystal_dim", "s": Vector3(r * 0.5, h * 0.4, r * 0.5),
+						"p": Vector3(-r * 0.85, h * 0.2, -r * 0.45)})
 				"alien_plant":
 					var h := randf_range(1.2, 2.2)
 					var r := randf_range(0.08, 0.15)

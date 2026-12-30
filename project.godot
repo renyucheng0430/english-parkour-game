@@ -26,6 +26,7 @@ EventBus="*res://autoloads/EventBus.gd"
 GameManager="*res://autoloads/GameManager.gd"
 SoundFX="*res://autoloads/SoundFX.gd"
 StudyTracker="*res://autoloads/StudyTracker.gd"
+Quality="*res://autoloads/Quality.gd"
 
 [display]
 

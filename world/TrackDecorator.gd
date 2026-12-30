@@ -62,7 +62,7 @@ func setup_global(world_root: Node3D, player: Node3D, sky_bottom: Color = Color(
 	_background = BackgroundBuilder.new(map_id, fog_color, sky_bottom)
 	_background.setup(world_root)
 	_build_mid_landmarks(world_root)
-	if DecorConfig.PARTICLES_ENABLED:
+	if DecorConfig.particles_enabled():
 		_build_particles(player)
 
 ## 每帧跟随：远景/中景/天空装饰沿切线保持在玩家周围，并按视差缓慢漂移；
@@ -122,17 +122,17 @@ func decorate_segment(seg: Node3D, is_safe: bool, is_gate: bool, is_gap: bool) -
 	DecorConfig.ensure_assets()
 	# 段的高度偏移（抬升段/斜坡）：装饰需跟随跑道高度，避免浮空或插进跑道。
 	var y_off: float = float(seg.get_meta("y_off", 0.0))
-	var density: float = decor_density * DecorConfig.DENSITY * density_mult
+	var density: float = decor_density * DecorConfig.density() * density_mult
 	if is_safe:
 		density *= 0.35
 	elif is_gate:
 		density *= 0.45
 	elif is_gap:
 		density *= 0.6
-	var count: int = clampi(roundi(float(DecorConfig.SIDE_PROPS_PER_SEG) * density), 0, 16)
+	var count: int = clampi(roundi(float(DecorConfig.side_props_per_seg()) * density), 0, 16)
 	if count > 0:
 		_add_side_props(seg, count, y_off)
-	if DecorConfig.FLAGS_ENABLED and not is_safe:
+	if DecorConfig.flags_enabled() and not is_safe:
 		_add_flags(seg, y_off)
 	# 主题近景小品（仅普通段，避免在安全区/闸门/断桥段制造视觉干扰）。
 	if not is_safe and not is_gate and not is_gap:
@@ -561,7 +561,7 @@ func _nm(col: Color, emissive: bool) -> StandardMaterial3D:
 ## ------------------------------------------------------------------
 func _build_particles(parent: Node3D) -> void:
 	var ps := CPUParticles3D.new()
-	ps.amount = DecorConfig.PARTICLE_COUNT
+	ps.amount = DecorConfig.particle_count()
 	ps.lifetime = 4.0
 	ps.preprocess = 2.0
 	ps.local_coords = false
@@ -726,9 +726,9 @@ func _mat_defs() -> Dictionary:
 ## 近景小品：跑道外侧 12~30m 的小体量主题点缀（随段回收）。
 ## ------------------------------------------------------------------
 func _add_near_props(seg: Node3D, y_off: float) -> void:
-	if randf() > DecorConfig.LANDMARK_NEAR_CHANCE:
+	if randf() > DecorConfig.landmark_near_chance():
 		return
-	var n := randi_range(1, DecorConfig.LANDMARK_MAX_NEAR_PER_SEG)
+	var n := randi_range(1, DecorConfig.landmark_max_near_per_seg())
 	for i in n:
 		var kind := _pick_near_kind()
 		if kind == "":
@@ -878,14 +878,14 @@ func _make_near_prop(kind: String) -> Node3D:
 ## 贴片缺失的段直接跳过，不影响其它装饰。
 ## ------------------------------------------------------------------
 func _add_sprite_tufts(seg: Node3D, y_off: float) -> void:
-	if not DecorConfig.SPRITES_ENABLED:
+	if not DecorConfig.sprites_enabled():
 		return
 	var names: Array = _sprite_names_for_map()
 	if names.is_empty():
 		return
-	if randf() > DecorConfig.SPRITE_CHANCE:
+	if randf() > DecorConfig.sprite_chance():
 		return
-	var n := randi_range(1, DecorConfig.SPRITE_MAX_PER_SEG)
+	var n := randi_range(1, DecorConfig.sprite_max_per_seg())
 	for i in n:
 		var base: String = "res://assets/images/sprites/" + str(names[randi() % names.size()])
 		var tex := DecorConfig.sprite_texture(base)

@@ -23,7 +23,7 @@ var gate_interval: float
 ## 断裂地形倍率：同时影响缺口宽度与出现频率。
 ## 1.0 = 标准（缺口 6.0 米、每 7 段一次）；越大缺口越宽、来得越频繁。
 var gap_mult: float
-## 环境装饰密度倍率（纯装饰，不影响玩法）：最终密度 = 此值 × DecorConfig.DENSITY × density_mult。
+## 环境装饰密度倍率（纯装饰，不影响玩法）：最终密度 = 此值 × DecorConfig.density() × density_mult。
 ## 末尾追加、带默认值，不破坏既有调用点。
 var decor_density: float
 ## 弯道强度（0.0 = 全程直线，1.0 = 最弯）：同时影响拐弯出现概率与单段转向角。

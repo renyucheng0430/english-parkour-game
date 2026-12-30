@@ -106,6 +106,9 @@ var _last_ground_y: float = 0.5
 ## intersect_ray 会即时拷贝参数，同一帧内复用不会串场。
 var _ray_body: PhysicsRayQueryParameters3D
 var _ray_area: PhysicsRayQueryParameters3D
+## 障碍扫掠的横向偏移（左/中/右）。低画质档位只扫左右两条（少三分之一的射线查询），
+## 中/高档保持三条；判定阈值不变，只影响「高速单帧跨过薄碰撞盒」的补偿精度。
+var _sweep_sides: Array[float] = []
 
 var _leg_l: Node3D
 var _leg_r: Node3D
@@ -155,6 +158,15 @@ func _init_ray_queries() -> void:
 	_ray_area.collide_with_bodies = false
 	_ray_area.collide_with_areas = true
 	_ray_area.collision_mask = 0xFFFFFFFF
+
+	# 画质档位决定扫掠条数（3 = 左/中/右，2 = 左/右）。
+	# 逐个 append 而不是整体赋字面量数组：Array[float] 的赋值转换在不同引擎小版本上
+	# 表现不完全一致，这里取最稳的写法。
+	_sweep_sides.clear()
+	_sweep_sides.append(-0.30)
+	if Quality.sweep_ray_sides() >= 3:
+		_sweep_sides.append(0.0)
+	_sweep_sides.append(0.30)
 
 ## 运行时构建碰撞体与角色外观，避免手写 .tscn。
 ## 按 body_style 分派两种外观：
@@ -702,7 +714,7 @@ func _physics_process(delta: float) -> void:
 	if Vector2(global_position.x - from_pos.x, global_position.z - from_pos.z).length() > 0.12:
 		if get_world_3d() != null:
 			var state := get_world_3d().direct_space_state
-			for side: float in [-0.30, 0.0, 0.30]:
+			for side in _sweep_sides:
 				var sweep_from: Vector3 = from_pos + Vector3.UP * 0.25 + normal_h * side
 				var sweep_to: Vector3 = global_position + Vector3.UP * 0.25 + normal_h * side
 				var hz: Hazard = _swept_hazard(state, sweep_from, sweep_to)

@@ -33,6 +33,8 @@ var _root_box: VBoxContainer
 var _halo: TextureRect
 ## 右上角状态条上的指示灯。
 var _hud_dot: Label
+## 右上角画质档位切换按钮（低端设备一键降档）。
+var _quality_btn: Button
 ## 刷题模式内容区（副标题 / 地图卡片 / 单词包 / 开始 / 提示）。
 var _quiz_section: VBoxContainer
 ## 背单词模式内容区（卡片速记面板）。
@@ -656,7 +658,7 @@ func _build_hud() -> void:
 	var hud := HBoxContainer.new()
 	hud.anchor_left = 1.0
 	hud.anchor_right = 1.0
-	hud.offset_left = -478.0
+	hud.offset_left = -640.0
 	hud.offset_right = -22.0
 	hud.offset_top = 18.0
 	hud.offset_bottom = 44.0
@@ -684,6 +686,27 @@ func _build_hud() -> void:
 	txt.add_theme_font_size_override("font_size", 14)
 	txt.add_theme_color_override("font_color", Color(0.42, 0.88, 1.0, 0.72))
 	hud.add_child(txt)
+
+	# 画质档位切换：点击在「高 → 中 → 低 → 高」之间循环，立即写入 user://settings.cfg。
+	# 只影响装饰密度/远景层数/粒子数量/物理扫掠条数，不改任何玩法数值；
+	# 已经生成的跑道段不会重建装饰，换局（或重新进图）按新档位生成。
+	_quality_btn = Button.new()
+	_quality_btn.text = "画质：%s" % Quality.tier_name()
+	_quality_btn.flat = true
+	_quality_btn.focus_mode = Control.FOCUS_NONE
+	_quality_btn.add_theme_font_size_override("font_size", 14)
+	_quality_btn.add_theme_color_override("font_color", Color(0.42, 0.88, 1.0, 0.85))
+	_quality_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 0.95))
+	_quality_btn.tooltip_text = Quality.tier_hint() + "\n点击切换（低端设备建议「低」）"
+	_quality_btn.pressed.connect(_on_quality_pressed)
+	hud.add_child(_quality_btn)
+
+## 切换画质档位：立即持久化，并刷新按钮文案与悬停提示。
+func _on_quality_pressed() -> void:
+	Quality.cycle_tier()
+	if _quality_btn != null:
+		_quality_btn.text = "画质：%s" % Quality.tier_name()
+		_quality_btn.tooltip_text = Quality.tier_hint() + "\n点击切换（低端设备建议「低」）"
 
 ## 联机玩法按钮：玻璃暗底 + 糖果色霓虹描边，与选图/开始按钮同高，hover 时描边与外发光同时变亮。
 func _make_web_button(text: String, url: String, accent: Color, font_color: Color,

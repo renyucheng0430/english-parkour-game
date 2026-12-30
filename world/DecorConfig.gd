@@ -7,6 +7,13 @@ extends RefCounted
 
 ## 总开关：false 时完全不生成任何装饰（零 draw call 增量）。
 const ENABLED: bool = true
+
+## 画质档位（低 / 中 / 高）：低端设备只减装饰密度、远景层数、粒子数量与物理扫掠精度，
+## 不改任何玩法数值。档位状态由 autoloads/Quality.gd 持久化，并写入下面的 render_tier。
+const TIER_LOW: int = 0
+const TIER_MID: int = 1
+const TIER_HIGH: int = 2
+
 ## 装饰物全局密度倍率（最终密度 = 此值 × 地图 decor_density × 地图 density_mult）。
 const DENSITY: float = 1.0
 ## 背景层总开关（远/中/近山脊、云带、极光、星云、地平线雾带）。
@@ -43,6 +50,9 @@ const SPRITE_CHANCE: float = 0.55
 ## 精灵贴片每段数量上限。
 const SPRITE_MAX_PER_SEG: int = 3
 
+## 当前画质档位（默认高档 = 全部装饰全开，与改动前的行为完全一致）。
+## 只由 Quality 单例写入；工具脚本里没有该单例时保持默认值，不会报错。
+static var render_tier: int = TIER_HIGH
 ## 程序化生成的贴图缓存（运行时一次生成，全部装饰共享）。
 static var _noise_tex: ImageTexture
 static var _assets_ready: bool = false
@@ -223,3 +233,54 @@ static func _make_noise_texture() -> ImageTexture:
 			var v := int(clamp(n * 255.0, 0.0, 255.0))
 			img.set_pixel(x, y, Color(v / 255.0, v / 255.0, v / 255.0, 1.0))
 	return ImageTexture.create_from_image(img)
+
+## 按档位取一个值：values 依次为 [低, 中, 高]。
+## 用无类型的 Array 接收，调用方按目标类型转换（float / int / bool），避免类型化数组
+## 参数在传字面量数组时被判为不兼容。
+static func _tier_value(values: Array) -> Variant:
+	return values[clampi(render_tier, 0, values.size() - 1)]
+
+## 装饰密度倍率（低档只有高档的 60%）。
+static func density() -> float:
+	return DENSITY * float(_tier_value([0.6, 1.0, 1.0]))
+
+## 每段两侧装饰物数量（低档 3 / 中档 5 / 高档 6）。
+static func side_props_per_seg() -> int:
+	return int(_tier_value([3, 5, SIDE_PROPS_PER_SEG]))
+
+## 环境粒子开关与数量（低档直接关掉粒子）。
+static func particles_enabled() -> bool:
+	return PARTICLES_ENABLED and bool(_tier_value([false, true, true]))
+
+static func particle_count() -> int:
+	return int(_tier_value([40, 80, PARTICLE_COUNT]))
+
+## 旗帜 / 精灵贴片开关（低档都关掉，减少透明排序与 overdraw）。
+static func flags_enabled() -> bool:
+	return FLAGS_ENABLED and bool(_tier_value([false, true, true]))
+
+static func sprites_enabled() -> bool:
+	return SPRITES_ENABLED and bool(_tier_value([false, true, true]))
+
+static func sprite_chance() -> float:
+	return float(_tier_value([0.0, 0.40, SPRITE_CHANCE]))
+
+static func sprite_max_per_seg() -> int:
+	return int(_tier_value([1, 2, SPRITE_MAX_PER_SEG]))
+
+## 近景小品概率 / 数量上限（低档减半，保留主题氛围但省 draw call）。
+static func landmark_near_chance() -> float:
+	return float(_tier_value([0.25, 0.40, LANDMARK_NEAR_CHANCE]))
+
+static func landmark_max_near_per_seg() -> int:
+	return int(_tier_value([1, 1, LANDMARK_MAX_NEAR_PER_SEG]))
+
+## 背景画质（1.0 全量 / 0.85 去掉可选层 / 0.55 再砍最内侧山脊）。
+## 低档取 0.55 而不是 0.6：BackgroundBuilder 的判定是 `quality < 0.6` 才砍最内侧那层，
+## 正好给 0.6 会「看起来降档了但一层都没少」。
+static func bg_quality() -> float:
+	return float(_tier_value([0.55, 0.85, BG_QUALITY]))
+
+## 背景圆柱环带圆周分段数（32 / 48 / 64）。
+static func bg_radial_segments() -> int:
+	return int(_tier_value([32, 48, BG_RADIAL_SEGMENTS]))

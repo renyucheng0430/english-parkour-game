@@ -7,7 +7,7 @@ extends RefCounted
 ##   * 360° 覆盖：21:9 / 32:9 / 竖屏都不会在左右边缘露出空白；
 ##   * 无缝循环：贴图沿 uv.x 整数重复，绕一整圈接缝对齐，没有「一圈跑完突然跳一张图」的跳变；
 ##   * 稳定开销：每层 1 个 MeshInstance3D（64 段），整张地图的远景 draw call 固定，
-##     与跑酷距离无关；低配可用 DecorConfig.BG_QUALITY 直接砍层。
+##     与跑酷距离无关；低配可用 DecorConfig.bg_quality() 直接砍层（画质档位见 world/DecorConfig.gd）。
 ##
 ## 纯视觉约束：只生成 MeshInstance3D，无任何 CollisionShape3D，不参与玩法与碰撞。
 
@@ -31,7 +31,7 @@ func _init(p_map_id: String, p_fog: Color, p_sky_bottom: Color) -> void:
 func setup(world_root: Node3D) -> void:
 	if not DecorConfig.BG_ENABLED:
 		return
-	var quality: float = clampf(DecorConfig.BG_QUALITY, 0.3, 1.0)
+	var quality: float = clampf(DecorConfig.bg_quality(), 0.3, 1.0)
 	for band in BackgroundTheme.bands(_map_id, _fog, _sky_bottom):
 		# 低配：先裁 optional 层；再降到 0.6 以下时裁掉最内侧那层（半径最小的山脊）
 		if bool(band.get("optional", false)) and quality < 0.85:
@@ -112,7 +112,7 @@ func _make_band(band: Dictionary) -> MeshInstance3D:
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = height
-	mesh.radial_segments = DecorConfig.BG_RADIAL_SEGMENTS
+	mesh.radial_segments = DecorConfig.bg_radial_segments()
 	mesh.rings = 1
 	mesh.cap_top = false
 	mesh.cap_bottom = false

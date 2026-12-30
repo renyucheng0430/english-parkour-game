@@ -102,6 +102,15 @@ var _platform_body_mat: StandardMaterial3D
 var _block_edge_mat: StandardMaterial3D
 ## _mat(col) 的按色缓存（同一颜色只建一次）。
 var _mat_cache: Dictionary = {}
+## 盒体网格按尺寸缓存：同尺寸盒体（地面之上的护栏 / 廊柱 / 台阶踏步 / 高栏 / 终点门格纹…）
+## 在整局里反复出现，原先每段每个物件都 new 一份 BoxMesh —— 尺寸相同的那些完全可以共用，
+## 低端设备上省掉的是大量重复的资源对象与内存。网格只被读取，从不改写，共享安全。
+var _box_cache: Dictionary = {}
+## 结构件材质（护栏 / 廊柱 / 廊柱顶灯 / 断桥警示）的按用途缓存：同一种外观全图只建一次。
+var _struct_mat_cache: Dictionary = {}
+## 廊柱顶灯球与低栏立柱的共享网格（尺寸固定）。
+var _orb_mesh: SphereMesh
+var _hurdle_post_mesh: CylinderMesh
 var _vis_time: float = 0.0
 ## 边缘小簇网格缓存（按地图，跨段共享）。
 static var _edge_mesh_cache: Dictionary = {}
@@ -442,9 +451,7 @@ func _build_finish_gate(seg: Node3D, surface_y: float, _y_off: float) -> void:
 
 	# 横梁
 	var bar := MeshInstance3D.new()
-	var bar_mesh := BoxMesh.new()
-	bar_mesh.size = Vector3(TrackConfig.TRACK_WIDTH + 2.6, 0.42, 0.5)
-	bar.mesh = bar_mesh
+	bar.mesh = _get_box(Vector3(TrackConfig.TRACK_WIDTH + 2.6, 0.42, 0.5))
 	bar.position = Vector3(0.0, post_h - 0.3, 0.0)
 	bar.material_override = _finish_mat(accent.darkened(0.05), 1.6)
 	gate.add_child(bar)
@@ -458,9 +465,7 @@ func _build_finish_gate(seg: Node3D, surface_y: float, _y_off: float) -> void:
 	for row in range(2):
 		for c in range(cols):
 			var tile := MeshInstance3D.new()
-			var tm := BoxMesh.new()
-			tm.size = Vector3(tile_w, 0.42, 0.12)
-			tile.mesh = tm
+			tile.mesh = _get_box(Vector3(tile_w, 0.42, 0.12))
 			tile.position = Vector3(
 				-banner_w / 2.0 + tile_w * (c + 0.5), post_h - 0.95 - 0.44 * row, 0.0)
 			tile.material_override = light_mat if ((c + row) % 2) == 0 else dark_mat
@@ -475,9 +480,7 @@ func _build_finish_gate(seg: Node3D, surface_y: float, _y_off: float) -> void:
 	for row in range(2):
 		for c in range(gcols):
 			var tile := MeshInstance3D.new()
-			var tm := BoxMesh.new()
-			tm.size = Vector3(tile_d, 0.06, 0.9)
-			tile.mesh = tm
+			tile.mesh = _get_box(Vector3(tile_d, 0.06, 0.9))
 			tile.position = Vector3(
 				-TrackConfig.TRACK_WIDTH / 2.0 + tile_d * (c + 0.5),
 				0.03,
@@ -648,9 +651,7 @@ func _build_floor(seg: Node3D, center_z: float, length: float, surface_y: float,
 		box_y = surface_y - 0.5
 	# 跑道外观
 	var track := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(TrackConfig.TRACK_WIDTH, 1.0, length)
-	track.mesh = box
+	track.mesh = _get_box(Vector3(TrackConfig.TRACK_WIDTH, 1.0, length))
 	track.material_override = _get_floor_mat()
 	track.position = Vector3(0.0, box_y, center_z)
 	# 注意：段本身已带 rotation.x=pitch，此处不再重复旋转，否则世界坡度=2×pitch。
@@ -704,9 +705,7 @@ func _add_lane_lines(seg: Node3D, center_z: float, length: float, surface_y: flo
 	for i in range(TrackConfig.LANE_COUNT - 1):
 		var x := TrackConfig.lane_x(i) + TrackConfig.LANE_SPACING / 2.0
 		var line := MeshInstance3D.new()
-		var lm := BoxMesh.new()
-		lm.size = Vector3(0.12, 0.02, maxf(length - 0.4, 0.2))
-		line.mesh = lm
+		line.mesh = _get_box(Vector3(0.12, 0.02, maxf(length - 0.4, 0.2)))
 		line.position = Vector3(x, surface_y + 0.01, center_z)
 		line.material_override = _get_lane_mat()
 		seg.add_child(line)
@@ -742,9 +741,7 @@ func _add_chevrons(seg: Node3D, center_z: float, length: float, surface_y: float
 	var mm := MultiMeshInstance3D.new()
 	var data := MultiMesh.new()
 	data.transform_format = MultiMesh.TRANSFORM_3D
-	var bm := BoxMesh.new()
-	bm.size = Vector3.ONE
-	data.mesh = bm
+	data.mesh = _get_box(Vector3.ONE)
 	data.instance_count = transforms.size()
 	for i in transforms.size():
 		data.set_instance_transform(i, transforms[i])
@@ -771,9 +768,7 @@ func _add_edge_decor(seg: Node3D, center_z: float, length: float, surface_y: flo
 	var x_edge := TrackConfig.TRACK_WIDTH / 2.0 - 0.5
 	for sx: float in [-1.0, 1.0]:
 		var strip := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.32, 0.03, maxf(length - 0.4, 0.2))
-		strip.mesh = bm
+		strip.mesh = _get_box(Vector3(0.32, 0.03, maxf(length - 0.4, 0.2)))
 		strip.position = Vector3(sx * x_edge, surface_y + 0.02, center_z)
 		strip.material_override = _get_edge_mat()
 		seg.add_child(strip)
@@ -877,9 +872,7 @@ func _maybe_add_milestone(seg: Node3D, surface_y: float) -> void:
 	var side := -1.0 if (idx / 10) % 2 == 0 else 1.0
 	var px := side * (TrackConfig.TRACK_WIDTH / 2.0 + 2.2)
 	var post := MeshInstance3D.new()
-	var pm := BoxMesh.new()
-	pm.size = Vector3(0.18, 2.6, 0.18)
-	post.mesh = pm
+	post.mesh = _get_box(Vector3(0.18, 2.6, 0.18))
 	post.position = Vector3(px, surface_y + 1.3, 0.0)
 	post.material_override = _get_edge_mat()
 	seg.add_child(post)
@@ -900,15 +893,9 @@ func _maybe_add_milestone(seg: Node3D, surface_y: float) -> void:
 func _add_side_rails(seg: Node3D, center_z: float, length: float, surface_y: float) -> void:
 	for x: float in [-TrackConfig.TRACK_WIDTH / 2.0, TrackConfig.TRACK_WIDTH / 2.0]:
 		var rail := MeshInstance3D.new()
-		var rm := BoxMesh.new()
-		rm.size = Vector3(0.3, 0.7, length)
-		rail.mesh = rm
+		rail.mesh = _get_box(Vector3(0.3, 0.7, length))
 		rail.position = Vector3(x, surface_y - 0.15, center_z)
-		var m := StandardMaterial3D.new()
-		m.albedo_color = accent
-		m.emission = accent
-		m.emission_energy = 0.6
-		rail.material_override = m
+		rail.material_override = _get_struct_mat("rail")
 		seg.add_child(rail)
 
 ## 两侧发光廊柱 + 顶灯。
@@ -916,51 +903,30 @@ func _add_pillars(seg: Node3D, surface_y: float) -> void:
 	for sx: float in [-1.0, 1.0]:
 		var px := sx * (TrackConfig.TRACK_WIDTH / 2.0 + 2.5)
 		var pillar := MeshInstance3D.new()
-		var pm := BoxMesh.new()
-		pm.size = Vector3(0.6, 4.0, 0.6)
-		pillar.mesh = pm
+		pillar.mesh = _get_box(Vector3(0.6, 4.0, 0.6))
 		pillar.position = Vector3(px, surface_y + 2.0, 0.0)
-		var pmat := StandardMaterial3D.new()
-		pmat.albedo_color = Color(0.1, 0.25, 0.35)
-		pmat.emission = accent
-		pmat.emission_energy = 0.5
-		pillar.material_override = pmat
+		pillar.material_override = _get_struct_mat("pillar")
 		seg.add_child(pillar)
 		var orb := MeshInstance3D.new()
-		var om := SphereMesh.new()
-		om.radius = 0.35
-		om.height = 0.7
-		orb.mesh = om
+		orb.mesh = _get_orb_mesh()
 		orb.position = Vector3(px, surface_y + 4.3, 0.0)
-		var omat := StandardMaterial3D.new()
-		omat.albedo_color = accent
-		omat.emission = accent
-		omat.emission_energy = 0.8
-		orb.material_override = omat
+		orb.material_override = _get_struct_mat("orb")
 		seg.add_child(orb)
 
 ## 断桥两端警示。
 func _add_gap_warnings(seg: Node3D, y_off: float) -> void:
 	var half: float = (TrackConfig.SEG_LEN - _gap_width) / 2.0
-	var warn_mat := StandardMaterial3D.new()
-	warn_mat.albedo_color = Color(1.0, 0.25, 0.15)
-	warn_mat.emission = Color(1.0, 0.15, 0.05)
-	warn_mat.emission_energy = 1.4
-	warn_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var warn_mat := _get_struct_mat("gap_warn")
 	for edge: float in [half, -half]:
 		var strip := MeshInstance3D.new()
-		var sm := BoxMesh.new()
-		sm.size = Vector3(TrackConfig.TRACK_WIDTH, 0.07, 0.4)
-		strip.mesh = sm
+		strip.mesh = _get_box(Vector3(TrackConfig.TRACK_WIDTH, 0.07, 0.4))
 		strip.position = Vector3(0.0, y_off + 0.54, edge)
 		strip.material_override = warn_mat
 		seg.add_child(strip)
 		for sx: float in [-1.0, 1.0]:
 			var px: float = sx * (TrackConfig.TRACK_WIDTH / 2.0 - 0.7)
 			var post := MeshInstance3D.new()
-			var pm := BoxMesh.new()
-			pm.size = Vector3(0.3, 2.4, 0.3)
-			post.mesh = pm
+			post.mesh = _get_box(Vector3(0.3, 2.4, 0.3))
 			post.position = Vector3(px, y_off + 1.2, edge)
 			post.material_override = warn_mat
 			seg.add_child(post)
@@ -976,6 +942,7 @@ func _add_gap_warnings(seg: Node3D, y_off: float) -> void:
 	lbl.shaded = false
 	lbl.position = Vector3(0.0, y_off + 2.8, 0.0)
 	seg.add_child(lbl)
+
 
 ## 出生安全区判定：前 3 段不生成任何可交互物。
 func _is_safe_zone(world_z: float) -> bool:
@@ -999,18 +966,14 @@ func _add_safe_zone_decor(seg: Node3D, y_off: float) -> void:
 		var x := TrackConfig.lane_x(i)
 		for lz: float in [-8.0, -4.0, 0.0]:
 			var plate := MeshInstance3D.new()
-			var pm := BoxMesh.new()
-			pm.size = Vector3(1.4, 0.02, 0.7)
-			plate.mesh = pm
+			plate.mesh = _get_box(Vector3(1.4, 0.02, 0.7))
 			plate.position = Vector3(x, y_off + 0.51, lz)
 			plate.material_override = plate_mat
 			seg.add_child(plate)
 	for az: float in [-7.0, -2.0]:
 		for side: float in [-1.0, 1.0]:
 			var wing := MeshInstance3D.new()
-			var wm := BoxMesh.new()
-			wm.size = Vector3(1.8, 0.02, 0.5)
-			wing.mesh = wm
+			wing.mesh = _get_box(Vector3(1.8, 0.02, 0.5))
 			wing.position = Vector3(side * 0.8, y_off + 0.52, az + 0.6)
 			wing.rotation.y = -side * 0.6435
 			wing.material_override = arrow_mat
@@ -1178,16 +1141,12 @@ func _spawn_stairs(seg: Node3D, lane: int) -> void:
 		col.position = Vector3(TrackConfig.lane_x(lane), center_y, cz)
 		step.add_child(col)
 		var body := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(step_w, box_h, tread)
-		body.mesh = bm
+		body.mesh = _get_box(Vector3(step_w, box_h, tread))
 		body.position = Vector3(TrackConfig.lane_x(lane), center_y, cz)
 		body.material_override = _get_stair_body_mat()
 		step.add_child(body)
 		var edge := MeshInstance3D.new()
-		var em := BoxMesh.new()
-		em.size = Vector3(step_w + 0.14, 0.09, tread + 0.1)
-		edge.mesh = em
+		edge.mesh = _get_box(Vector3(step_w + 0.14, 0.09, tread + 0.1))
 		edge.position = Vector3(TrackConfig.lane_x(lane), surface_y + top_h + 0.03, cz)
 		edge.material_override = _get_block_edge_mat()
 		step.add_child(edge)
@@ -1212,16 +1171,12 @@ func _spawn_platform(seg: Node3D, lane: int) -> void:
 	col.position = Vector3(TrackConfig.lane_x(lane), center_y, 0.0)
 	plat.add_child(col)
 	var body := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(pw, box_h, pd)
-	body.mesh = bm
+	body.mesh = _get_box(Vector3(pw, box_h, pd))
 	body.position = Vector3(TrackConfig.lane_x(lane), center_y, 0.0)
 	body.material_override = _get_platform_body_mat()
 	plat.add_child(body)
 	var edge := MeshInstance3D.new()
-	var em := BoxMesh.new()
-	em.size = Vector3(pw + 0.2, 0.1, pd + 0.2)
-	edge.mesh = em
+	edge.mesh = _get_box(Vector3(pw + 0.2, 0.1, pd + 0.2))
 	edge.position = Vector3(TrackConfig.lane_x(lane), surface_y + ph + 0.04, 0.0)
 	edge.material_override = _get_block_edge_mat()
 	plat.add_child(edge)
@@ -1245,15 +1200,11 @@ func _spawn_barrier(seg: Node3D, lane: int) -> void:
 	col.shape = shape
 	area.add_child(col)
 	var vis := MeshInstance3D.new()
-	var m := BoxMesh.new()
-	m.size = Vector3(1.7, h, 1.7)
-	vis.mesh = m
+	vis.mesh = _get_box(Vector3(1.7, h, 1.7))
 	vis.material_override = _get_barrier_mat()
 	area.add_child(vis)
 	var stripe := MeshInstance3D.new()
-	var sm := BoxMesh.new()
-	sm.size = Vector3(1.72, 0.25, 1.72)
-	stripe.mesh = sm
+	stripe.mesh = _get_box(Vector3(1.72, 0.25, 1.72))
 	# 黄色警示条：与基线一致，横贯高栏上部（距顶面 0.3 米），提示「这是墙，跳不过去」。
 	stripe.position = Vector3(0.0, h / 2.0 - 0.3, 0.0)
 	stripe.material_override = _get_stripe_mat()
@@ -1272,19 +1223,13 @@ func _spawn_hurdle(seg: Node3D, lane: int) -> void:
 	col.shape = shape
 	area.add_child(col)
 	var bar := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(1.7, 0.18, 0.18)
-	bar.mesh = bm
+	bar.mesh = _get_box(Vector3(1.7, 0.18, 0.18))
 	bar.position = Vector3(0.0, 0.3, 0.0)
 	bar.material_override = _mat(Color(1.0, 0.8, 0.1))
 	area.add_child(bar)
 	for sx: float in [-0.7, 0.7]:
 		var post := MeshInstance3D.new()
-		var pm := CylinderMesh.new()
-		pm.top_radius = 0.08
-		pm.bottom_radius = 0.08
-		pm.height = 0.6
-		post.mesh = pm
+		post.mesh = _get_hurdle_post_mesh()
 		post.position = Vector3(sx, 0.0, 0.0)
 		post.material_override = _mat(Color(0.2, 0.2, 0.2))
 		area.add_child(post)
@@ -1298,6 +1243,65 @@ func _mat(col: Color) -> StandardMaterial3D:
 	m.albedo_color = col
 	m.roughness = 0.6
 	_mat_cache[col] = m
+	return m
+
+## 取一份共享盒体网格（按尺寸缓存）。调用方只读，不得改写返回的网格。
+func _get_box(size: Vector3) -> BoxMesh:
+	var cached: BoxMesh = _box_cache.get(size, null)
+	if cached != null:
+		return cached
+	var b := BoxMesh.new()
+	b.size = size
+	_box_cache[size] = b
+	return b
+
+## 廊柱顶灯球（半径 0.35 / 高 0.7）：全图共用一份网格。
+func _get_orb_mesh() -> SphereMesh:
+	if _orb_mesh != null:
+		return _orb_mesh
+	_orb_mesh = SphereMesh.new()
+	_orb_mesh.radius = 0.35
+	_orb_mesh.height = 0.7
+	return _orb_mesh
+
+## 低栏立柱（半径 0.08 / 高 0.6）：全图共用一份网格。
+func _get_hurdle_post_mesh() -> CylinderMesh:
+	if _hurdle_post_mesh != null:
+		return _hurdle_post_mesh
+	_hurdle_post_mesh = CylinderMesh.new()
+	_hurdle_post_mesh.top_radius = 0.08
+	_hurdle_post_mesh.bottom_radius = 0.08
+	_hurdle_post_mesh.height = 0.6
+	return _hurdle_post_mesh
+
+## 结构件共享材质（按用途缓存，颜色一律取地图主题色 accent）。
+## 这些材质创建后从不被改写（受击闪红只发生在角色身上），共享不会串色。
+func _get_struct_mat(key: String) -> StandardMaterial3D:
+	var cached: StandardMaterial3D = _struct_mat_cache.get(key, null)
+	if cached != null:
+		return cached
+	var m := StandardMaterial3D.new()
+	match key:
+		"rail":
+			m.albedo_color = accent
+			m.emission = accent
+			m.emission_energy = 0.6
+		"pillar":
+			m.albedo_color = Color(0.1, 0.25, 0.35)
+			m.emission = accent
+			m.emission_energy = 0.5
+		"orb":
+			m.albedo_color = accent
+			m.emission = accent
+			m.emission_energy = 0.8
+		"gap_warn":
+			m.albedo_color = Color(1.0, 0.25, 0.15)
+			m.emission = Color(1.0, 0.15, 0.05)
+			m.emission_energy = 1.4
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_:
+			m.albedo_color = accent
+	_struct_mat_cache[key] = m
 	return m
 
 ## 跑道表面材质（每张地图一份）：颜色与贴图都由地图决定，全段完全一致。
@@ -1488,9 +1492,7 @@ func _spawn_rotor(seg: Node3D) -> void:
 	arm.name = "arm"
 	var len := TrackConfig.TRACK_WIDTH / 2.0 - 0.5
 	var beam := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(len, 0.6, 0.6)
-	beam.mesh = bm
+	beam.mesh = _get_box(Vector3(len, 0.6, 0.6))
 	beam.position = Vector3(len / 2.0, 0.0, 0.0)
 	beam.material_override = _mat(Color(0.9, 0.3, 0.4))
 	arm.add_child(beam)
@@ -1517,9 +1519,7 @@ func _build_obstacle_visual(obs: Node3D, col: Color, w: float, h: float, d: floa
 	area.add_child(c)
 	obs.add_child(area)
 	var vis := MeshInstance3D.new()
-	var m := BoxMesh.new()
-	m.size = Vector3(w, h, d)
-	vis.mesh = m
+	vis.mesh = _get_box(Vector3(w, h, d))
 	vis.material_override = _mat(col)
 	obs.add_child(vis)
 	area.body_entered.connect(_on_obstacle_hit.bind(area))

@@ -32,6 +32,9 @@ var _last_player_pos: Vector3 = Vector3.ZERO
 var _last_ms: int = 0
 ## 近景小品/地标共享材质缓存（按颜色 + 是否自发光）。
 var _near_mat_cache: Dictionary = {}
+## 沿路旗帜的共享材质（旗杆 / 旗面各一份；原先每面旗都 new 两份）。
+var _flag_pole_material: StandardMaterial3D
+var _flag_cloth_material: StandardMaterial3D
 ## 环境粒子（挂在玩家节点下，发射盒随玩家移动）。
 var _particles: CPUParticles3D
 
@@ -268,6 +271,24 @@ func _parts_for_kind(kind: String) -> Array:
 ## ------------------------------------------------------------------
 ## 沿路旗帜：每 FLAG_EVERY 段在一侧立一面，布料用地图主题色。
 ## ------------------------------------------------------------------
+## 旗杆材质：整局只有一种颜色，建一次复用（原先每面旗 new 一份）。
+func _flag_pole_mat() -> StandardMaterial3D:
+	if _flag_pole_material != null:
+		return _flag_pole_material
+	_flag_pole_material = StandardMaterial3D.new()
+	_flag_pole_material.albedo_color = Color(0.25, 0.20, 0.16)
+	_flag_pole_material.roughness = 0.8
+	return _flag_pole_material
+
+## 旗面材质：颜色取地图主题色 accent，整局只建一次。
+func _flag_cloth_mat() -> StandardMaterial3D:
+	if _flag_cloth_material != null:
+		return _flag_cloth_material
+	_flag_cloth_material = StandardMaterial3D.new()
+	_flag_cloth_material.albedo_color = accent
+	_flag_cloth_material.roughness = 0.7
+	return _flag_cloth_material
+
 func _add_flags(seg: Node3D, y_off: float) -> void:
 	var idx: int = int(seg.get_meta("seg_index", 0))
 	if idx == 0 or idx % DecorConfig.FLAG_EVERY != 0:
@@ -283,10 +304,7 @@ func _add_flags(seg: Node3D, y_off: float) -> void:
 	pole_data.set_instance_transform(0, Transform3D(Basis.IDENTITY, Vector3(px, y_off + pole_h / 2.0, 0.0)).scaled(Vector3(0.08, pole_h, 0.08)))
 	var pole := MultiMeshInstance3D.new()
 	pole.multimesh = pole_data
-	var pole_mat := StandardMaterial3D.new()
-	pole_mat.albedo_color = Color(0.25, 0.20, 0.16)
-	pole_mat.roughness = 0.8
-	pole.material_override = pole_mat
+	pole.material_override = _flag_pole_mat()
 	seg.add_child(pole)
 	# 旗帜布
 	var cloth_w := 1.2
@@ -298,10 +316,7 @@ func _add_flags(seg: Node3D, y_off: float) -> void:
 	cloth_data.set_instance_transform(0, Transform3D(Basis.IDENTITY, Vector3(px + side * cloth_w / 2.0, y_off + pole_h - cloth_h / 2.0, 0.0)).scaled(Vector3(cloth_w, cloth_h, 0.05)))
 	var cloth := MultiMeshInstance3D.new()
 	cloth.multimesh = cloth_data
-	var cloth_mat := StandardMaterial3D.new()
-	cloth_mat.albedo_color = accent
-	cloth_mat.roughness = 0.7
-	cloth.material_override = cloth_mat
+	cloth.material_override = _flag_cloth_mat()
 	seg.add_child(cloth)
 
 ## ------------------------------------------------------------------

@@ -17,7 +17,10 @@ extends Control
 
 const SemVerLib := preload("res://scripts/SemVer.gd")
 
-const DEFAULT_VERSION := "1.0.0"
+## 随包内置资源包（game.pck）的版本号：首次运行、没有 current.json 时用它作为本地版本。
+## 必须与主工程 project.godot 的 application/config/version 保持一致，否则页脚会显示错误版本，
+## 且预发布包会被远端正式清单判成「更旧」而触发无谓下载（SemVer 中 1.1.0-beta.1 > 1.0.1）。
+const DEFAULT_VERSION := "1.1.0-beta.1"
 const CURRENT_FILE := "current.json"
 const PACKS_DIR := "packs"
 const TEMP_DIR := ".update"
@@ -887,7 +890,7 @@ func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var window := get_window()
 	if window != null:
-		window.title = "英语刷题跑酷 · 启动器"
+		window.title = "英语刷题跑酷 · 启动器（测试版 1.1.0-beta.1）"
 
 	var background := ColorRect.new()
 	background.color = Color(0.06, 0.08, 0.13, 1.0)
@@ -907,7 +910,8 @@ func _build_ui() -> void:
 	margin.add_child(box)
 
 	var title := Label.new()
-	title.text = "英语刷题跑酷"
+	# 本包为测试版（Beta），启动器标题处直接标注，避免被当成正式版分发。
+	title.text = "英语刷题跑酷 · 测试版"
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
 	box.add_child(title)

@@ -19,6 +19,12 @@ const UiStyle = preload("res://ui/UiStyle.gd")
 ## 其余玩法、地图、背单词模式完全一致。
 const AI_TEACHER_ENABLED := false
 
+## 当前构建版本（测试版）：与 project.godot 的 application/config/version 保持一致，
+## 显示在首页右下角，便于测试者一眼确认拿到的是哪一个 beta 包。
+const APP_VERSION := "1.1.0-beta.1"
+## 发布通道文案，与版本号一起显示。
+const APP_CHANNEL := "测试版 Beta"
+
 var _selected: MapConfig
 var _cards: Array = []   # 元素: {"map": MapConfig, "panel": PanelContainer, "wide": bool}
 
@@ -286,6 +292,24 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	tip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_quiz_section.add_child(tip)
+
+	# 右下角版本水印：绝对定位、不进入 VBox 流式布局，避免挤压已排满的菜单。
+	# 刷题 / 背单词两种模式下都可见，明示当前是测试版构建。
+	var version_label := Label.new()
+	version_label.text = "v%s · %s" % [APP_VERSION, APP_CHANNEL]
+	version_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	version_label.anchor_left = 1.0
+	version_label.anchor_top = 1.0
+	version_label.anchor_right = 1.0
+	version_label.anchor_bottom = 1.0
+	version_label.offset_left = -300.0
+	version_label.offset_top = -28.0
+	version_label.offset_right = -14.0
+	version_label.offset_bottom = -8.0
+	version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	version_label.add_theme_font_size_override("font_size", 13)
+	version_label.add_theme_color_override("font_color", Color(0.62, 0.76, 0.92, 0.85))
+	add_child(version_label)
 
 	# 背单词模式内容区：与刷题模式同一个菜单场景内联切换（不弹窗）。
 	# 用 load 取脚本而不是全局类名：新增脚本在未经过编辑器扫描的机器上

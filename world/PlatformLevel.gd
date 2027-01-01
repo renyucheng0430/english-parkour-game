@@ -35,8 +35,16 @@ const GATE_TRIGGER_HALF_X: float = 7.0     # x 容差：平台半宽 4.5 + 贴�
 const GATE_TRIGGER_DEPTH: float = 5.5      # z 容差：平台半深 4.5 + 一帧步进余量
 const GATE_TRIGGER_HEIGHT: float = 4.5     # y 容差：站立约 0.9 ~ 跳跃最高约 2.8 + 余量
 
+# ---- 音乐化造型（纯视觉）----
+# 红线：碰撞体尺寸永远取 _platform_size 的原始值，平台中心 / 跳跃间隙 / 闸门判定 / 坠落复活全部不变。
+# 造型差异只落在「顶面板以下」的底座上，且底座永远不超出碰撞轮廓，
+# 因此不会出现「看得见却踩不到」的假边缘，公平性与既有难度曲线都不受影响。
+enum Shape { BLOCK, DRUM, VINYL, CLOUD, TIER, STAR }
+
 # 白底多色材质（顶面糖砖 / 装饰 / 彩旗共用，全关卡仅 1 份）
 static var _tile_mat: StandardMaterial3D = null
+# 顶面「拍点带」材质：音乐导演每帧按鼓点调 emission_energy，让整条赛道跟着节拍呼吸。
+static var _beat_mat: StandardMaterial3D = null
 
 
 func setup(pal: Dictionary, seed_value: int) -> void:
@@ -189,6 +197,31 @@ func _stand_pos(i: int) -> Vector3:
 	return Vector3(c.x, c.y + s.y * 0.5 + 1.2, c.z)
 
 
+## 平台造型：由 BGM 乐段角色 + 特殊平台（闸门 / 还原点 / 出生台）共同决定。
+## 闸门与还原点平台保持最干净的顶面（答题 / 复活时不希望造型干扰视线），一律用 BLOCK。
+func _platform_shape(i: int) -> int:
+	if i == 0 or i % CHECKPOINT_EVERY == 0:
+		return Shape.BLOCK
+	match MusicScore.role_at_platform(i):
+		"intro":
+			return Shape.CLOUD
+		"break":
+			return Shape.VINYL if i % 2 == 0 else Shape.CLOUD
+		"bridge":
+			return Shape.VINYL if i % 2 == 0 else Shape.STAR
+		"build":
+			return Shape.TIER
+		"verse":
+			return Shape.VINYL if i % 3 == 0 else Shape.BLOCK
+		"chorus":
+			return Shape.DRUM if i % 2 == 0 else Shape.STAR
+		"outro":
+			return Shape.STAR if i % 2 == 0 else Shape.CLOUD
+		_:
+			# 未识别的 role 一律退回最朴素的积木台，保证顶面清晰、不产生意外造型。
+			return Shape.BLOCK
+
+
 func _build_platform(i: int, center: Vector3, size: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.name = "Platform_%02d" % i
@@ -196,42 +229,280 @@ func _build_platform(i: int, center: Vector3, size: Vector3) -> void:
 	body.set_meta("platform_index", i)
 	add_child(body)
 
-	# 唯一可站立碰撞体
+	# 唯一可站立碰撞体：尺寸恒为 _platform_size(i)，与音乐化造型无关。
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
 	col.shape = box
 	body.add_child(col)
 
-	# 平台主体视觉：圆角糖果积木 + 叙事段糖色（低 emission，不过曝）。
-	# 段主色占主导、糖轮色少量点缀，既体现三段叙事又保留《蛋仔派对》的糖色变化。
+	var shape: int = _platform_shape(i)
+	var energy: float = MusicScore.energy_at_platform(i)
 	var body_col: Color = stage_color(i).lerp(PartyTheme.wheel(i), 0.22)
+	# 乐段能量 → 明度与冷暖：副歌更亮更暖、间奏/桥段更接近奶白（呼应“抽空”的听感），
+	# 但位移幅度控制得很小，保证平台仍是《蛋仔派对》的高饱和糖色，不会被洗白。
+	body_col = body_col.lerp(PartyTheme.CREAM, 0.05 + 0.10 * (1.0 - energy))
+	body_col = body_col.lerp(PartyTheme.STARLIGHT, 0.12 * energy)
+	# 颜色量化：连续插值会让 PartyTheme 材质缓存几乎全 miss（每平台多份唯一材质），
+	# 量化到 1/24 后同色平台共享同一份材质，显著减少 draw call 与常驻资源。
+	body_col = _quantize(body_col)
+
+	# 顶面板：厚度随能量 0.26~0.42 变化（副歌更厚更“实”），顶面高度恒等于碰撞顶面。
+	var slab_h: float = snappedf(clampf(0.26 + 0.16 * energy, 0.26, 0.42), 0.02)
+	_build_slab(body, size, slab_h, body_col)
+	_build_pedestal(body, size, slab_h, shape, i, body_col, energy)
+	_build_top_tiles(body, size, i, shape, energy)
+
+
+## 顶面板：覆盖整个碰撞截面的薄糖果板，是所有造型共同的“可行走面”。
+func _build_slab(body: StaticBody3D, size: Vector3, slab_h: float, col: Color) -> void:
 	var mesh := MeshInstance3D.new()
-	mesh.mesh = PartyTheme.bevel_box(size, 0.22)
-	mesh.material_override = PartyTheme.candy(body_col, 0.05)
+	mesh.mesh = PartyTheme.bevel_box(Vector3(size.x, slab_h, size.z), minf(0.18, slab_h * 0.45))
+	mesh.position = Vector3(0.0, size.y * 0.5 - slab_h * 0.5, 0.0)
+	mesh.material_override = PartyTheme.candy(col, 0.06)
 	body.add_child(mesh)
 
-	_build_top_tiles(body, size, i)
+
+## 底座：平台薄板以下的造型主体，决定平台剪影。
+## 所有部件都控制在碰撞轮廓以内（或明显低于顶面），保证不会诱导玩家踩空。
+func _build_pedestal(body: StaticBody3D, size: Vector3, slab_h: float,
+		shape: int, i: int, col: Color, energy: float) -> void:
+	var top: float = size.y * 0.5 - slab_h
+	var bot: float = -size.y * 0.5
+	var h: float = maxf(0.12, top - bot)
+	var w: float = minf(size.x, size.z)
+	var base_col: Color = col.lerp(PartyTheme.CREAM, 0.16)
+	var trim: Color = stage_color(i).lerp(PartyTheme.STARLIGHT, 0.35 + 0.35 * energy)
+
+	match shape:
+		Shape.DRUM:
+			# 鼓台：圆柱鼓身 + 底口喇叭（低音炮）+ 鼓圈 + 三只糖果脚。
+			var r: float = w * 0.5 - 0.45
+			_add_cylinder(body, r, r * 0.88, h * 0.76,
+				Vector3(0.0, bot + h * 0.38, 0.0), base_col, 24)
+			_add_cylinder(body, r * 0.95, r * 1.22, h * 0.24,
+				Vector3(0.0, bot + h * 0.12, 0.0), base_col.lerp(PartyTheme.CREAM, 0.30), 24)
+			_add_torus(body, r * 0.96, 0.10, Vector3(0.0, top - 0.10, 0.0), trim)
+			for k in 3:
+				var a: float = TAU * float(k) / 3.0 + 0.4
+				_add_sphere(body, 0.16, Vector3(cos(a) * r * 0.62, bot + 0.10, sin(a) * r * 0.62), trim)
+		Shape.VINYL:
+			# 唱片台：厚圆盘 + 下方三圈发光纹环 + 中心轴，像悬浮的唱片机。
+			var r2: float = w * 0.5 - 0.30
+			_add_cylinder(body, r2, r2, h * 0.55, Vector3(0.0, top - h * 0.275, 0.0), base_col, 32)
+			_add_cylinder(body, 0.10, 0.10, h * 0.70, Vector3(0.0, bot + h * 0.42, 0.0), trim, 10)
+			for g in 3:
+				var gr: float = r2 * (0.82 - 0.22 * float(g))
+				_add_torus(body, gr, 0.045, Vector3(0.0, bot + 0.16 + 0.20 * float(g), 0.0), trim)
+		Shape.CLOUD:
+			# 云台：底部一团团奶白/奶粉云球，把平台“托”在云海上；云球半径逐层递减。
+			for p in _cloud_puffs(w):
+				var rad: float = float(p.z)
+				_add_sphere(body, rad, Vector3(float(p.x), bot + h * float(p.y), 0.0),
+					PartyTheme.CREAM if float(p.z) > 0.0 else PartyTheme.STRAWBERRY.lerp(PartyTheme.WHITE, 0.55))
+		Shape.TIER:
+			# 阶梯台：三层自上而下收窄的糖砖，呼应“蓄势”段一层层往上爬的听感。
+			var heights: Array[float] = [0.46, 0.32, 0.22]
+			var insets: Array[float] = [0.55, 1.30, 2.05]
+			var y: float = top
+			for t in 3:
+				var th: float = h * heights[t]
+				var tw: float = maxf(0.85, w - insets[t])
+				_add_box(body, Vector3(tw, th, tw), 0.12,
+					Vector3(0.0, y - th * 0.5, 0.0),
+					base_col.lerp(PartyTheme.CREAM, 0.08 * float(t)))
+				y -= th
+		Shape.STAR:
+			# 星片台：四棱倒锥（棱台）+ 底部发光星环，后段“星河未来”的标志造型。
+			var circ: float = w * 0.67
+			var cone := CylinderMesh.new()
+			cone.top_radius = circ
+			cone.bottom_radius = w * 0.20
+			cone.height = h
+			cone.radial_segments = 4
+			var mi := _add_mesh(body, cone, Vector3(0.0, bot + h * 0.5, 0.0), base_col)
+			mi.rotation.y = PI * 0.25
+			_add_torus(body, w * 0.20, 0.06, Vector3(0.0, bot + 0.12, 0.0), trim)
+		_:
+			# 积木台（默认）：内收的厚糖砖 + 底部一圈浅色糖线，避免大块底座显得笨重。
+			_add_box(body, Vector3(size.x - 0.55, h, size.z - 0.55), 0.22,
+				Vector3(0.0, bot + h * 0.5, 0.0), base_col)
+			_add_box(body, Vector3(w - 0.35, 0.14, w - 0.35), 0.06,
+				Vector3(0.0, bot + 0.10, 0.0), trim)
 
 
-## 顶面糖砖：每个平台仅 1 个 MultiMesh（2×2 或 3×3 浅色薄片）。
-func _build_top_tiles(body: StaticBody3D, size: Vector3, i: int) -> void:
-	var grid: int = 2 + (i % 2)
-	var tile: float = (minf(size.x, size.z) - 0.8) / float(grid)
-	var tile_mesh: ArrayMesh = PartyTheme.bevel_box(Vector3(tile, 0.06, tile), 0.03)
+## 云台云球参数表：x 横向偏移（按宽度比例）、y 高度比例、z 半径（负值表示粉色云）。
+## 半径均 < 平台半宽，云球只在碰撞轮廓正下方，不会被误认为可站立边缘。
+func _cloud_puffs(w: float) -> Array[Vector3]:
+	var s: float = w * 0.5
+	return [
+		Vector3(0.0, 0.42, s * 0.34),
+		Vector3(-s * 0.42, 0.30, s * 0.24),
+		Vector3(s * 0.40, 0.26, s * 0.21),
+		Vector3(-s * 0.18, 0.12, -s * 0.18),
+		Vector3(s * 0.22, 0.08, -s * 0.15),
+	]
+
+
+## 颜色量化到 1/24，让相同色值的平台复用同一份 PartyTheme 材质缓存。
+static func _quantize(c: Color) -> Color:
+	var steps: float = 24.0
+	return Color(roundf(c.r * steps) / steps, roundf(c.g * steps) / steps,
+		roundf(c.b * steps) / steps, 1.0)
+
+
+# ---- 底座部件小工具（共享 candy 材质缓存，避免每件新建材质）----
+
+func _add_mesh(parent: Node3D, mesh: Mesh, pos: Vector3, col: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.material_override = PartyTheme.candy(col, 0.05)
+	parent.add_child(mi)
+	return mi
+
+
+func _add_box(parent: Node3D, dim: Vector3, bevel: float, pos: Vector3, col: Color) -> MeshInstance3D:
+	return _add_mesh(parent, PartyTheme.bevel_box(dim, bevel), pos, col)
+
+
+func _add_cylinder(parent: Node3D, top_r: float, bottom_r: float, height: float,
+		pos: Vector3, col: Color, segs: int = 20) -> MeshInstance3D:
+	var cm := CylinderMesh.new()
+	cm.top_radius = top_r
+	cm.bottom_radius = bottom_r
+	cm.height = height
+	cm.radial_segments = segs
+	return _add_mesh(parent, cm, pos, col)
+
+
+func _add_torus(parent: Node3D, radius: float, tube: float, pos: Vector3, col: Color) -> MeshInstance3D:
+	var tm := TorusMesh.new()
+	tm.inner_radius = maxf(0.05, radius - tube)
+	tm.outer_radius = radius + tube
+	tm.ring_segments = 32
+	tm.rings = 8
+	return _add_mesh(parent, tm, pos, col)
+
+
+func _add_sphere(parent: Node3D, radius: float, pos: Vector3, col: Color) -> MeshInstance3D:
+	var sm := SphereMesh.new()
+	sm.radius = radius
+	sm.height = radius * 2.0
+	sm.radial_segments = 10
+	sm.rings = 6
+	return _add_mesh(parent, sm, pos, col)
+
+
+## 顶面糖砖：形态随造型与乐段能量变化（网格 2×2~4×4 / 唱片纹 / 鼓面辐射纹）。
+## 全部贴片都平铺在碰撞顶面以内，不改变站立高度。
+func _build_top_tiles(body: StaticBody3D, size: Vector3, i: int, shape: int, energy: float) -> void:
+	var inner: float = minf(size.x, size.z)
 	var top_y: float = size.y * 0.5 + 0.03
-	var step: float = tile + 0.06
+	var base: Color = stage_color(i)
 	var xforms: Array[Transform3D] = []
 	var cols: Array[Color] = []
-	var k: int = 0
-	for gx in range(grid):
-		for gz in range(grid):
-			var px: float = (float(gx) - float(grid - 1) * 0.5) * step
-			var pz: float = (float(gz) - float(grid - 1) * 0.5) * step
-			xforms.append(Transform3D(Basis.IDENTITY, Vector3(px, top_y, pz)))
-			cols.append(stage_color(i).lerp(PartyTheme.wheel(i + k), 0.45))
-			k += 1
-	body.add_child(_color_mm(tile_mesh, xforms, cols, _tile_material()))
+	var grid_tile: float = 0.0
+
+	# 有专属纹样的平台先铺一层整面糖色底片，避免纹样之间露出奶白面板、
+	# 俯视时只剩一块白板（底片在碰撞顶面以内，不改变站立高度）。
+	if shape == Shape.VINYL or shape == Shape.DRUM or shape == Shape.STAR or shape == Shape.TIER:
+		_add_tile_rect(xforms, cols, Vector2(inner * 0.92, inner * 0.92), 0.0,
+			Vector3(0.0, top_y, 0.0), base.lerp(PartyTheme.CREAM, 0.30), i)
+
+	match shape:
+		Shape.VINYL:
+			# 唱片纹：中心标签 + 两圈环状刻度，读取的是“转盘”的视觉。
+			_add_tile_disc(xforms, cols, Vector3.ZERO, inner * 0.26, top_y,
+				base.lerp(PartyTheme.LAVENDER, 0.55), i)
+			for g in 10:
+				var a: float = TAU * float(g) / 10.0
+				var p := Vector3(cos(a) * inner * 0.31, top_y, sin(a) * inner * 0.31)
+				_add_tile_disc(xforms, cols, p, inner * 0.10, top_y,
+					base.lerp(PartyTheme.GRAPE, 0.48), i + g)
+			for g in 16:
+				var a2: float = TAU * float(g) / 16.0 + 0.19
+				var p2 := Vector3(cos(a2) * inner * 0.42, top_y, sin(a2) * inner * 0.42)
+				_add_tile_disc(xforms, cols, p2, inner * 0.075, top_y,
+					base.lerp(PartyTheme.SKY, 0.50), i + g)
+		Shape.DRUM:
+			# 鼓面：中心鼓皮 + 一圈辐射状拍点，踩上去像踩在鼓面上。
+			_add_tile_disc(xforms, cols, Vector3.ZERO, inner * 0.34, top_y,
+				base.lerp(PartyTheme.LEMON, 0.55), i)
+			for g in 12:
+				var a: float = TAU * float(g) / 12.0
+				var p := Vector3(cos(a) * inner * 0.40, top_y, sin(a) * inner * 0.40)
+				_add_tile_disc(xforms, cols, p, inner * 0.085, top_y,
+					base.lerp(PartyTheme.wheel(i + g), 0.70), i + g)
+		Shape.STAR:
+			# 星片：中心圆盘 + 四向斜纹 + 四角星点，俯视时最易辨认的类型。
+			_add_tile_disc(xforms, cols, Vector3.ZERO, inner * 0.24, top_y,
+				base.lerp(PartyTheme.STARLIGHT, 0.55), i)
+			for d in 4:
+				var ang: float = TAU * float(d) / 4.0 + PI * 0.25
+				_add_tile_rect(xforms, cols, Vector2(inner * 0.11, inner * 0.34), ang,
+					Vector3(0.0, top_y, 0.0), base.lerp(PartyTheme.SKY, 0.45), i + d)
+			for q in 4:
+				var sx: float = -1.0 if q % 2 == 0 else 1.0
+				var sz: float = -1.0 if q < 2 else 1.0
+				_add_tile_disc(xforms, cols,
+					Vector3(sx * inner * 0.34, top_y, sz * inner * 0.34), inner * 0.12, top_y,
+					base.lerp(PartyTheme.LEMON, 0.55), i + q)
+		Shape.TIER:
+			# 阶梯：三条横向糖带，呼应“一层层往上爬”的蓄势段。
+			for b in 3:
+				_add_tile_rect(xforms, cols, Vector2(inner * 0.84, inner * 0.14), 0.0,
+					Vector3(0.0, top_y, (float(b) - 1.0) * inner * 0.21),
+					base.lerp(PartyTheme.wheel(i + b), 0.62), i + b)
+		_:
+			# 常规网格：疏密由乐段能量决定（2×2 最疏 → 4×4 最密），棋盘格提亮强拍块。
+			var grid: int = 2 + int(round(energy * 2.0))
+			var tile: float = (inner - 0.8) / float(grid)
+			var step: float = tile + 0.06
+			var k: int = 0
+			for gx in range(grid):
+				for gz in range(grid):
+					var px: float = (float(gx) - float(grid - 1) * 0.5) * step
+					var pz: float = (float(gz) - float(grid - 1) * 0.5) * step
+					xforms.append(Transform3D(Basis.IDENTITY, Vector3(px, top_y, pz)))
+					var c: Color = base.lerp(PartyTheme.wheel(i + k), 0.58)
+					if (gx + gz) % 2 == 0:
+						c = c.lerp(PartyTheme.CREAM, 0.08 + 0.10 * energy)
+					cols.append(c)
+					k += 1
+			grid_tile = tile
+
+	if xforms.is_empty():
+		return
+	if grid_tile <= 0.0:
+		# 非网格造型：统一用 1×1 的高倒角薄片，再由实例缩放 / 旋转成圆片、斜纹、糖带。
+		# 真圆盘：用 18 边薄圆柱（bevel_box 在 0.06 薄片上无法做出圆角，会退化成方片）。
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.5
+		disc.bottom_radius = 0.5
+		disc.height = 0.06
+		disc.radial_segments = 18
+		disc.rings = 1
+		body.add_child(_color_mm(disc, xforms, cols, _tile_material()))
+	else:
+		var grid_mesh: ArrayMesh = PartyTheme.bevel_box(Vector3(grid_tile, 0.06, grid_tile), 0.03)
+		body.add_child(_color_mm(grid_mesh, xforms, cols, _tile_material()))
+
+
+## 圆形糖片：用一个「1×1 薄片 + 实例缩放」近似圆片，避免为每片生成独立圆柱网格。
+func _add_tile_disc(xforms: Array[Transform3D], cols: Array[Color], pos: Vector3,
+		diameter: float, top_y: float, col: Color, wheel_i: int) -> void:
+	var basis := Basis.IDENTITY.scaled(Vector3(diameter, 1.0, diameter))
+	xforms.append(Transform3D(basis, Vector3(pos.x, top_y, pos.z)))
+	cols.append(col.lerp(PartyTheme.wheel(wheel_i), 0.12))
+
+
+## 矩形糖片（可绕 Y 旋转）：用于星片斜纹 / 阶梯横带。
+func _add_tile_rect(xforms: Array[Transform3D], cols: Array[Color], size_xz: Vector2,
+		rot_y: float, pos: Vector3, col: Color, wheel_i: int) -> void:
+	var basis := Basis.IDENTITY.rotated(Vector3.UP, rot_y).scaled(Vector3(size_xz.x, 1.0, size_xz.y))
+	xforms.append(Transform3D(basis, Vector3(pos.x, pos.y, pos.z)))
+	cols.append(col.lerp(PartyTheme.wheel(wheel_i), 0.12))
 
 
 ## 全关卡共享装饰：四角糖球（大平台）+ 每 8 平台一排彩旗。各用 1 个 MultiMesh，无碰撞。
@@ -280,6 +551,52 @@ func _build_shared_decor() -> void:
 	var flags := _color_mm(flag_mesh, flag_xforms, flag_cols, _tile_material())
 	flags.name = "BuntingFlags"
 	add_child(flags)
+
+	_build_beat_strips()
+	_build_under_halos()
+
+
+## 顶面「拍点带」：每座平台近 / 远边各一条细发光糖条，音乐导演按鼓点统一调亮度，
+## 让整条赛道随节拍呼吸（单个 MultiMesh，96 个实例，仅 1 个 draw call）。
+func _build_beat_strips() -> void:
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE
+	var xforms: Array[Transform3D] = []
+	var cols: Array[Color] = []
+	for i in range(PLATFORM_COUNT):
+		var c: Vector3 = _platform_centers[i]
+		var s: Vector3 = _platform_size(i)
+		var top_y: float = c.y + s.y * 0.5 + 0.045
+		var width: float = maxf(1.2, s.x * 0.74)
+		for sz: float in [-1.0, 1.0]:
+			var p := Vector3(c.x, top_y, c.z + sz * (s.z * 0.5 - 0.85))
+			xforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(width, 0.05, 0.14)), p))
+			cols.append(stage_color(i).lerp(PartyTheme.CREAM, 0.25))
+	var mmi := _color_mm(box, xforms, cols, beat_material())
+	mmi.name = "BeatStrips"
+	add_child(mmi)
+
+
+## 平台底部光环：每座平台下方一圈细发光环，像唱片机的悬浮环，
+## 让平台在云海/星河里有“被音乐托起”的层次（1 个 MultiMesh）。
+func _build_under_halos() -> void:
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.46
+	torus.outer_radius = 0.50
+	torus.ring_segments = 32
+	torus.rings = 6
+	var xforms: Array[Transform3D] = []
+	var cols: Array[Color] = []
+	for i in range(PLATFORM_COUNT):
+		var c: Vector3 = _platform_centers[i]
+		var s: Vector3 = _platform_size(i)
+		var scale: float = minf(s.x, s.z) * 0.92
+		var p := Vector3(c.x, c.y - s.y * 0.5 - 0.55, c.z)
+		xforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * scale), p))
+		cols.append(stage_color(i).lerp(PartyTheme.STARLIGHT, 0.30 + 0.35 * MusicScore.energy_at_platform(i)))
+	var mmi := _color_mm(torus, xforms, cols, beat_material())
+	mmi.name = "UnderHalos"
+	add_child(mmi)
 
 
 func _place_gate(i: int) -> void:
@@ -358,8 +675,28 @@ static func _tile_material() -> StandardMaterial3D:
 	if _tile_mat == null:
 		var dup := PartyTheme.candy(Color.WHITE, 0.04).duplicate() as StandardMaterial3D
 		dup.vertex_color_use_as_albedo = true
+		# 顶面糖片走无光照：本作是高亮糖果世界（环境光 0.48 + 主光 0.9），
+		# 受光材质会把马卡龙色整体推到 1.0 后过曝成白色，平台类型就分不出来了。
+		# 无光照直接输出顶点色，既保住糖色辨识度，也避免顶面比周围更亮。
+		dup.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dup.disable_receive_shadows = true
 		_tile_mat = dup
 	return _tile_mat
+
+
+## 拍点带 / 底部光环共用材质：白底 + 顶点色，自发光强度由音乐导演按鼓点实时驱动。
+## 全关卡只有 1 份，director 改一次就整条赛道一起呼吸。
+static func beat_material() -> StandardMaterial3D:
+	if _beat_mat == null:
+		var dup := PartyTheme.candy(Color.WHITE, 0.10).duplicate() as StandardMaterial3D
+		dup.vertex_color_use_as_albedo = true
+		# 同样走无光照：拍点带 / 底部光环需要在高亮场景里保持糖色可见，
+		# 亮度由音乐导演改 albedo_color 统一驱动（1 份材质 ＝ 全关卡一起呼吸）。
+		dup.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dup.disable_receive_shadows = true
+		dup.albedo_color = Color(0.90, 0.90, 0.90)
+		_beat_mat = dup
+	return _beat_mat
 
 
 static func _color_mm(mesh: Mesh, xforms: Array[Transform3D], cols: Array[Color], mat: StandardMaterial3D) -> MultiMeshInstance3D:

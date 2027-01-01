@@ -21,14 +21,14 @@ Godot 4 平台跳跃 + 英语单词答题游戏，含多地图、剧情、词包
 ## AI 英语老师（云端 HTTP 服务）
 
 - 服务基址 `https://englishaiteacher.traesite.cn`，模型 `english-teacher`，OpenAI chat.completion 兼容；服务端自带「小英老师」人设，只取最后一条 `role=user`。
-- 游戏内入口：首页右上角「AI 英语老师」胶囊按钮（1280×720 与 1440p 都不遮挡地图卡片），点击在现有标签容器内新开「AI 老师」标签页（快捷键 Ctrl+4），不是弹窗 / 全屏覆盖。切走再切回，会话保持。
+- 游戏内入口：首页右上角「AI 英语老师」胶囊按钮（1280×720 与 1440p 都不遮挡地图卡片），点击在现有标签容器内新开「AI 老师」标签页（快捷键 Ctrl+4），不是弹窗 / 全屏覆盖。切走再切回，会话保持（关闭该标签页则会话结束）。
 - 网络封装：[EnglishTeacherClient.gd](autoloads/EnglishTeacherClient.gd)（autoload 单例）。已处理：
   - `POST /v1/chat/completions` 仅此处需要 `Authorization: Bearer <KEY>`；`GET /health` / `GET /v1/models` 不需要鉴权；
   - 客户端 40 秒超时（HTTPRequest.timeout + 单调时钟兜底，网关约 30 秒超时）；
-  - 503 `model_warming`：显示「老师正在准备中…」及下载进度，轮询 `GET /health`，模型 `loaded=true` 后自动续发；按 `retry_after_seconds` 重试，最多 30 次；
+  - 503 `model_warming`：显示「老师正在准备中…」及下载进度，轮询 `GET /health`，模型 `loaded=true` 后自动续发；按 `retry_after_seconds` 重试，最多 30 次（非 `model_warming` 的 503 直接给提示，不会拖进轮询）；
   - 504 `request_timeout`：`max_tokens` 160 → 96 重试一次，仍失败返回「老师想得有点久，请再说一次～」；
   - 串行队列：服务单序列推理，客户端同一时刻只发一个对话请求，其余排队；
-  - `content` 统一 `strip_edges()`；空回复 / `finish_reason=length` 截断都有兜底文案；
+  - `content` 统一 `strip_edges()`；空回复先补一句 `。Answer in one short sentence.` 并用 96 tokens 重试一次（实测部分中文短句会让模型跑飞返回空），仍为空 / `finish_reason=length` 截断再给兜底文案；
   - 可选代理：若系统设置了 `HTTPS_PROXY` / `HTTP_PROXY` 会自动走代理，`127.0.0.1` / `localhost` 始终直连。
 
 ### API Key 配置（不要提交到仓库）

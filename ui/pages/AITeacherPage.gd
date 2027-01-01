@@ -27,6 +27,8 @@ var _new_chat_btn: Button
 var _job_id: int = -1
 var _busy: bool = false
 var _config_notice_shown: bool = false
+## 页面正在销毁（_exit_tree 起）：回调一律不再碰界面。
+var _closing: bool = false
 
 func _ready() -> void:
 	_build_background()
@@ -87,6 +89,9 @@ func _build_ui() -> void:
 
 	_status = Label.new()
 	_status.text = ""
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size = Vector2(0, 0)
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.add_theme_font_size_override("font_size", 14)
 	_status.add_theme_color_override("font_color", Color(0.66, 0.76, 0.92))
 	root.add_child(_status)
@@ -269,7 +274,7 @@ func _send_question(text: String) -> void:
 	_job_id = EnglishTeacherClient.ask(text)
 
 func _on_reply_ready(job_id: int, text: String, meta: Dictionary) -> void:
-	if job_id != _job_id:
+	if _closing or job_id != _job_id:
 		return
 	_busy = false
 	_send.disabled = false
@@ -282,7 +287,7 @@ func _on_reply_ready(job_id: int, text: String, meta: Dictionary) -> void:
 	_input.grab_focus()
 
 func _on_request_failed(job_id: int, message: String, _meta: Dictionary) -> void:
-	if job_id != _job_id:
+	if _closing or job_id != _job_id:
 		return
 	_busy = false
 	_send.disabled = false
@@ -297,12 +302,17 @@ func _on_status_changed(job_id: int, text: String, _progress: Dictionary) -> voi
 		return
 	_set_status(text)
 
+## 是否已经拿到过一次真实健康结果（用于区分「检测中」与「老师在线」）。
+var _health_known: bool = false
+
 func _on_health_updated(health: Dictionary) -> void:
 	if health.is_empty():
+		_health_known = false
 		_service.text = "服务状态未知"
 		_service.add_theme_color_override("font_color", Color(0.76, 0.68, 0.56))
 		return
 	var loaded := bool(health.get("loaded", false))
+	_health_known = loaded
 	if loaded:
 		_service.text = "● 老师在线"
 		_service.add_theme_color_override("font_color", Color(0.52, 0.96, 0.72))
@@ -338,8 +348,13 @@ func _refresh_config_state() -> void:
 	_send.disabled = not configured or _busy
 	_reload_btn.visible = not configured
 	if configured:
-		_service.text = "● 老师在线"
-		_service.add_theme_color_override("font_color", Color(0.52, 0.96, 0.72))
+		# 配好 key 不等于在线：等 health_updated 回来再显示「老师在线」。
+		if _health_known:
+			_service.text = "● 老师在线"
+			_service.add_theme_color_override("font_color", Color(0.52, 0.96, 0.72))
+		else:
+			_service.text = "● 检测中…"
+			_service.add_theme_color_override("font_color", Color(0.72, 0.86, 0.96))
 		if _status.text.begins_with("未配置"):
 			_set_status("")
 		return
@@ -375,7 +390,8 @@ func _on_comment_study() -> void:
 func _on_quick_words() -> void:
 	if _busy:
 		return
-	_send_question("请用简单英语带我复习 5 个六年级常用单词，每个词给一个例句。")
+	# 只问 2 个词：服务端 max_tokens 上限 160，问 5 个词必然被截断。
+	_send_question("请用简单英语教我 2 个六年级常用单词，每个词给一个例句。")
 
 func _on_focus_grammar() -> void:
 	if _busy:
@@ -384,9 +400,12 @@ func _on_focus_grammar() -> void:
 	_input.grab_focus()
 
 func _on_new_chat() -> void:
-	if _job_id >= 0:
-		EnglishTeacherClient.cancel(_job_id)
-		_job_id = -1
+	# 先把 _job_id 清掉再 cancel：cancel 会同步触发 request_failed，
+	# 否则会先冒出一条「已取消这次提问」气泡再被清空（可见闪烁）。
+	var id := _job_id
+	_job_id = -1
+	if id >= 0:
+		EnglishTeacherClient.cancel(id)
 	_busy = false
 	_send.disabled = not EnglishTeacherClient.is_configured()
 	_input.editable = EnglishTeacherClient.is_configured()
@@ -526,7 +545,19 @@ func _set_status(text: String) -> void:
 ## ── 壳层回调 ──────────────────────────────────────────────────────
 
 ## 标签页被关闭时取消还在排队的提问，避免占用服务的串行队列。
+## 先断信号再取消，避免 cancel() 触发的回调打到正在销毁的界面。
 func _exit_tree() -> void:
+	_closing = true
+	if EnglishTeacherClient.reply_ready.is_connected(_on_reply_ready):
+		EnglishTeacherClient.reply_ready.disconnect(_on_reply_ready)
+	if EnglishTeacherClient.request_failed.is_connected(_on_request_failed):
+		EnglishTeacherClient.request_failed.disconnect(_on_request_failed)
+	if EnglishTeacherClient.status_changed.is_connected(_on_status_changed):
+		EnglishTeacherClient.status_changed.disconnect(_on_status_changed)
+	if EnglishTeacherClient.health_updated.is_connected(_on_health_updated):
+		EnglishTeacherClient.health_updated.disconnect(_on_health_updated)
+	if EnglishTeacherClient.config_changed.is_connected(_on_config_changed):
+		EnglishTeacherClient.config_changed.disconnect(_on_config_changed)
 	var id := _job_id
 	_job_id = -1
 	if id >= 0:

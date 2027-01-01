@@ -76,6 +76,9 @@ class Job:
 	var in_flight: bool = false
 	var started_msec: int = 0
 	var next_retry_msec: int = 0
+	## 返回空内容时补一句短指令重试（只重试一次，见 _handle_ok）。
+	var empty_retried: bool = false
+	var prompt_suffix: String = ""
 
 var _base_url: String = BASE_URL_DEFAULT
 var _api_key: String = ""
@@ -90,6 +93,8 @@ var _chat_http: HTTPRequest
 var _health_http: HTTPRequest
 ## 每次发请求递增；迟到 / 被取消的响应靠它丢弃。
 var _chat_token: int = 0
+## 当前挂在 request_completed 上的一次性回调；换请求 / 取消前必须摘掉，避免连接堆积。
+var _chat_callback: Callable = Callable()
 var _health_pending: bool = false
 var _health_last: Dictionary = {}
 var _health_accum: float = 0.0
@@ -169,14 +174,20 @@ func cancel(job_id: int) -> void:
 	if _current != null and _current.id == job_id:
 		var job := _current
 		if job.in_flight:
-			# 先让迟到回调失效，再取消底层请求。
+			# 先让迟到回调失效并摘掉一次性连接，再取消底层请求。
 			_chat_token += 1
+			_drop_chat_callback()
 			_chat_http.cancel_request()
 		_fail(job, "已取消这次提问。", {"reason": "canceled"})
 		return
 	for i in range(_queue.size()):
 		if int(_queue[i].id) == job_id:
+			# 排队中的任务也要回一个结果，否则 await ask_async() 会永久悬挂。
+			var queued: Job = _queue[i]
 			_queue.remove_at(i)
+			var result := {"ok": false, "id": queued.id, "text": "", "error": "已取消这次提问。",
+				"meta": {"reason": "canceled"}}
+			queued.finished.emit(result)
 			return
 
 ## 当前排队 / 进行中的任务数（自测与调试用）。
@@ -234,49 +245,111 @@ func _start_current() -> void:
 	job.timeout_retried = false
 	job.warmup_attempts = 0
 	job.warming = false
+	job.empty_retried = false
+	job.prompt_suffix = ""
 	_send_chat(job)
 
 func _send_chat(job: Job) -> void:
 	if job != _current:
 		return
-	var content := job.prompt
+	var err := _dispatch(job)
+	if err == OK:
+		_emit_status(job, "老师正在思考…", {"max_tokens": job.max_tokens})
+	elif err == ERR_BUSY:
+		# 上一次请求刚被取消 / 超时，底层 HTTPRequest 还在收尾：稍后重发。
+		_retry_send_soon(job.id)
+	else:
+		_fail(job, "无法连接 AI 老师服务（错误码 %d），请检查网络后再试。" % err,
+			{"reason": "transport", "err": err})
+
+## 这次请求要发的 JSON（空内容重试时 prompt_suffix 会补一句短指令）。
+func _payload_for(job: Job) -> Dictionary:
+	var content := job.prompt + job.prompt_suffix
 	if not job.context.is_empty():
-		content = "%s\n\n%s" % [job.context, job.prompt]
-	var payload := {
+		content = "%s\n\n%s" % [job.context, content]
+	return {
 		"model": MODEL,
 		"messages": [{"role": "user", "content": content}],
 		"max_tokens": job.max_tokens,
 		"temperature": TEMPERATURE,
 	}
+
+## 真正发出一次对话请求：挂一次性回调 → request()。返回 Error（ERR_BUSY 表示底层仍未空闲）。
+func _dispatch(job: Job) -> int:
+	_chat_token += 1
+	var token := _chat_token
+	var callback := _on_chat_completed.bind(token, job.id)
+	_drop_chat_callback()
+	_chat_callback = callback
+	_chat_http.request_completed.connect(callback, CONNECT_ONE_SHOT)
+	job.in_flight = true
+	job.started_msec = Time.get_ticks_msec()
 	var headers := PackedStringArray([
 		"Content-Type: application/json",
 		"Authorization: Bearer %s" % _api_key,
 	])
-
-	_chat_token += 1
-	var token := _chat_token
-	var job_id := job.id
-	var callback := _on_chat_completed.bind(token, job_id)
-	_chat_http.request_completed.connect(callback, CONNECT_ONE_SHOT)
-	job.in_flight = true
-	job.started_msec = Time.get_ticks_msec()
-
 	var err := _chat_http.request(_base_url + CHAT_PATH, headers, HTTPClient.METHOD_POST,
-		JSON.stringify(payload))
+		JSON.stringify(_payload_for(job)))
 	if err != OK:
-		if _chat_http.request_completed.is_connected(callback):
-			_chat_http.request_completed.disconnect(callback)
+		_drop_chat_callback()
 		job.in_flight = false
-		_fail(job, "无法连接 AI 老师服务（错误码 %d），请检查网络后再试。" % err,
-			{"reason": "transport", "err": err})
+	return err
+
+## 底层 HTTPRequest 被占用时按真实时间重试（headless 下帧率不可靠，不能用帧数计时）：
+## 2.5s 仍占用就重建 HTTPRequest 节点（取消 / 超时后旧连接可能卡住），5s 仍失败才报错。
+func _retry_send_soon(job_id: int) -> void:
+	var started := Time.get_ticks_msec()
+	var rebuilt := false
+	while true:
+		await get_tree().process_frame
+		if _current == null or _current.id != job_id or _current.in_flight:
+			return
+		var elapsed := Time.get_ticks_msec() - started
+		if elapsed > 5000:
+			_fail(_current, "老师这边有点忙，请稍后再问一次。", {"reason": "busy_local"})
+			return
+		if elapsed > 2500 and not rebuilt:
+			rebuilt = true
+			_rebuild_chat_http()
+		# 底层还没回到空闲就先不发：直接 request() 会刷一堆 ERR_BUSY 报错。
+		if _chat_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+			continue
+		var err := _dispatch(_current)
+		if err == OK:
+			_emit_status(_current, "老师正在思考…", {"max_tokens": _current.max_tokens})
+			return
+		if err != ERR_BUSY:
+			_fail(_current, "无法连接 AI 老师服务（错误码 %d），请检查网络后再试。" % err,
+				{"reason": "transport", "err": err})
+			return
+
+## 重建对话用 HTTPRequest：旧节点取消 / 超时后可能长期处于 busy，换新节点最稳。
+func _rebuild_chat_http() -> void:
+	_drop_chat_callback()
+	if _chat_http != null:
+		_chat_http.queue_free()
+		_chat_http = null
+	_chat_http = HTTPRequest.new()
+	_chat_http.name = "ChatHTTP"
+	_chat_http.timeout = CLIENT_TIMEOUT
+	_chat_http.body_size_limit = 256 * 1024
+	add_child(_chat_http)
+	_configure_proxy()
+
+## 摘掉挂在 request_completed 上的一次性回调（换请求 / 取消 / 发送失败时都要清）。
+func _drop_chat_callback() -> void:
+	if not _chat_callback.is_valid():
 		return
-	_emit_status(job, "老师正在思考…", {"max_tokens": job.max_tokens})
+	if _chat_http != null and _chat_http.request_completed.is_connected(_chat_callback):
+		_chat_http.request_completed.disconnect(_chat_callback)
+	_chat_callback = Callable()
 
 func _on_chat_completed(result: int, response_code: int, _headers: PackedStringArray,
 		body: PackedByteArray, token: int, job_id: int) -> void:
 	# 迟到 / 被取消的响应直接丢弃。
 	if token != _chat_token:
 		return
+	_chat_callback = Callable()
 	if _current == null or _current.id != job_id:
 		return
 	var job := _current
@@ -328,6 +401,15 @@ func _handle_ok(job: Job, data: Dictionary) -> void:
 	var finish_reason := str(choice.get("finish_reason", ""))
 	var truncated := finish_reason == "length" or finish_reason == "max_tokens"
 	if text.is_empty():
+		# 模型跑飞 / 被截断时服务端可能返回空 content（实测中文短句偶发，completion 顶到上限）。
+		# 这里补一句短指令、并把 max_tokens 降到 96 重试一次，仍为空才把提示交回给玩家。
+		if not job.empty_retried:
+			job.empty_retried = true
+			job.prompt_suffix = "。Answer in one short sentence."
+			job.max_tokens = RETRY_MAX_TOKENS
+			_emit_status(job, "老师刚才没说完，正在再问一次…", {"retry": "empty"})
+			_send_chat(job)
+			return
 		_fail(job, EMPTY_HINT,
 			{"reason": "empty", "truncated": truncated, "finish_reason": finish_reason, "code": 200})
 		return
@@ -342,7 +424,19 @@ func _handle_warming(job: Job, data: Dictionary) -> void:
 	var err: Dictionary = {}
 	if typeof(data.get("error")) == TYPE_DICTIONARY:
 		err = data["error"]
+	var kind := str(err.get("type", ""))
+	if kind != "model_warming":
+		# 不是「模型预热中」的 503（例如网关 / 维护页）不要拖进 30 次轮询，直接给提示。
+		var detail := str(err.get("message", "")).strip_edges()
+		if detail.is_empty():
+			detail = "HTTP 503"
+		_fail(job, "老师暂时不在线（%s），请稍后再试。" % detail,
+			{"reason": "unavailable", "code": 503})
+		return
 	var phase := str(err.get("phase", "downloading"))
+	if phase == "error":
+		_fail(job, "老师加载模型时出错了，请稍后再试。", {"reason": "model_error", "code": 503})
+		return
 	var received := int(err.get("received_bytes", 0))
 	var total := int(err.get("total_bytes", 0))
 	var retry_after := float(err.get("retry_after_seconds", WARMUP_RETRY_SEC))
@@ -397,6 +491,7 @@ func _process(delta: float) -> void:
 	if job.in_flight:
 		if Time.get_ticks_msec() - job.started_msec >= int((CLIENT_TIMEOUT + HARD_TIMEOUT_EXTRA) * 1000.0):
 			_chat_token += 1
+			_drop_chat_callback()
 			_chat_http.cancel_request()
 			_fail(job, TIMEOUT_HINT, {"reason": "client_timeout"})
 		return
@@ -409,12 +504,12 @@ func _process(delta: float) -> void:
 		_poll_health(job.id)
 
 	# 到点重试：若健康检查已发现 ready，会走 _resume_from_warmup()，这里不会重复发。
+	# 次数只在 _begin_warmup（真正收到一次 503）里累加，保证上限约 30 个预热周期。
 	if job.warming and not job.in_flight and Time.get_ticks_msec() >= job.next_retry_msec:
 		if job.warmup_attempts >= WARMUP_MAX_ATTEMPTS:
 			_fail(job, "老师准备得太久了，请稍后再打开 AI 老师试试。",
 				{"reason": "warming_timeout", "attempts": job.warmup_attempts})
 			return
-		job.warmup_attempts += 1
 		_send_chat(job)
 
 func _poll_health(job_id: int) -> void:
@@ -572,35 +667,38 @@ func _normalize_url(url: String) -> String:
 	return value
 
 ## 可选代理支持：企业网络 / 沙箱常通过 HTTPS_PROXY 出网。
-## 本地 mock（127.0.0.1 / localhost）始终直连，避免把测试请求送进代理。
+## 本地 mock（127.0.0.1 / localhost）与无代理环境都显式清空代理，
+## 否则 base_url 热切换（先室外再本地）时旧的代理设置会留在 HTTPRequest 上，把本地请求也送进代理。
 func _configure_proxy() -> void:
 	if _chat_http == null or _health_http == null:
 		return
-	if _base_url.contains("127.0.0.1") or _base_url.contains("localhost"):
-		return
-	var raw := OS.get_environment("HTTPS_PROXY").strip_edges()
-	if raw.is_empty():
-		raw = OS.get_environment("https_proxy").strip_edges()
-	if raw.is_empty():
-		raw = OS.get_environment("HTTP_PROXY").strip_edges()
-	if raw.is_empty():
-		raw = OS.get_environment("http_proxy").strip_edges()
-	if raw.is_empty():
-		return
-	var value := raw
-	if value.contains("://"):
-		value = value.split("://", true, 1)[1]
-	if value.contains("@"):
-		value = value.get_slice("@", 1)
-	value = value.trim_suffix("/")
-	var host := value
-	var port := 8080
-	if value.contains(":"):
-		var idx := value.rfind(":")
-		host = value.substr(0, idx)
-		port = int(value.substr(idx + 1))
-	if host.is_empty() or port <= 0:
-		return
+	var host := ""
+	var port := 0
+	var local := _base_url.contains("127.0.0.1") or _base_url.contains("localhost")
+	if not local:
+		var raw := OS.get_environment("HTTPS_PROXY").strip_edges()
+		if raw.is_empty():
+			raw = OS.get_environment("https_proxy").strip_edges()
+		if raw.is_empty():
+			raw = OS.get_environment("HTTP_PROXY").strip_edges()
+		if raw.is_empty():
+			raw = OS.get_environment("http_proxy").strip_edges()
+		if not raw.is_empty():
+			var value := raw
+			if value.contains("://"):
+				value = value.split("://", true, 1)[1]
+			if value.contains("@"):
+				value = value.get_slice("@", 1)
+			value = value.trim_suffix("/")
+			host = value
+			port = 8080
+			if value.contains(":"):
+				var idx := value.rfind(":")
+				host = value.substr(0, idx)
+				port = int(value.substr(idx + 1))
+			if host.is_empty() or port <= 0:
+				host = ""
+				port = 0
 	_chat_http.set_http_proxy(host, port)
 	_chat_http.set_https_proxy(host, port)
 	_health_http.set_http_proxy(host, port)

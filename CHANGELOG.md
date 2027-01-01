@@ -1,5 +1,18 @@
 # 更新日志
 
+## 未发布（feat/chrome-tabs）
+
+### 变更
+
+- **AI 英语老师改为云端 HTTP 服务**：移除首页底部基于本机 Ollama（127.0.0.1:11434 / phi4-mini）
+  的对话栏，改为接入自建服务 `https://englishaiteacher.traesite.cn`（OpenAI chat.completion 兼容）。
+  新增 autoload `EnglishTeacherClient`（鉴权 / 40s 超时 / 503 模型预热轮询 / 串行队列 /
+  504 降 max_tokens 重试 / 空内容重试 / 可选代理），API Key 走环境变量或 `ai_teacher.cfg`，不入库。
+- **AI 老师改成独立标签页**：首页右上角新增胶囊入口，点击在标签容器内新开「AI 老师」标签页
+  （Ctrl+4），不再占用首页底部空间；`Menu.gd` 的 `AI_TEACHER_ENABLED` 重新打开（仅控制入口按钮）。
+- 学习报告页新增「让老师点评」，把累计学习数据交给 AI 老师做短点评。
+- 版本号未变更，未导出安装包、未更新站点 version.json。
+
 ## v1.0.1（2026-12-20）
 
 ### 修复

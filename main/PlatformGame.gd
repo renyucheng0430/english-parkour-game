@@ -15,10 +15,11 @@ var _ad: AdBanner
 ## 天穹着色器材质：随玩家 -z 进度把晴朗蓝天渐变为明亮星河夜空。
 var _sky_mat: ShaderMaterial = null
 var _elapsed: float = 0.0
-## 关卡沿 -z 的总深度，用于把玩家进度归一化到 0→1（首帧缓存，避免每帧分配数组）。
-var _track_depth: float = 1.0
+
 ## 集中承载三段叙事装饰的纯视觉节点。
 var _story_decor: ParkStoryDecor = null
+## 音乐导演：把 BGM 的节拍 / 乐段翻译成赛道氛围（纯视觉，无碰撞）。
+var _music: PlatformMusicDirector = null
 
 # ---- 终点线 + 传送门（扩建在最后一座平台之后） ----
 ## 终点甲板：无缝接在最后一座平台远边，沿 -z 再延伸的长度 / 宽度。
@@ -124,6 +125,9 @@ func _ready() -> void:
 	_sky_mat.set_shader_parameter("night_bottom_color", pal.get("sky_night_bottom", pal["sky_bottom"]))
 	_sky_mat.set_shader_parameter("night_mix", 0.0)
 	_sky_mat.set_shader_parameter("time", 0.0)
+	_sky_mat.set_shader_parameter("music_energy", 0.0)
+	_sky_mat.set_shader_parameter("beat_pulse", 0.0)
+	_sky_mat.set_shader_parameter("section_tint", pal.get("accent", PartyTheme.STARLIGHT))
 	var sky_mesh := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 500.0
@@ -139,16 +143,21 @@ func _ready() -> void:
 	# 关卡需要查询玩家位置以驱动闸门/还原点。
 	_level.player = _player
 
-	# 缓存关卡 -z 总深度（仅一次），供 _process 把玩家进度归一化。
+	# 取平台中心（音乐导演与叙事装饰共用）。
 	var centers: Array[Vector3] = _level.debug_platform_positions()
-	if centers.size() > 1:
-		_track_depth = maxf(1.0, absf(centers[centers.size() - 1].z - centers[0].z))
 
 	# 三段叙事装饰（云海 / 过山车 / 摩天轮 / 霓虹心跳 / 烟花 / 孤单星球星河 / 未来新页）。
 	# 全部纯视觉、无碰撞，不改变平台中心 / 尺寸 / 计分 / 坠落复活逻辑。
 	_story_decor = ParkStoryDecor.new()
 	add_child(_story_decor)
 	_story_decor.setup(centers, _player)
+
+	# 音乐导演：把 BGM《bgm_platform_park》的乐段（18×8 小节）与鼓点（172.3 BPM）
+	# 翻译成乐句拱门、段落光柱、节拍光环、浮空音符与天色/雾/光照的呼吸。
+	# 纯视觉：不加碰撞、不改平台中心与计分；节拍时间取真实音频播放位置，取不到时本地时钟兜底。
+	_music = PlatformMusicDirector.new()
+	add_child(_music)
+	_music.setup(pal, _level, _player, _sky_mat, env, light, fill)
 
 	# 终点线 + 传送门：沿 -z 扩建在最后一座平台之后（不改变 48 座平台与计分）。
 	var last_index: int = centers.size() - 1
@@ -218,14 +227,10 @@ func _physics_process(_delta: float) -> void:
 	pass
 
 ## 随玩家沿 -z 的进度，把天穹从晴朗蓝天渐变为明亮星河夜空（0→1），并驱动星点闪烁。
-## 纯视觉，不参与任何玩法判定；无玩家 / 无材质时静默跳过。
+## 进度 / 乐段氛围由 PlatformMusicDirector 统一写入天穹材质；这里只推进时间与终点门。
 func _process(delta: float) -> void:
 	_elapsed += delta
-	if _sky_mat != null:
-		_sky_mat.set_shader_parameter("time", _elapsed)
-		if _player != null:
-			var progress: float = clampf(-_player.global_position.z / _track_depth, 0.0, 1.0)
-			_sky_mat.set_shader_parameter("night_mix", progress)
+	# 天穹的时间 / 进度 / 乐段参数统一由 PlatformMusicDirector 每帧写入，这里只推进终点门。
 	_update_portal(delta)
 
 ## 生成叙事天穹着色器：晴朗蓝天 →（night_mix 0→1）→ 明亮星河夜空，含程序化闪烁星点。
@@ -240,6 +245,9 @@ func _make_sky_shader() -> Shader:
 		+ "uniform vec3 night_bottom_color;\n" \
 		+ "uniform float night_mix;\n" \
 		+ "uniform float time;\n" \
+		+ "uniform vec3 section_tint;\n" \
+		+ "uniform float music_energy;\n" \
+		+ "uniform float beat_pulse;\n" \
 		+ "float star_hash(vec2 p) {\n" \
 		+ "\tvec2 q = fract(p * vec2(123.34, 456.21));\n" \
 		+ "\tq += dot(q, q + 45.32);\n" \
@@ -253,12 +261,18 @@ func _make_sky_shader() -> Shader:
 		+ "\tvec3 night_col = mix(night_bottom_color, night_top_color, grad);\n" \
 		+ "\tvec3 sky = mix(day_col, night_col, clamp(night_mix, 0.0, 1.0));\n" \
 		+ "\tvec2 uv = vec2(atan(dir.x, dir.z) / 6.2831853 + 0.5, dir.y * 0.5 + 0.5);\n" \
+		+ "\tfloat band_a = sin(uv.x * 21.0 + time * 0.55 + uv.y * 7.0);\n" \
+		+ "\tfloat band_b = sin(uv.x * 13.0 - time * 0.37 + uv.y * 4.0 + 1.7);\n" \
+		+ "\tfloat aurora = smoothstep(0.35, 1.0, band_a * 0.5 + band_b * 0.5 + 0.5);\n" \
+		+ "\tfloat aurora_amt = (0.05 + 0.22 * music_energy) * (0.35 + 0.65 * clamp(night_mix, 0.0, 1.0));\n" \
+		+ "\tsky += section_tint * aurora * aurora_amt;\n" \
+		+ "\tsky += vec3(0.05, 0.045, 0.04) * beat_pulse * (0.35 + 0.65 * music_energy);\n" \
 		+ "\tvec2 g = uv * vec2(260.0, 130.0);\n" \
 		+ "\tvec2 id = floor(g);\n" \
 		+ "\tvec2 f = fract(g) - 0.5;\n" \
 		+ "\tfloat rnd = star_hash(id);\n" \
 		+ "\tfloat star = (1.0 - smoothstep(0.0, 0.045, length(f))) * step(0.972, rnd);\n" \
-		+ "\tfloat twinkle = 0.65 + 0.35 * sin(time * 2.2 + rnd * 40.0);\n" \
+		+ "\tfloat twinkle = 0.65 + 0.35 * sin(time * 2.2 + rnd * 40.0) * (1.0 + 0.5 * beat_pulse);\n" \
 		+ "\tsky += vec3(1.0, 0.97, 0.86) * star * twinkle * night_mix;\n" \
 		+ "\tALBEDO = sky * 0.92;\n" \
 		+ "}\n"

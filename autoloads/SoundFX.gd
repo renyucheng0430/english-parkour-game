@@ -279,6 +279,19 @@ func resume_map_bgm() -> void:
 	if _bgm_player != null:
 		_bgm_player.stream_paused = _map_bgm_player != null
 
+## 当前地图专属 BGM 的播放位置（秒），供平台关卡的「音乐导演」做节拍对齐。
+## 无专属曲 / 未播放 / headless（无音频设备）时返回 -1，调用方自行退回本地时钟。
+func map_bgm_position() -> float:
+	if _headless or _map_bgm_player == null or not _map_bgm_player.playing:
+		return -1.0
+	# get_playback_position 以「上次混音」为准，补上混音后经过的时间、再扣掉输出延迟，
+	# 视觉节拍才与听感对齐（官方推荐写法）。
+	var pos: float = _map_bgm_player.get_playback_position()
+	if not _map_bgm_player.stream_paused:
+		pos += AudioServer.get_time_since_last_mix()
+		pos -= AudioServer.get_output_latency()
+	return maxf(0.0, pos)
+
 ## 加载专属 BGM 并保证循环：
 ## - WAV：导入设置已带循环则原样使用；若重新导入后丢了循环标记，按整首长度（采样帧）补前向循环。
 ## - MP3：显式开启 loop（引擎暴露 AudioStreamMP3.loop 时），API 不可用时原样使用。

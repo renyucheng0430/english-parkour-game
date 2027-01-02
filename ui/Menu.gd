@@ -13,6 +13,8 @@ const WEB_PK_URL := "https://37kwfrcucalb0ofc4rd.traesite.cn"
 
 ## 统一 UI 样式（原 Menu 内部私有函数已抽到 UiStyle，供标签栏与各页面共用）。
 const UiStyle = preload("res://ui/UiStyle.gd")
+## 公共部件（页头 / 胶囊 / 流光条 / 悬停动效），与其它标签页共用同一套组合件。
+const UiParts = preload("res://ui/UiParts.gd")
 
 ## 是否显示「AI 英语老师」入口（云端 HTTP 服务，见 autoloads/EnglishTeacherClient.gd）。
 ## 入口不再占用底部对话栏：点击后在标签容器里新开「AI 老师」标签页；
@@ -119,10 +121,10 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	_title_box = title_box
 
 	var kicker := Label.new()
-	kicker.text = "A I  ·  L E A R N I N G   E N G I N E   V 2 . 0"
+	kicker.text = "A I  ·  L E A R N I N G   E N G I N E  "
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	kicker.add_theme_font_size_override("font_size", 13)
-	kicker.add_theme_color_override("font_color", Color(0.42, 0.92, 1.0, 0.80))
+	kicker.add_theme_font_size_override("font_size", 12)
+	kicker.add_theme_color_override("font_color", Color(0.52, 0.94, 1.0, 0.85))
 	kicker.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	title_box.add_child(kicker)
 
@@ -141,15 +143,14 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	title_box.add_child(title)
 	_title_label = title
 
-	var rule := TextureRect.new()
-	rule.texture = _gradient_texture([
-		Color(0.0, 0.0, 0.0, 0.0), Color(0.36, 0.92, 1.0, 0.95),
-		Color(0.90, 0.45, 1.0, 0.95), Color(0.0, 0.0, 0.0, 0.0)])
-	rule.custom_minimum_size = Vector2(470, 3)
+	# 标题分隔线改成「会流动」的霓虹细线（唯一持续动效，速度很慢，不抢注意力）。
+	var rule_wrap := HBoxContainer.new()
+	rule_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_box.add_child(rule_wrap)
+	var rule := UiParts.flow_bar(2.0, 0.12, 0.90)
+	rule.custom_minimum_size = Vector2(470, 2)
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rule.stretch_mode = TextureRect.STRETCH_SCALE
-	title_box.add_child(rule)
+	rule_wrap.add_child(rule)
 
 	# 刷题模式内容区：与背单词模式互斥显示，由左上角模式切换条内联切换。
 	_quiz_section = VBoxContainer.new()
@@ -159,8 +160,8 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	var sub := Label.new()
 	sub.text = "选择赛道，点亮你的答题引擎"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 19)
-	sub.add_theme_color_override("font_color", Color(0.72, 0.83, 0.96))
+	sub.add_theme_font_size_override("font_size", 18)
+	sub.add_theme_color_override("font_color", UiStyle.TEXT_SUB)
 	sub.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_quiz_section.add_child(sub)
 
@@ -195,14 +196,7 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	_pack_btn = Button.new()
 	_pack_btn.custom_minimum_size = Vector2(330, 58)
 	_pack_btn.add_theme_font_size_override("font_size", 20)
-	_pack_btn.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42))
-	_pack_btn.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.78))
-	_pack_btn.add_theme_stylebox_override("normal", _neon_button_style(
-		Color(0.07, 0.09, 0.15, 0.88), Color(1.0, 0.82, 0.32, 0.60), Color(1.0, 0.70, 0.18, 0.20), 1, 10))
-	_pack_btn.add_theme_stylebox_override("hover", _neon_button_style(
-		Color(0.12, 0.13, 0.18, 0.95), Color(1.0, 0.90, 0.52, 0.95), Color(1.0, 0.78, 0.28, 0.35), 2, 10))
-	_pack_btn.add_theme_stylebox_override("pressed", _neon_button_style(
-		Color(0.16, 0.13, 0.08, 0.98), Color(1.0, 0.86, 0.42, 1.0), Color(1.0, 0.72, 0.20, 0.30), 2, 10))
+	UiStyle.style_button(_pack_btn, "gold", UiStyle.R_MD)
 	_pack_btn.pressed.connect(_on_pack_toggle)
 	action_row.add_child(_pack_btn)
 
@@ -211,14 +205,7 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	_report_btn.text = "学习报告"
 	_report_btn.custom_minimum_size = Vector2(126, 58)
 	_report_btn.add_theme_font_size_override("font_size", 19)
-	_report_btn.add_theme_color_override("font_color", Color(0.82, 0.94, 1.0))
-	_report_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
-	_report_btn.add_theme_stylebox_override("normal", _neon_button_style(
-		Color(0.06, 0.09, 0.15, 0.88), Color(0.35, 0.82, 1.0, 0.55), Color(0.30, 0.80, 1.0, 0.18), 1, 10))
-	_report_btn.add_theme_stylebox_override("hover", _neon_button_style(
-		Color(0.08, 0.16, 0.24, 0.95), Color(0.55, 0.92, 1.0, 0.95), Color(0.35, 0.85, 1.0, 0.35), 2, 10))
-	_report_btn.add_theme_stylebox_override("pressed", _neon_button_style(
-		Color(0.06, 0.18, 0.26, 0.98), Color(0.62, 0.96, 1.0, 1.0), Color(0.35, 0.85, 1.0, 0.30), 2, 10))
+	UiStyle.style_button(_report_btn, "ghost", UiStyle.R_MD)
 	_report_btn.pressed.connect(_on_report_toggle)
 	action_row.add_child(_report_btn)
 
@@ -227,18 +214,10 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	start.text = "开始游戏  ▶"
 	start.custom_minimum_size = Vector2(250, 58)
 	start.add_theme_font_size_override("font_size", 26)
-	start.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
-	start.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
-	start.add_theme_color_override("font_pressed_color", Color(0.88, 0.98, 1.0))
 	start.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.45))
 	start.add_theme_constant_override("shadow_offset_x", 0)
 	start.add_theme_constant_override("shadow_offset_y", 2)
-	start.add_theme_stylebox_override("normal", _neon_button_style(
-		Color(0.02, 0.36, 0.56, 0.96), Color(0.55, 1.0, 1.0, 0.90), Color(0.22, 0.86, 1.0, 0.55), 2, 12))
-	start.add_theme_stylebox_override("hover", _neon_button_style(
-		Color(0.03, 0.50, 0.74, 1.0), Color(0.75, 1.0, 1.0, 1.0), Color(0.35, 0.95, 1.0, 0.70), 2, 12))
-	start.add_theme_stylebox_override("pressed", _neon_button_style(
-		Color(0.02, 0.28, 0.44, 1.0), Color(0.55, 1.0, 1.0, 1.0), Color(0.22, 0.86, 1.0, 0.45), 2, 12))
+	UiStyle.style_button(start, "primary", UiStyle.R_MD)
 	start.pressed.connect(_on_start)
 	action_row.add_child(start)
 
@@ -255,8 +234,8 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	# 固定最小宽度，防止长提示被容器压成单字竖排；配合 autowrap 自动换行。
 	tip.custom_minimum_size = Vector2(900, 0)
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tip.add_theme_font_size_override("font_size", 14)
-	tip.add_theme_color_override("font_color", Color(0.56, 0.68, 0.82))
+	tip.add_theme_font_size_override("font_size", 13)
+	tip.add_theme_color_override("font_color", UiStyle.TEXT_MUTED)
 	tip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_quiz_section.add_child(tip)
@@ -343,20 +322,10 @@ func _sync_mode_tabs() -> void:
 func _style_mode_tab(btn: Button, active: bool) -> void:
 	if btn == null:
 		return
-	if active:
-		btn.add_theme_color_override("font_color", Color(0.80, 1.0, 1.0))
-		btn.add_theme_stylebox_override("normal", _neon_button_style(
-			Color(0.02, 0.22, 0.30, 0.95), Color(0.45, 0.98, 1.0, 0.95), Color(0.25, 0.88, 1.0, 0.40), 2, 10))
-		btn.add_theme_stylebox_override("hover", _neon_button_style(
-			Color(0.03, 0.30, 0.40, 1.0), Color(0.65, 1.0, 1.0, 1.0), Color(0.30, 0.92, 1.0, 0.55), 2, 10))
-	else:
-		btn.add_theme_color_override("font_color", Color(0.74, 0.86, 0.96))
-		btn.add_theme_stylebox_override("normal", _neon_button_style(
-			Color(0.05, 0.07, 0.12, 0.86), Color(0.28, 0.55, 0.72, 0.55), Color(0.0, 0.0, 0.0, 0.0), 1, 10))
-		btn.add_theme_stylebox_override("hover", _neon_button_style(
-			Color(0.08, 0.14, 0.22, 0.95), Color(0.50, 0.88, 1.0, 0.85), Color(0.30, 0.80, 1.0, 0.22), 2, 10))
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
-	btn.add_theme_color_override("font_pressed_color", Color(0.92, 0.98, 1.0))
+	# 分段控件：当前模式 = 青色霓虹实心块，另一模式 = 玻璃暗底；两态都补齐 hover/pressed。
+	UiStyle.style_button(btn, "primary" if active else "ghost", UiStyle.R_MD)
+	if not active:
+		btn.add_theme_color_override("font_color", UiStyle.TEXT_SUB)
 
 ## ── AI 英语老师：右上角入口按钮 ────────────────────────────────────
 
@@ -373,12 +342,8 @@ func _build_ai_entry() -> void:
 	btn.offset_bottom = TabService.safe_top() + 112.0
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.tooltip_text = "打开 AI 英语老师标签页（Ctrl+4）"
-	btn.add_theme_stylebox_override("normal", _neon_button_style(
-		Color(0.075, 0.060, 0.145, 0.92), Color(0.62, 0.48, 1.0, 0.62), Color(0.45, 0.30, 1.0, 0.22), 1, 14))
-	btn.add_theme_stylebox_override("hover", _neon_button_style(
-		Color(0.12, 0.09, 0.24, 0.98), Color(0.78, 0.66, 1.0, 0.98), Color(0.55, 0.38, 1.0, 0.45), 2, 14))
-	btn.add_theme_stylebox_override("pressed", _neon_button_style(
-		Color(0.16, 0.11, 0.30, 1.0), Color(0.86, 0.76, 1.0, 1.0), Color(0.55, 0.38, 1.0, 0.35), 2, 14))
+	# 紫色玻璃胶囊：与「AI 老师」标签页的强调色一致，全站紫色只代表 AI。
+	UiStyle.style_button(btn, "accent", UiStyle.R_LG)
 	btn.pressed.connect(_on_ai_entry_pressed)
 	add_child(btn)
 	_ai_entry = btn
@@ -430,7 +395,7 @@ func _build_ai_entry() -> void:
 	_ai_entry_sub = Label.new()
 	_ai_entry_sub.text = "点击提问 · 老师在线"
 	_ai_entry_sub.add_theme_font_size_override("font_size", 11)
-	_ai_entry_sub.add_theme_color_override("font_color", Color(0.68, 0.72, 0.92))
+	_ai_entry_sub.add_theme_color_override("font_color", UiStyle.TEXT_MUTED)
 	text_box.add_child(_ai_entry_sub)
 	_sync_ai_entry()
 
@@ -440,10 +405,10 @@ func _sync_ai_entry() -> void:
 		return
 	if EnglishTeacherClient.is_configured():
 		_ai_entry_sub.text = "点击提问 · 老师在线"
-		_ai_entry_sub.add_theme_color_override("font_color", Color(0.68, 0.72, 0.92))
+		_ai_entry_sub.add_theme_color_override("font_color", UiStyle.TEXT_MUTED)
 	else:
 		_ai_entry_sub.text = "缺少 API Key · 点击查看"
-		_ai_entry_sub.add_theme_color_override("font_color", Color(1.0, 0.74, 0.46))
+		_ai_entry_sub.add_theme_color_override("font_color", UiStyle.WARN)
 
 func _on_ai_entry_pressed() -> void:
 	TabService.open_ai_teacher()
@@ -457,11 +422,6 @@ func _layout_ai_entry(bar_h: float) -> void:
 
 ## ── 单词包：弹层、卡片与详情 ─────────────────────────────────────────
 
-## 霓虹按钮样式：在 UiStyle.panel_style 之上加外发光（shadow）与内边距，
-## 用于开始按钮、页签、入口按钮等所有需要「发光」的控件。
-func _neon_button_style(bg: Color, border: Color, glow: Color, width: int, radius: int) -> StyleBoxFlat:
-	return UiStyle.neon_button_style(bg, border, glow, width, radius)
-
 ## 水平渐变贴图（用于标题分隔线、卡片霓虹顶条、AI 面板顶边）。
 func _gradient_texture(colors: Array) -> GradientTexture2D:
 	return UiStyle.gradient_texture(colors)
@@ -471,27 +431,45 @@ func _radial_texture(inner: Color, outer: Color) -> GradientTexture2D:
 	return UiStyle.radial_texture(inner, outer)
 
 ## 右上角 HUD：呼吸指示灯 + 引擎状态文字，纯装饰、不接收鼠标。
-## 纵向位置同样让出顶部标签栏。
+## 纵向位置同样让出顶部标签栏；整体包在一枚玻璃胶囊里，与 AI 入口同一套控件语言。
 func _build_hud() -> void:
 	var hud := HBoxContainer.new()
-	var top := TabService.safe_top() + 18.0
+	var top := TabService.safe_top() + 16.0
 	hud.anchor_left = 1.0
 	hud.anchor_right = 1.0
 	hud.offset_left = -478.0
 	hud.offset_right = -22.0
 	hud.offset_top = top
-	hud.offset_bottom = top + 26.0
+	hud.offset_bottom = top + 30.0
 	hud.alignment = BoxContainer.ALIGNMENT_END
-	hud.add_theme_constant_override("separation", 8)
+	hud.add_theme_constant_override("separation", 0)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hud)
 	_hud_bar = hud
 
+	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var psb := UiStyle.glass(UiStyle.ACCENT, UiStyle.R_XL, 0, 0, 0.24)
+	psb.content_margin_left = 12.0
+	psb.content_margin_right = 14.0
+	psb.content_margin_top = 4.0
+	psb.content_margin_bottom = 4.0
+	pill.add_theme_stylebox_override("panel", psb)
+	hud.add_child(pill)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(row)
+
 	var dot := Label.new()
 	dot.text = "●"
-	dot.add_theme_font_size_override("font_size", 14)
-	dot.add_theme_color_override("font_color", Color(0.45, 1.0, 0.68))
-	hud.add_child(dot)
+	dot.add_theme_font_size_override("font_size", 11)
+	dot.add_theme_color_override("font_color", UiStyle.OK)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(dot)
 	_hud_dot = dot
 	var blink := create_tween()
 	blink.set_loops()
@@ -499,33 +477,25 @@ func _build_hud() -> void:
 	blink.tween_property(dot, "modulate:a", 1.0, 0.9)
 
 	var txt := Label.new()
-	var hud_text := "SYSTEM ONLINE   ·   纯本地离线版   ·   1280 × 720"
+	var hud_text := "SYSTEM ONLINE   ·   纯本地离线版"
 	if AI_TEACHER_ENABLED:
-		hud_text = "SYSTEM ONLINE   ·   CLOUD AI TEACHER   ·   1280 × 720"
+		hud_text = "SYSTEM ONLINE   ·   CLOUD AI TEACHER"
 	txt.text = hud_text
-	txt.add_theme_font_size_override("font_size", 14)
-	txt.add_theme_color_override("font_color", Color(0.42, 0.88, 1.0, 0.72))
-	hud.add_child(txt)
+	txt.add_theme_font_size_override("font_size", 12)
+	txt.add_theme_color_override("font_color", Color(0.52, 0.88, 1.0, 0.85))
+	txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(txt)
 
 ## 联机玩法按钮：玻璃暗底 + 糖果色霓虹描边，与选图/开始按钮同高，hover 时描边与外发光同时变亮。
-func _make_web_button(text: String, url: String, accent: Color, font_color: Color,
+func _make_web_button(text: String, url: String, accent: Color, _font_color: Color,
 		width: float) -> Button:
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = Vector2(width, 58)
 	btn.add_theme_font_size_override("font_size", 19)
-	btn.add_theme_color_override("font_color", font_color)
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
 	btn.tooltip_text = "在浏览器中打开：%s" % url
-	btn.add_theme_stylebox_override("normal", _neon_button_style(
-		Color(0.06, 0.08, 0.14, 0.88), Color(accent.r, accent.g, accent.b, 0.60),
-		Color(accent.r, accent.g, accent.b, 0.18), 1, 10))
-	btn.add_theme_stylebox_override("hover", _neon_button_style(
-		Color(0.10, 0.12, 0.19, 0.95), accent.lightened(0.30),
-		Color(accent.r, accent.g, accent.b, 0.40), 2, 10))
-	btn.add_theme_stylebox_override("pressed", _neon_button_style(
-		Color(0.14, 0.10, 0.16, 0.98), accent.lightened(0.15),
-		Color(accent.r, accent.g, accent.b, 0.30), 2, 10))
+	UiStyle.style_button(btn, "ghost", UiStyle.R_MD, accent)
 	btn.pressed.connect(_open_web.bind(url))
 	return btn
 
@@ -588,14 +558,8 @@ func _make_card(m: MapConfig, wide: bool = false) -> PanelContainer:
 	else:
 		p.custom_minimum_size = Vector2(320, 96)
 
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.075, 0.045, 0.125, 0.90) if wide else Color(0.040, 0.058, 0.105, 0.86)
-	sb.border_color = Color(accent.r, accent.g, accent.b, 0.62)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(14)
-	sb.shadow_color = Color(accent.r, accent.g, accent.b, 0.18)
-	sb.shadow_size = 8
-	sb.shadow_offset = Vector2(0, 3)
+	# 玻璃卡片：统一的半透明底 + 1px 赛道色发丝描边 + 极淡外发光（与词包 / 报告页卡片同一套）。
+	var sb := UiStyle.glass(accent, UiStyle.R_LG, 0, 0, 0.34)
 	sb.content_margin_left = 14.0
 	sb.content_margin_right = 14.0
 	sb.content_margin_top = 10.0
@@ -646,10 +610,7 @@ func _make_card(m: MapConfig, wide: bool = false) -> PanelContainer:
 		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top.add_child(spacer)
 
-		var wbadge := Label.new()
-		wbadge.text = "独立模式 · 派对糖果风"
-		wbadge.add_theme_font_size_override("font_size", 15)
-		wbadge.add_theme_color_override("font_color", Color(accent.r, accent.g, accent.b, 0.95))
+		var wbadge := UiParts.chip("独立模式 · 派对糖果风", accent, 12)
 		top.add_child(wbadge)
 
 		var wsub := Label.new()
@@ -657,8 +618,8 @@ func _make_card(m: MapConfig, wide: bool = false) -> PanelContainer:
 			wsub.text = "自由移动 · 跳平台 · 闸门即还原点  ·  难度 %s" % m.difficulty
 		else:
 			wsub.text = "难度 %s  ·  场景 %s" % [m.difficulty, m.scene_path]
-		wsub.add_theme_font_size_override("font_size", 15)
-		wsub.add_theme_color_override("font_color", Color(0.66, 0.78, 0.92))
+		wsub.add_theme_font_size_override("font_size", 14)
+		wsub.add_theme_color_override("font_color", UiStyle.TEXT_SUB)
 		wb.add_child(wsub)
 	else:
 		var vb := VBoxContainer.new()
@@ -670,7 +631,7 @@ func _make_card(m: MapConfig, wide: bool = false) -> PanelContainer:
 		sw.texture = _gradient_texture([
 			Color(accent.r, accent.g, accent.b, 0.10), accent,
 			Color(minf(accent.r + 0.45, 1.0), minf(accent.g + 0.35, 1.0), minf(accent.b + 0.30, 1.0), 0.95)])
-		sw.custom_minimum_size = Vector2(0, 4)
+		sw.custom_minimum_size = Vector2(0, 3)
 		sw.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		sw.stretch_mode = TextureRect.STRETCH_SCALE
 		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -685,7 +646,7 @@ func _make_card(m: MapConfig, wide: bool = false) -> PanelContainer:
 
 		var nm := Label.new()
 		nm.text = m.name
-		nm.add_theme_font_size_override("font_size", 27)
+		nm.add_theme_font_size_override("font_size", 26)
 		nm.add_theme_color_override("font_color", Color(0.97, 1.0, 1.0))
 		nm.add_theme_color_override("font_shadow_color", Color(accent.r, accent.g, accent.b, 0.50))
 		nm.add_theme_constant_override("shadow_offset_x", 0)
@@ -699,8 +660,8 @@ func _make_card(m: MapConfig, wide: bool = false) -> PanelContainer:
 
 		var df := Label.new()
 		df.text = "难度 · " + m.difficulty
-		df.add_theme_font_size_override("font_size", 16)
-		df.add_theme_color_override("font_color", Color(0.60, 0.72, 0.86))
+		df.add_theme_font_size_override("font_size", 15)
+		df.add_theme_color_override("font_color", UiStyle.TEXT_MUTED)
 		dif_row.add_child(df)
 
 		var dsp := Control.new()
@@ -710,7 +671,7 @@ func _make_card(m: MapConfig, wide: bool = false) -> PanelContainer:
 
 		var ready_lb := Label.new()
 		ready_lb.text = "READY ▸"
-		ready_lb.add_theme_font_size_override("font_size", 13)
+		ready_lb.add_theme_font_size_override("font_size", 12)
 		ready_lb.add_theme_color_override("font_color", Color(accent.r, accent.g, accent.b, 0.85))
 		dif_row.add_child(ready_lb)
 		tag_lb = ready_lb
@@ -725,7 +686,7 @@ func _on_card_gui_input(event: InputEvent, m: MapConfig, panel: PanelContainer) 
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_select(m, panel)
 
-## 鼠标悬停：只提亮描边与外发光，不改变选中状态。
+## 鼠标悬停：只提亮描边 / 外发光并轻微提亮卡片，不改变选中状态。
 func _on_card_hover(entered: bool, m: MapConfig, panel: PanelContainer) -> void:
 	for c in _cards:
 		if c["panel"] == panel:
@@ -733,31 +694,24 @@ func _on_card_hover(entered: bool, m: MapConfig, panel: PanelContainer) -> void:
 			return
 
 ## 统一刷新单张卡片的三态视觉：普通 / 悬停 / 选中（选中为青白霓虹 + 强发光）。
+## 三态的具体色值在 UiStyle.paint_glass 里统一定义，这里只负责传状态。
 func _paint_card(c: Dictionary, selected: bool, hovered: bool) -> void:
-	var sb := c["panel"].get_theme_stylebox("panel") as StyleBoxFlat
+	var panel: PanelContainer = c["panel"]
+	var sb := panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if sb == null:
 		return
 	var accent: Color = c["accent"]
-	var wide := bool(c["wide"])
-	var base_bg: Color = Color(0.075, 0.045, 0.125, 0.90) if wide else Color(0.040, 0.058, 0.105, 0.86)
+	var state := "idle"
 	if selected:
-		sb.border_color = Color(0.80, 1.0, 1.0, 1.0)
-		sb.set_border_width_all(3)
-		sb.shadow_color = Color(0.34, 0.92, 1.0, 0.55)
-		sb.shadow_size = 18
-		sb.bg_color = base_bg.lightened(0.10)
+		state = "active"
 	elif hovered:
-		sb.border_color = Color(accent.r, accent.g, accent.b, 1.0)
-		sb.set_border_width_all(2)
-		sb.shadow_color = Color(accent.r, accent.g, accent.b, 0.42)
-		sb.shadow_size = 14
-		sb.bg_color = base_bg.lightened(0.05)
-	else:
-		sb.border_color = Color(accent.r, accent.g, accent.b, 0.62)
-		sb.set_border_width_all(2)
-		sb.shadow_color = Color(accent.r, accent.g, accent.b, 0.18)
-		sb.shadow_size = 8
-		sb.bg_color = base_bg
+		state = "hover"
+	UiStyle.paint_glass(sb, accent, state, 0)
+	# 悬停时 0.12s 轻微提亮（只改 modulate，不动布局与命中区）。
+	var tw := panel.create_tween()
+	tw.set_trans(Tween.TRANS_SINE)
+	tw.tween_property(panel, "modulate",
+		Color(1.06, 1.06, 1.08) if (hovered and not selected) else Color.WHITE, 0.12)
 	# 右侧状态字随状态变化，让「当前选中的是哪一张」不只靠边框颜色判断。
 	var tag = c.get("tag")
 	if tag is Label:

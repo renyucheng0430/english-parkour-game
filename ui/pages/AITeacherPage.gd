@@ -6,11 +6,12 @@ extends Control
 ## - 未配置 API Key 时自动降级：禁用输入并给出配置路径，点「重新读取配置」可热加载。
 
 const UiStyle = preload("res://ui/UiStyle.gd")
+const UiParts = preload("res://ui/UiParts.gd")
 const MenuFXScript = preload("res://ui/MenuFX.gd")
 
 const ACCENT := Color(0.72, 0.56, 1.0)
-const TEACHER_BG := Color(0.055, 0.082, 0.135, 0.96)
-const USER_BG := Color(0.040, 0.215, 0.300, 0.95)
+const TEACHER_BG := Color(0.075, 0.070, 0.150, 0.86)
+const USER_BG := Color(0.030, 0.150, 0.210, 0.86)
 const WELCOME := "你好！我是小英老师，可以问我单词、语法，也可以让我点评你的学习～"
 
 var _margin: MarginContainer
@@ -20,6 +21,8 @@ var _input: LineEdit
 var _send: Button
 var _status: Label
 var _service: Label
+## 服务状态胶囊（在线 / 准备中 / 未配置），文案与颜色都走 _set_service。
+var _service_chip: PanelContainer
 var _reload_btn: Button
 var _new_chat_btn: Button
 
@@ -54,23 +57,29 @@ func _build_background() -> void:
 func _build_ui() -> void:
 	_margin = MarginContainer.new()
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_margin.add_theme_constant_override("margin_left", 60)
-	_margin.add_theme_constant_override("margin_right", 60)
-	_margin.add_theme_constant_override("margin_bottom", 20)
-	_margin.add_theme_constant_override("margin_top", int(TabService.safe_top()) + 14)
+	_margin.add_theme_constant_override("margin_left", 52)
+	_margin.add_theme_constant_override("margin_right", 52)
+	_margin.add_theme_constant_override("margin_bottom", 18)
+	_margin.add_theme_constant_override("margin_top", int(TabService.safe_top()) + 12)
 	add_child(_margin)
 
+	# 一整块紫色玻璃面板：AI 专用的强调色只在 AI 相关界面出现。
+	# 宽屏下封顶 1176px（= 1280 − 两侧留白）并居中：聊天行长不会长到难以阅读。
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiStyle.panel_style(
-		Color(0.055, 0.070, 0.115, 0.94), Color(0.48, 0.38, 0.82, 0.75), 2, 18, 18))
-	_margin.add_child(panel)
+	panel.custom_minimum_size = Vector2(1176, 0)
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel",
+		UiStyle.glass(ACCENT, UiStyle.R_LG, 18, 1, 0.34))
+	var center := HBoxContainer.new()
+	center.alignment = BoxContainer.ALIGNMENT_CENTER
+	_margin.add_child(center)
+	center.add_child(panel)
 
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 10)
 	panel.add_child(root)
 
 	root.add_child(_build_header())
-	root.add_child(_build_rule())
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -92,64 +101,19 @@ func _build_ui() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size = Vector2(0, 0)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status.add_theme_font_size_override("font_size", 14)
-	_status.add_theme_color_override("font_color", Color(0.66, 0.76, 0.92))
+	_status.add_theme_font_size_override("font_size", 13)
+	_status.add_theme_color_override("font_color", UiStyle.TEXT_MUTED)
 	root.add_child(_status)
+	UiParts.fade_in(root, 0.2)
 
 func _build_header() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	# 右侧状态槽：服务状态胶囊 + 两个操作按钮（胶囊与全站其它状态位同款）。
+	_service_chip = UiParts.chip("检测中…", ACCENT, 12)
+	_service = _service_chip.get_meta("label") as Label
 
-	var badge := PanelContainer.new()
-	badge.custom_minimum_size = Vector2(44, 44)
-	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var badge_style := StyleBoxFlat.new()
-	badge_style.bg_color = Color(0.20, 0.13, 0.40, 0.98)
-	badge_style.border_color = Color(0.72, 0.56, 1.0, 0.95)
-	badge_style.set_border_width_all(2)
-	badge_style.set_corner_radius_all(22)
-	badge_style.shadow_color = Color(0.55, 0.40, 1.0, 0.55)
-	badge_style.shadow_size = 12
-	badge.add_theme_stylebox_override("panel", badge_style)
-	row.add_child(badge)
-
-	var badge_text := Label.new()
-	badge_text.text = "AI"
-	badge_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	badge_text.add_theme_font_size_override("font_size", 17)
-	badge_text.add_theme_color_override("font_color", Color(0.94, 0.90, 1.0))
-	badge.add_child(badge_text)
-
-	var title_box := VBoxContainer.new()
-	title_box.add_theme_constant_override("separation", 1)
-	title_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(title_box)
-
-	var title := Label.new()
-	title.text = "AI 英语老师"
-	title.add_theme_font_size_override("font_size", 25)
-	title.add_theme_color_override("font_color", Color(0.93, 0.88, 1.0))
-	title_box.add_child(title)
-
-	var subtitle := Label.new()
-	subtitle.text = "english-teacher · 云端小英老师"
-	subtitle.add_theme_font_size_override("font_size", 12)
-	subtitle.add_theme_color_override("font_color", Color(0.66, 0.72, 0.90))
-	title_box.add_child(subtitle)
-
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(spacer)
-
-	_service = Label.new()
-	_service.text = "连接中…"
-	_service.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_service.add_theme_font_size_override("font_size", 13)
-	_service.add_theme_color_override("font_color", Color(0.72, 0.86, 0.96))
-	row.add_child(_service)
+	var slot := HBoxContainer.new()
+	slot.add_theme_constant_override("separation", 10)
+	slot.add_child(_service_chip)
 
 	_reload_btn = Button.new()
 	_reload_btn.text = "重新读取配置"
@@ -157,38 +121,29 @@ func _build_header() -> Control:
 	_reload_btn.focus_mode = Control.FOCUS_NONE
 	_reload_btn.visible = false
 	_reload_btn.add_theme_font_size_override("font_size", 14)
-	_reload_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62))
-	_reload_btn.add_theme_stylebox_override("normal", UiStyle.neon_button_style(
-		Color(0.18, 0.13, 0.06, 0.92), Color(1.0, 0.82, 0.32, 0.72), Color(1.0, 0.70, 0.18, 0.22), 1, 9))
-	_reload_btn.add_theme_stylebox_override("hover", UiStyle.neon_button_style(
-		Color(0.26, 0.19, 0.08, 0.98), Color(1.0, 0.90, 0.52, 0.95), Color(1.0, 0.78, 0.28, 0.40), 2, 9))
+	UiStyle.style_button(_reload_btn, "gold", UiStyle.R_SM)
 	_reload_btn.pressed.connect(_on_reload_config)
-	row.add_child(_reload_btn)
+	slot.add_child(_reload_btn)
 
 	_new_chat_btn = Button.new()
 	_new_chat_btn.text = "新对话"
 	_new_chat_btn.custom_minimum_size = Vector2(92, 34)
 	_new_chat_btn.focus_mode = Control.FOCUS_NONE
 	_new_chat_btn.add_theme_font_size_override("font_size", 14)
-	_new_chat_btn.add_theme_color_override("font_color", Color(0.86, 0.82, 1.0))
-	_new_chat_btn.add_theme_stylebox_override("normal", UiStyle.neon_button_style(
-		Color(0.07, 0.09, 0.15, 0.90), Color(0.55, 0.45, 0.88, 0.60), Color(0.45, 0.32, 0.90, 0.18), 1, 9))
-	_new_chat_btn.add_theme_stylebox_override("hover", UiStyle.neon_button_style(
-		Color(0.12, 0.10, 0.22, 0.96), Color(0.72, 0.60, 1.0, 0.95), Color(0.55, 0.40, 1.0, 0.38), 2, 9))
+	UiStyle.style_button(_new_chat_btn, "accent", UiStyle.R_SM)
 	_new_chat_btn.pressed.connect(_on_new_chat)
-	row.add_child(_new_chat_btn)
-	return row
+	slot.add_child(_new_chat_btn)
 
-func _build_rule() -> Control:
-	var rule := TextureRect.new()
-	rule.texture = UiStyle.gradient_texture([
-		Color(0.45, 0.32, 0.90, 0.10), Color(0.55, 0.42, 1.0, 0.90),
-		Color(0.36, 0.86, 1.0, 0.90), Color(0.36, 0.86, 1.0, 0.08)])
-	rule.custom_minimum_size = Vector2(0, 2)
-	rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rule.stretch_mode = TextureRect.STRETCH_SCALE
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rule
+	return UiParts.page_header(
+		"E N G L I S H   T E A C H E R   ·   云端小英老师",
+		"AI 英语老师",
+		"问单词、问语法，或让我点评你的学习数据；会话在切标签后仍然保留",
+		ACCENT, slot)
+
+## 服务状态统一入口：胶囊文案与颜色一起换，避免只改颜色不改文字的错位。
+func _set_service(text: String, color: Color) -> void:
+	if _service_chip != null:
+		UiParts.set_chip(_service_chip, text, color)
 
 func _build_quick_actions() -> Control:
 	var row := HBoxContainer.new()
@@ -208,11 +163,7 @@ func _quick_button(text: String, callback: Callable) -> Button:
 	btn.custom_minimum_size = Vector2(0, 32)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_size_override("font_size", 14)
-	btn.add_theme_color_override("font_color", Color(0.82, 0.80, 1.0))
-	btn.add_theme_stylebox_override("normal", UiStyle.neon_button_style(
-		Color(0.07, 0.08, 0.14, 0.88), Color(0.48, 0.40, 0.80, 0.50), Color(0.40, 0.30, 0.85, 0.12), 1, 8))
-	btn.add_theme_stylebox_override("hover", UiStyle.neon_button_style(
-		Color(0.11, 0.11, 0.20, 0.96), Color(0.68, 0.56, 1.0, 0.90), Color(0.50, 0.36, 1.0, 0.32), 2, 8))
+	UiStyle.style_button(btn, "ghost", UiStyle.R_SM, ACCENT)
 	btn.pressed.connect(callback)
 	return btn
 
@@ -224,28 +175,17 @@ func _build_input_row() -> Control:
 	_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_input.custom_minimum_size = Vector2(0, 46)
 	_input.placeholder_text = "输入你想问英语老师的内容…"
-	_input.add_theme_font_size_override("font_size", 17)
-	_input.add_theme_color_override("font_color", Color(0.94, 0.99, 1.0))
-	_input.add_theme_color_override("caret_color", Color(0.70, 0.62, 1.0))
-	_input.add_theme_stylebox_override("normal", UiStyle.panel_style(
-		Color(0.020, 0.030, 0.060, 0.92), Color(0.38, 0.34, 0.66, 0.55), 1, 9, 9))
-	_input.add_theme_stylebox_override("focus", UiStyle.neon_button_style(
-		Color(0.030, 0.045, 0.085, 0.98), Color(0.68, 0.56, 1.0, 0.90), Color(0.50, 0.36, 1.0, 0.28), 1, 9))
+	_input.add_theme_font_size_override("font_size", 16)
+	UiStyle.style_input(_input, ACCENT, UiStyle.R_MD)
 	_input.text_submitted.connect(_on_submit)
 	row.add_child(_input)
 
 	_send = Button.new()
-	_send.text = "发送"
+	_send.text = "发送  ➤"
 	_send.custom_minimum_size = Vector2(110, 46)
 	_send.focus_mode = Control.FOCUS_NONE
-	_send.add_theme_font_size_override("font_size", 18)
-	_send.add_theme_color_override("font_color", Color(0.94, 0.90, 1.0))
-	_send.add_theme_stylebox_override("normal", UiStyle.neon_button_style(
-		Color(0.20, 0.13, 0.42, 0.96), Color(0.68, 0.55, 1.0, 0.85), Color(0.50, 0.35, 1.0, 0.42), 1, 9))
-	_send.add_theme_stylebox_override("hover", UiStyle.neon_button_style(
-		Color(0.28, 0.19, 0.56, 1.0), Color(0.82, 0.72, 1.0, 1.0), Color(0.60, 0.44, 1.0, 0.60), 2, 9))
-	_send.add_theme_stylebox_override("pressed", UiStyle.neon_button_style(
-		Color(0.16, 0.10, 0.34, 1.0), Color(0.72, 0.60, 1.0, 1.0), Color(0.50, 0.35, 1.0, 0.40), 2, 9))
+	_send.add_theme_font_size_override("font_size", 17)
+	UiStyle.style_button(_send, "accent", UiStyle.R_MD)
 	_send.pressed.connect(func() -> void: _on_submit(""))
 	row.add_child(_send)
 	return row
@@ -308,14 +248,12 @@ var _health_known: bool = false
 func _on_health_updated(health: Dictionary) -> void:
 	if health.is_empty():
 		_health_known = false
-		_service.text = "服务状态未知"
-		_service.add_theme_color_override("font_color", Color(0.76, 0.68, 0.56))
+		_set_service("服务状态未知", UiStyle.TEXT_MUTED)
 		return
 	var loaded := bool(health.get("loaded", false))
 	_health_known = loaded
 	if loaded:
-		_service.text = "● 老师在线"
-		_service.add_theme_color_override("font_color", Color(0.52, 0.96, 0.72))
+		_set_service("● 老师在线", UiStyle.OK)
 		return
 	var model: Dictionary = {}
 	if typeof(health.get("model")) == TYPE_DICTIONARY:
@@ -325,8 +263,7 @@ func _on_health_updated(health: Dictionary) -> void:
 	var pct := -1
 	if total > 0:
 		pct = clampi(int(round(float(received) * 100.0 / float(total))), 0, 100)
-	_service.text = "● 老师正在准备中…" if pct < 0 else "● 老师正在准备中… %d%%" % pct
-	_service.add_theme_color_override("font_color", Color(1.0, 0.82, 0.42))
+	_set_service("● 老师正在准备中…" if pct < 0 else "● 老师正在准备中… %d%%" % pct, UiStyle.WARN)
 
 func _on_config_changed(configured: bool) -> void:
 	_refresh_config_state()
@@ -350,16 +287,13 @@ func _refresh_config_state() -> void:
 	if configured:
 		# 配好 key 不等于在线：等 health_updated 回来再显示「老师在线」。
 		if _health_known:
-			_service.text = "● 老师在线"
-			_service.add_theme_color_override("font_color", Color(0.52, 0.96, 0.72))
+			_set_service("● 老师在线", UiStyle.OK)
 		else:
-			_service.text = "● 检测中…"
-			_service.add_theme_color_override("font_color", Color(0.72, 0.86, 0.96))
+			_set_service("● 检测中…", ACCENT)
 		if _status.text.begins_with("未配置"):
 			_set_status("")
 		return
-	_service.text = "● 未配置密钥"
-	_service.add_theme_color_override("font_color", Color(1.0, 0.66, 0.42))
+	_set_service("● 未配置密钥", UiStyle.WARN)
 	_set_status("缺少 API Key：设置环境变量 CHAT_API_KEY，或写入 user://ai_teacher.cfg 后点「重新读取配置」")
 	if not _config_notice_shown:
 		_config_notice_shown = true
@@ -427,8 +361,8 @@ func _append_notice(text: String) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(minf(_max_bubble_width() + 60.0, 820.0), 0)
-	label.add_theme_font_size_override("font_size", 14)
-	label.add_theme_color_override("font_color", Color(0.74, 0.78, 0.92))
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", UiStyle.TEXT_MUTED)
 	row.add_child(label)
 	_chat_box.add_child(row)
 	_scroll_to(row)
@@ -449,11 +383,16 @@ func _append_bubble(role: String, text: String, note: String = "",
 
 	var bubble := PanelContainer.new()
 	bubble.size_flags_horizontal = Control.SIZE_SHRINK_END if is_user else Control.SIZE_SHRINK_BEGIN
+	# 气泡也是玻璃块：用户侧青色、老师侧紫色、错误提示琥珀色，三色语义固定。
 	var bg := USER_BG if is_user else TEACHER_BG
-	var border := Color(0.45, 0.95, 1.0, 0.55) if is_user else Color(0.66, 0.54, 1.0, 0.50)
+	var border := Color(0.46, 0.96, 1.0, 0.45) if is_user else Color(0.70, 0.58, 1.0, 0.42)
 	if is_error:
-		border = Color(1.0, 0.70, 0.38, 0.85)
-	bubble.add_theme_stylebox_override("panel", UiStyle.panel_style(bg, border, 1, 12, 12))
+		bg = Color(0.150, 0.090, 0.045, 0.88)
+		border = Color(1.0, 0.70, 0.38, 0.80)
+	var sb := UiStyle.panel_style(bg, border, 1, UiStyle.R_MD, 12)
+	sb.shadow_color = Color(border.r, border.g, border.b, 0.16)
+	sb.shadow_size = 10
+	bubble.add_theme_stylebox_override("panel", sb)
 	row.add_child(bubble)
 
 	var box := VBoxContainer.new()
@@ -461,19 +400,19 @@ func _append_bubble(role: String, text: String, note: String = "",
 	bubble.add_child(box)
 
 	var name_label := Label.new()
-	name_label.text = "我" if is_user else "小英老师"
+	name_label.text = "我 · ME" if is_user else "小英老师 · AI TEACHER"
 	name_label.add_theme_font_size_override("font_size", 11)
 	name_label.add_theme_color_override("font_color",
-		Color(0.62, 0.90, 1.0) if is_user else Color(0.80, 0.72, 1.0))
+		UiStyle.alpha_of(UiStyle.ACCENT, 0.90) if is_user else UiStyle.alpha_of(ACCENT, 0.90))
 	box.add_child(name_label)
 
 	var body := Label.new()
 	body.text = text
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(_measure_width(text), 0)
-	body.add_theme_font_size_override("font_size", 17)
+	body.add_theme_font_size_override("font_size", 16)
 	body.add_theme_color_override("font_color",
-		Color(1.0, 0.92, 0.88) if is_error else Color(0.92, 0.96, 1.0))
+		Color(1.0, 0.88, 0.80) if is_error else UiStyle.TEXT_MAIN)
 	box.add_child(body)
 
 	if not note.is_empty():
@@ -482,7 +421,7 @@ func _append_bubble(role: String, text: String, note: String = "",
 		note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note_label.custom_minimum_size = Vector2(_measure_width(note), 0)
 		note_label.add_theme_font_size_override("font_size", 12)
-		note_label.add_theme_color_override("font_color", Color(0.72, 0.66, 0.88))
+		note_label.add_theme_color_override("font_color", UiStyle.TEXT_MUTED)
 		box.add_child(note_label)
 
 	if is_user:
@@ -502,10 +441,12 @@ func _avatar(text: String, accent: Color) -> Control:
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(accent.r * 0.30, accent.g * 0.30, accent.b * 0.30, 0.98)
+	sb.bg_color = Color(accent.r * 0.26, accent.g * 0.26, accent.b * 0.30, 0.98)
 	sb.border_color = Color(accent.r, accent.g, accent.b, 0.90)
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(16)
+	sb.set_corner_radius_all(UiStyle.R_LG)
+	sb.shadow_color = Color(accent.r, accent.g, accent.b, 0.40)
+	sb.shadow_size = 8
 	panel.add_theme_stylebox_override("panel", sb)
 	var label := Label.new()
 	label.text = text

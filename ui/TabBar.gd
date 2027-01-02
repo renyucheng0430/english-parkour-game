@@ -15,17 +15,19 @@ signal tab_selected(index: int)
 signal tab_close_requested(index: int)
 
 const UiStyle = preload("res://ui/UiStyle.gd")
+const UiParts = preload("res://ui/UiParts.gd")
 
-## 视角色值（与现有菜单的青色霓虹同一套）。
-const BAR_BG := Color(0.035, 0.052, 0.092, 0.94)
-const ACTIVE_BG := Color(0.02, 0.22, 0.30, 0.95)
-const ACTIVE_BORDER := Color(0.45, 0.98, 1.0, 0.95)
-const ACTIVE_GLOW := Color(0.25, 0.88, 1.0, 0.40)
-const ACTIVE_TEXT := Color(0.80, 1.0, 1.0)
-const IDLE_BG := Color(0.05, 0.07, 0.12, 0.86)
-const IDLE_BORDER := Color(0.28, 0.55, 0.72, 0.55)
-const HOVER_BORDER := Color(0.50, 0.88, 1.0, 0.85)
-const IDLE_TEXT := Color(0.74, 0.86, 0.96)
+## 视角色值：统一取 ui/UiStyle.gd 的「神经玻璃」令牌（深色玻璃底 + 青紫霓虹 + 发丝描边）。
+## 当前页签用该页自己的强调色（首页青 / 词包金 / 报告蓝 / AI 紫），一眼能看出在哪一页。
+const BAR_BG := Color(0.020, 0.030, 0.058, 0.90)
+const ACTIVE_BG := Color(0.035, 0.185, 0.250, 0.92)
+const ACTIVE_BORDER := Color(0.62, 0.98, 1.0, 0.95)
+const ACTIVE_GLOW := Color(0.25, 0.88, 1.0, 0.38)
+const ACTIVE_TEXT := Color(0.88, 1.0, 1.0)
+const IDLE_BG := Color(0.045, 0.062, 0.104, 0.72)
+const IDLE_BORDER := Color(0.44, 0.72, 0.94, 0.20)
+const HOVER_BORDER := Color(0.56, 0.90, 1.0, 0.78)
+const IDLE_TEXT := Color(0.68, 0.80, 0.92)
 const IDLE_HOVER_TEXT := Color(1.0, 1.0, 1.0)
 
 ## 页签宽度基准（1280×720 下）：最小 / 最大 / 页签间距。
@@ -40,7 +42,7 @@ var bar_height: float = 46.0
 var tab_height: float = 32.0
 
 var _bg: ColorRect
-var _rule: TextureRect
+var _rule: Control
 var _scroll: ScrollContainer
 var _box: HBoxContainer
 var _overflow_btn: Button
@@ -52,6 +54,7 @@ var _popup_box: VBoxContainer
 var _items: Array[Control] = []
 var _metas: Array = []
 var _active: int = 0
+var _last_active: int = -1
 var _hover: int = -1
 var _touch_mode: bool = false
 var _overflow_visible: bool = false
@@ -78,19 +81,22 @@ func _build() -> void:
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg)
 
-	# 底部 2px 青 → 紫 → 粉渐变光带，与菜单标题分隔线同一视觉语言。
-	_rule = TextureRect.new()
-	_rule.texture = UiStyle.gradient_texture([
-		Color(0.36, 0.92, 1.0, 0.95), Color(0.90, 0.45, 1.0, 0.95),
-		Color(1.0, 0.40, 0.80, 0.95)])
+	# 顶部 1px 发丝线：让标签栏像一块「浮在内容之上的玻璃」，而不是压在页面上的色块。
+	var top := ColorRect.new()
+	top.color = Color(0.52, 0.86, 1.0, 0.14)
+	top.anchor_right = 1.0
+	top.offset_bottom = 1.0
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top)
+
+	# 底部 2px 流光光带：青 → 紫 → 品红缓慢流动（唯一持续动效，其余动效都不循环）。
+	_rule = UiParts.flow_bar(2.0, 0.10, 0.75)
+	_rule.name = "FlowRule"
 	_rule.anchor_top = 1.0
 	_rule.anchor_right = 1.0
 	_rule.anchor_bottom = 1.0
 	_rule.offset_top = -2.0
 	_rule.offset_bottom = 0.0
-	_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_rule.stretch_mode = TextureRect.STRETCH_SCALE
-	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rule)
 
 	_scroll = ScrollContainer.new()
@@ -112,14 +118,7 @@ func _build() -> void:
 	_overflow_btn.text = "▾"
 	_overflow_btn.focus_mode = Control.FOCUS_NONE
 	_overflow_btn.add_theme_font_size_override("font_size", 16)
-	_overflow_btn.add_theme_color_override("font_color", IDLE_TEXT)
-	_overflow_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
-	_overflow_btn.add_theme_stylebox_override("normal", UiStyle.neon_button_style(
-		IDLE_BG, IDLE_BORDER, Color(0, 0, 0, 0), 1, 8))
-	_overflow_btn.add_theme_stylebox_override("hover", UiStyle.neon_button_style(
-		Color(0.08, 0.14, 0.22, 0.95), HOVER_BORDER, Color(0.30, 0.80, 1.0, 0.22), 2, 8))
-	_overflow_btn.add_theme_stylebox_override("pressed", UiStyle.neon_button_style(
-		ACTIVE_BG, ACTIVE_BORDER, ACTIVE_GLOW, 2, 8))
+	UiStyle.style_button(_overflow_btn, "ghost", UiStyle.R_SM)
 	_overflow_btn.visible = false
 	_overflow_btn.pressed.connect(_toggle_popup)
 	add_child(_overflow_btn)
@@ -146,8 +145,8 @@ func _build() -> void:
 
 func _build_popup() -> void:
 	_popup = PanelContainer.new()
-	_popup.add_theme_stylebox_override("panel", UiStyle.panel_style(
-		Color(0.06, 0.09, 0.15, 0.98), Color(0.30, 0.62, 0.82, 0.85), 2, 10, 8))
+	_popup.add_theme_stylebox_override("panel", UiStyle.glass(
+		UiStyle.ACCENT, UiStyle.R_MD, 8, 2, 0.42))
 	_popup.visible = false
 	_popup.z_index = 5
 	add_child(_popup)
@@ -207,9 +206,13 @@ func _scale() -> float:
 
 ## 下发标签数据并重建视图（标签数量少，整体重建比增量同步更不容易出错）。
 func set_tabs(items: Array, active: int) -> void:
+	var changed := active != _last_active
 	_metas = items
 	_active = active
+	_last_active = active
 	_rebuild()
+	if changed:
+		call_deferred("_flash_active")
 
 func _queue_relayout() -> void:
 	if _relayout_queued:
@@ -362,14 +365,19 @@ func _make_tab(index: int, meta: Dictionary, width: float) -> PanelContainer:
 
 func _tab_style(meta: Dictionary, active: bool, hovered: bool) -> StyleBoxFlat:
 	var scale := _scale()
+	var accent: Color = meta.get("accent", ACTIVE_BORDER)
 	var sb: StyleBoxFlat
 	if active:
-		sb = UiStyle.neon_button_style(ACTIVE_BG, ACTIVE_BORDER, ACTIVE_GLOW, 2, 10)
+		# 当前页签：本页强调色的深色玻璃底 + 2px 霓虹描边 + 外发光，是全栏唯一高亮块。
+		var bg := accent.darkened(0.80).lerp(BAR_BG, 0.30)
+		bg.a = 0.94
+		sb = UiStyle.neon_button_style(bg, Color(accent.r, accent.g, accent.b, 0.95),
+			Color(accent.r, accent.g, accent.b, 0.36), 2, 10)
 	else:
-		var border := HOVER_BORDER if hovered else IDLE_BORDER
-		var bg := IDLE_BG.lightened(0.04) if hovered else IDLE_BG
-		sb = UiStyle.neon_button_style(bg, border,
-			Color(0.30, 0.80, 1.0, 0.22) if hovered else Color(0, 0, 0, 0), 2 if hovered else 1, 10)
+		var border := Color(accent.r, accent.g, accent.b, 0.72) if hovered else IDLE_BORDER
+		var bg := IDLE_BG.lightened(0.05) if hovered else IDLE_BG
+		var glow := Color(accent.r, accent.g, accent.b, 0.20) if hovered else Color(0, 0, 0, 0)
+		sb = UiStyle.neon_button_style(bg, border, glow, 1, 10)
 	sb.content_margin_left = 10.0 * scale
 	sb.content_margin_right = 8.0 * scale
 	sb.content_margin_top = 2.0 * scale
@@ -397,6 +405,18 @@ func _paint_tab(index: int) -> void:
 			else:
 				l.add_theme_color_override("font_color",
 					(ACTIVE_TEXT if active else (IDLE_HOVER_TEXT if hovered else IDLE_TEXT)))
+
+## 切页动效：新激活的页签快速亮一下（0.16s，只动 modulate，不影响点击命中）。
+func _flash_active() -> void:
+	if _active < 0 or _active >= _items.size():
+		return
+	var p := _items[_active]
+	if p == null or not is_instance_valid(p):
+		return
+	p.modulate = Color(1.35, 1.35, 1.4)
+	var tw := p.create_tween()
+	tw.set_trans(Tween.TRANS_SINE)
+	tw.tween_property(p, "modulate", Color.WHITE, 0.16)
 
 func _ensure_active_visible() -> void:
 	if _active < 0 or _active >= _items.size():

@@ -14,10 +14,13 @@ signal play_map_requested(map_id: String)
 enum Phase { SETUP, STUDYING, DONE }
 
 const ACCENT := Color(1.0, 0.85, 0.2)
-const TEXT_MAIN := Color(0.95, 0.97, 1.0)
-const TEXT_SUB := Color(0.75, 0.82, 0.92)
-const PANEL_BG := Color(0.045, 0.060, 0.110, 0.90)
-const PANEL_BORDER := Color(0.32, 0.80, 1.0, 0.45)
+const TEXT_MAIN := Color(0.93, 0.97, 1.0)
+const TEXT_SUB := Color(0.68, 0.80, 0.92)
+const PANEL_BG := Color(0.051, 0.072, 0.126, 0.88)
+const PANEL_BORDER := Color(0.36, 0.94, 1.0, 0.34)
+
+## 统一设计令牌与按钮样式：背单词面板是首页的一部分，必须与首页其余控件同一套语言。
+const UiStyle = preload("res://ui/UiStyle.gd")
 
 ## 词表访问层：用 preload 而不是全局类名，避免新脚本尚未进入类缓存时解析失败。
 const Bank = preload("res://data/VocabBank.gd")
@@ -52,12 +55,15 @@ func _ready() -> void:
 
 ## 固定骨架：标题 + 教材信息 + 随阶段重建的内容区。
 func _build() -> void:
-	var title := Label.new()
-	title.text = "背单词"
+	# 眉标 + 主标题：与刷题模式、各标签页同一套字阶（小号大写眉标 + 带辉光的主标题）。
+	var kick := UiStyle.kicker_label("V O C A B   D R I L L   ·   卡片速记", ACCENT, 12)
+	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kick.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	add_child(kick)
+
+	var title := UiStyle.title_label("背单词", 34, ACCENT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override("font_color", ACCENT)
 	add_child(title)
 
 	_meta = Label.new()
@@ -95,7 +101,7 @@ func _build_setup() -> void:
 	panel.custom_minimum_size = Vector2(880, 0)
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.add_theme_stylebox_override("panel",
-		_style(PANEL_BG, PANEL_BORDER, 2, 14, 20))
+		UiStyle.glass(UiStyle.ACCENT, UiStyle.R_LG, 20, 1, 0.30))
 	_body.add_child(panel)
 
 	var vb := VBoxContainer.new()
@@ -136,11 +142,11 @@ func _build_setup() -> void:
 	_map_opt.custom_minimum_size = Vector2(360, 44)
 	_map_opt.add_theme_font_size_override("font_size", 17)
 	_map_opt.item_selected.connect(_on_map_selected)
+	UiStyle.style_input(_map_opt)
 	map_row.add_child(_map_opt)
 	_fill_map_options()
 
-	var play_btn := _button("用单词题进入地图", 240, 20,
-		Color(0.14, 0.34, 0.22), Color(0.40, 0.92, 0.58), Color(1.0, 1.0, 1.0))
+	var play_btn := _button("用单词题进入地图", 240, 20, "success")
 	play_btn.pressed.connect(_on_play_map)
 	map_row.add_child(play_btn)
 
@@ -149,13 +155,11 @@ func _build_setup() -> void:
 	actions.add_theme_constant_override("separation", 16)
 	vb.add_child(actions)
 
-	var start_btn := _button("开始背单词", 220, 22,
-		Color(0.15, 0.40, 0.25), Color(0.35, 0.85, 0.50), Color(1.0, 1.0, 1.0))
+	var start_btn := _button("开始背单词", 220, 22, "success")
 	start_btn.pressed.connect(_start)
 	actions.add_child(start_btn)
 
-	var back_btn := _button("去刷题", 150, 20,
-		Color(0.14, 0.18, 0.24), PANEL_BORDER, Color(0.85, 0.90, 0.98))
+	var back_btn := _button("去刷题", 150, 20, "ghost")
 	back_btn.pressed.connect(func() -> void: quiz_mode_requested.emit())
 	actions.add_child(back_btn)
 
@@ -186,6 +190,7 @@ func _filter_column(text: String, ctrl: Control, width: float) -> VBoxContainer:
 func _make_unit_option() -> OptionButton:
 	var opt := OptionButton.new()
 	opt.add_theme_font_size_override("font_size", 17)
+	UiStyle.style_input(opt)
 	opt.add_item("全部单元")
 	opt.set_item_id(0, 0)
 	var i: int = 1
@@ -201,6 +206,7 @@ func _make_unit_option() -> OptionButton:
 func _make_order_option() -> OptionButton:
 	var opt := OptionButton.new()
 	opt.add_theme_font_size_override("font_size", 17)
+	UiStyle.style_input(opt)
 	opt.add_item("按课文顺序")
 	opt.set_item_id(0, 0)
 	opt.add_item("随机顺序")
@@ -212,6 +218,7 @@ func _make_order_option() -> OptionButton:
 func _make_limit_option() -> OptionButton:
 	var opt := OptionButton.new()
 	opt.add_theme_font_size_override("font_size", 17)
+	UiStyle.style_input(opt)
 	var limits: Array[int] = [10, 20, 30, 0]
 	for i in range(limits.size()):
 		opt.add_item("全部" if limits[i] == 0 else "%d 个" % limits[i])
@@ -338,8 +345,9 @@ func _build_studying() -> void:
 	bar.value = _index
 	bar.show_percentage = false
 	bar.add_theme_stylebox_override("background",
-		_style(Color(0.10, 0.13, 0.19), Color(0.28, 0.34, 0.44), 1, 5))
-	bar.add_theme_stylebox_override("fill", _style(ACCENT, ACCENT, 0, 5))
+		UiStyle.panel_style(Color(0.045, 0.062, 0.104, 0.90), Color(0.44, 0.72, 0.94, 0.22), 1, 5))
+	bar.add_theme_stylebox_override("fill",
+		UiStyle.panel_style(Color(0.36, 0.94, 1.0), Color(0.72, 1.0, 1.0, 0.90), 0, 5))
 	_body.add_child(bar)
 
 	# 闪卡：整张卡片可点击翻面（positive/negative 按钮在翻面后才可用）。
@@ -348,7 +356,7 @@ func _build_studying() -> void:
 	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.add_theme_stylebox_override("panel",
-		_style(Color(0.10, 0.14, 0.21), Color(0.36, 0.80, 0.92), 2, 18, 16))
+		UiStyle.glass(UiStyle.ACCENT, UiStyle.R_XL, 16, 1, 0.42))
 	card.gui_input.connect(_on_card_input)
 	_body.add_child(card)
 
@@ -395,14 +403,12 @@ func _build_studying() -> void:
 	actions.add_theme_constant_override("separation", 18)
 	_body.add_child(actions)
 
-	var unknown_btn := _button("还没记住", 200, 22,
-		Color(0.32, 0.14, 0.18), Color(0.90, 0.35, 0.40), Color(1.0, 0.88, 0.90))
+	var unknown_btn := _button("还没记住", 200, 22, "danger")
 	unknown_btn.disabled = not _flipped
 	unknown_btn.pressed.connect(_on_mark.bind(false))
 	actions.add_child(unknown_btn)
 
-	var known_btn := _button("记住了", 200, 22,
-		Color(0.14, 0.34, 0.22), Color(0.35, 0.85, 0.50), Color(0.92, 1.0, 0.94))
+	var known_btn := _button("记住了", 200, 22, "success")
 	known_btn.disabled = not _flipped
 	known_btn.pressed.connect(_on_mark.bind(true))
 	actions.add_child(known_btn)
@@ -417,8 +423,7 @@ func _build_studying() -> void:
 	var exit_row := HBoxContainer.new()
 	exit_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_body.add_child(exit_row)
-	var exit_btn := _button("退出背单词", 160, 18,
-		Color(0.14, 0.18, 0.24), PANEL_BORDER, Color(0.85, 0.90, 0.98))
+	var exit_btn := _button("退出背单词", 160, 18, "ghost")
 	exit_btn.pressed.connect(_quit_study)
 	exit_row.add_child(exit_btn)
 
@@ -432,7 +437,7 @@ func _build_done() -> void:
 	panel.custom_minimum_size = Vector2(680, 0)
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.add_theme_stylebox_override("panel",
-		_style(PANEL_BG, Color(0.36, 0.80, 0.92) if unknown == 0 else ACCENT, 2, 16, 24))
+		UiStyle.glass(UiStyle.ACCENT if unknown > 0 else UiStyle.OK, UiStyle.R_LG, 24, 1, 0.42))
 	_body.add_child(panel)
 
 	var vb := VBoxContainer.new()
@@ -474,18 +479,15 @@ func _build_done() -> void:
 	vb.add_child(actions)
 
 	if unknown > 0:
-		var review_btn := _button("复习 %d 个" % unknown, 190, 20,
-			Color(0.15, 0.40, 0.25), Color(0.35, 0.85, 0.50), Color(1.0, 1.0, 1.0))
+		var review_btn := _button("复习 %d 个" % unknown, 190, 20, "success")
 		review_btn.pressed.connect(_review_unknown)
 		actions.add_child(review_btn)
 
-	var restart_btn := _button("换一组", 150, 20,
-		Color(0.14, 0.18, 0.24), PANEL_BORDER, Color(0.85, 0.90, 0.98))
+	var restart_btn := _button("换一组", 150, 20, "ghost")
 	restart_btn.pressed.connect(_restart)
 	actions.add_child(restart_btn)
 
-	var quiz_btn := _button("去刷题", 150, 20,
-		Color(0.14, 0.18, 0.24), PANEL_BORDER, Color(0.85, 0.90, 0.98))
+	var quiz_btn := _button("去刷题", 150, 20, "ghost")
 	quiz_btn.pressed.connect(func() -> void: quiz_mode_requested.emit())
 	actions.add_child(quiz_btn)
 
@@ -565,35 +567,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_mark(true)
 				get_viewport().set_input_as_handled()
 
-## ── 视觉工具 ─────────────────────────────────────────────────────
-
-func _style(bg: Color, border: Color, border_width: int, radius: int,
-		margin: int = 0) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(border_width)
-	sb.set_corner_radius_all(radius)
-	if margin > 0:
-		sb.set_content_margin_all(margin)
-	return sb
-
-## 统一按钮样式：圆角深色底 + 彩色描边，禁用态自动变灰（翻面前的两个判定按钮）。
-func _button(text: String, width: float, font_size: int,
-		bg: Color, border: Color, font_color: Color) -> Button:
+## 统一按钮样式：直接复用 UiStyle 的六种变体（禁用态 / 焦点态都由它补齐）。
+func _button(text: String, width: float, font_size: int, variant: String) -> Button:
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = Vector2(width, 50)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_size_override("font_size", font_size)
-	btn.add_theme_color_override("font_color", font_color)
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
-	btn.add_theme_color_override("font_pressed_color", Color(0.92, 0.92, 0.92))
-	btn.add_theme_color_override("font_disabled_color", Color(0.52, 0.56, 0.64))
-	btn.add_theme_stylebox_override("normal", _style(bg, border, 2, 12))
-	btn.add_theme_stylebox_override("hover", _style(bg.lightened(0.12), border.lightened(0.25), 3, 12))
-	btn.add_theme_stylebox_override("pressed", _style(bg.darkened(0.15), border, 2, 12))
-	btn.add_theme_stylebox_override("focus", _style(bg, border, 3, 12))
-	btn.add_theme_stylebox_override("disabled",
-		_style(Color(0.14, 0.16, 0.21), Color(0.28, 0.32, 0.40), 2, 12))
+	UiStyle.style_button(btn, variant, UiStyle.R_MD)
 	return btn

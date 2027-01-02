@@ -14,6 +14,7 @@ extends Node
 ## - 答题窗口（ui/QuizUI.gd）是游戏页内的覆盖层，不进标签表。
 
 const UiStyle = preload("res://ui/UiStyle.gd")
+const UiParts = preload("res://ui/UiParts.gd")
 const TabBarScript = preload("res://ui/TabBar.gd")
 const GamePageScript = preload("res://ui/pages/GamePage.gd")
 
@@ -39,11 +40,13 @@ var _chrome: CanvasLayer
 var _chrome_root: Control
 var _bar: Control
 var _confirm_root: Control
+var _confirm_panel: PanelContainer
 var _confirm_title: Label
 var _confirm_body: Label
 var _confirm_cancel: Button
 var _confirm_ok: Button
 var _toast: Label
+var _toast_wrap: Control
 var _toast_tween: Tween
 
 ## 标签表：每项 {kind, title, accent, closable, keep_alive, page, icon}。
@@ -114,31 +117,41 @@ func _build_chrome() -> void:
 	_build_confirm()
 
 func _build_toast() -> void:
+	# 结构：居中包裹层（负责滑入）→ 玻璃胶囊（随文字收缩）→ 文案。
+	# 用 CenterContainer 而不是整条 Label，短提示不会拉成一整行横条。
+	_toast_wrap = CenterContainer.new()
+	_toast_wrap.name = "Toast"
+	_toast_wrap.anchor_left = 0.0
+	_toast_wrap.anchor_right = 1.0
+	_toast_wrap.anchor_top = 0.0
+	_toast_wrap.anchor_bottom = 0.0
+	_toast_wrap.offset_top = _bar_height + 10.0
+	_toast_wrap.offset_bottom = _bar_height + 52.0
+	_toast_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_wrap.visible = false
+	_chrome_root.add_child(_toast_wrap)
+
+	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 玻璃浮层 + 青霓虹描边 + 冷色外发光，与弹窗 / 卡片同一套语言。
+	var sb := UiStyle.glass(UiStyle.ACCENT, UiStyle.R_XL, 0, 2, 0.52)
+	sb.content_margin_left = 22.0
+	sb.content_margin_right = 22.0
+	sb.content_margin_top = 8.0
+	sb.content_margin_bottom = 8.0
+	pill.add_theme_stylebox_override("panel", sb)
+	_toast_wrap.add_child(pill)
+
 	_toast = Label.new()
-	_toast.name = "Toast"
-	_toast.anchor_left = 0.0
-	_toast.anchor_right = 1.0
-	_toast.anchor_top = 0.0
-	_toast.anchor_bottom = 0.0
-	_toast.offset_top = _bar_height + 8.0
-	_toast.offset_bottom = _bar_height + 46.0
+	_toast.text = ""
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_toast.add_theme_font_size_override("font_size", _font_size)
-	_toast.add_theme_color_override("font_color", Color(0.92, 1.0, 1.0))
+	_toast.add_theme_color_override("font_color", Color(0.90, 0.99, 1.0))
 	_toast.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
 	_toast.add_theme_constant_override("outline_size", 4)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.035, 0.052, 0.092, 0.92)
-	sb.border_color = Color(0.45, 0.98, 1.0, 0.55)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 18.0
-	sb.content_margin_right = 18.0
-	_toast.add_theme_stylebox_override("normal", sb)
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast.visible = false
-	_chrome_root.add_child(_toast)
+	pill.add_child(_toast)
 
 func _build_confirm() -> void:
 	_confirm_root = Control.new()
@@ -149,7 +162,7 @@ func _build_confirm() -> void:
 	_chrome_root.add_child(_confirm_root)
 
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.06, 0.66)
+	dim.color = Color(0.008, 0.014, 0.032, 0.74)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_confirm_root.add_child(dim)
@@ -158,29 +171,52 @@ func _build_confirm() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_confirm_root.add_child(center)
 
+	# 浮层：玻璃底 + 2px 霓虹描边 + 强外发光；顶边再压一条流光，作为「模态」的信号。
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(600, 0)
-	panel.add_theme_stylebox_override("panel", UiStyle.panel_style(
-		Color(0.10, 0.13, 0.19, 0.98), Color(0.45, 0.98, 1.0, 0.85), 2, 16, 24))
+	panel.add_theme_stylebox_override("panel", UiStyle.glass(
+		UiStyle.ACCENT, UiStyle.R_LG, 0, 2, 0.60))
 	center.add_child(panel)
+	_confirm_panel = panel
+
+	var shell := VBoxContainer.new()
+	shell.add_theme_constant_override("separation", 0)
+	panel.add_child(shell)
+
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 26)
+	pad.add_theme_constant_override("margin_right", 26)
+	pad.add_theme_constant_override("margin_top", 20)
+	pad.add_theme_constant_override("margin_bottom", 24)
+	shell.add_child(pad)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 14)
-	panel.add_child(vb)
+	vb.add_theme_constant_override("separation", 12)
+	pad.add_child(vb)
+
+	var kick := UiStyle.kicker_label("S Y S T E M   C O N F I R M", UiStyle.WARN, 11)
+	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(kick)
 
 	_confirm_title = Label.new()
 	_confirm_title.text = "放弃本局？"
 	_confirm_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_confirm_title.add_theme_font_size_override("font_size", 28)
-	_confirm_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
+	_confirm_title.add_theme_color_override("font_color", Color(1.0, 0.93, 0.80))
+	_confirm_title.add_theme_color_override("font_shadow_color", Color(1.0, 0.76, 0.34, 0.40))
+	_confirm_title.add_theme_constant_override("shadow_offset_x", 0)
+	_confirm_title.add_theme_constant_override("shadow_offset_y", 0)
+	_confirm_title.add_theme_constant_override("shadow_outline_size", 12)
 	vb.add_child(_confirm_title)
+
+	vb.add_child(UiParts.flow_bar(2.0, 0.20, 0.85))
 
 	_confirm_body = Label.new()
 	_confirm_body.text = "本局尚未结束，关闭标签将放弃本局（得分不计入最高分）"
 	_confirm_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_confirm_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_confirm_body.add_theme_font_size_override("font_size", 19)
-	_confirm_body.add_theme_color_override("font_color", Color(0.86, 0.91, 0.98))
+	_confirm_body.add_theme_font_size_override("font_size", 17)
+	_confirm_body.add_theme_color_override("font_color", UiStyle.TEXT_SUB)
 	vb.add_child(_confirm_body)
 
 	var row := HBoxContainer.new()
@@ -192,12 +228,8 @@ func _build_confirm() -> void:
 	_confirm_cancel.text = "继续游戏"
 	_confirm_cancel.custom_minimum_size = Vector2(170, 50)
 	_confirm_cancel.focus_mode = Control.FOCUS_NONE
-	_confirm_cancel.add_theme_font_size_override("font_size", 20)
-	_confirm_cancel.add_theme_color_override("font_color", Color(0.86, 0.93, 1.0))
-	_confirm_cancel.add_theme_stylebox_override("normal", UiStyle.neon_button_style(
-		Color(0.06, 0.09, 0.15, 0.88), Color(0.35, 0.82, 1.0, 0.55), Color(0.30, 0.80, 1.0, 0.18), 1, 10))
-	_confirm_cancel.add_theme_stylebox_override("hover", UiStyle.neon_button_style(
-		Color(0.08, 0.16, 0.24, 0.95), Color(0.55, 0.92, 1.0, 0.95), Color(0.35, 0.85, 1.0, 0.35), 2, 10))
+	_confirm_cancel.add_theme_font_size_override("font_size", 19)
+	UiStyle.style_button(_confirm_cancel, "primary", UiStyle.R_MD)
 	_confirm_cancel.pressed.connect(_on_confirm_cancel)
 	row.add_child(_confirm_cancel)
 
@@ -205,12 +237,8 @@ func _build_confirm() -> void:
 	_confirm_ok.text = "放弃并关闭"
 	_confirm_ok.custom_minimum_size = Vector2(170, 50)
 	_confirm_ok.focus_mode = Control.FOCUS_NONE
-	_confirm_ok.add_theme_font_size_override("font_size", 20)
-	_confirm_ok.add_theme_color_override("font_color", Color(1.0, 0.93, 0.92))
-	_confirm_ok.add_theme_stylebox_override("normal", UiStyle.neon_button_style(
-		Color(0.30, 0.10, 0.14, 0.92), Color(0.95, 0.45, 0.45, 0.80), Color(0.90, 0.30, 0.30, 0.25), 1, 10))
-	_confirm_ok.add_theme_stylebox_override("hover", UiStyle.neon_button_style(
-		Color(0.44, 0.14, 0.18, 0.98), Color(1.0, 0.60, 0.60, 1.0), Color(0.95, 0.35, 0.35, 0.45), 2, 10))
+	_confirm_ok.add_theme_font_size_override("font_size", 19)
+	UiStyle.style_button(_confirm_ok, "danger", UiStyle.R_MD)
 	_confirm_ok.pressed.connect(_on_confirm_accept)
 	row.add_child(_confirm_ok)
 
@@ -446,16 +474,37 @@ func _show_confirm(action: String, index: int = -1) -> void:
 		_confirm_body.text = "本局尚未结束，关闭标签将放弃本局（得分不计入最高分）"
 		_confirm_ok.text = "放弃并关闭"
 	_confirm_root.visible = true
+	# 入场：140ms 淡入 + 轻微放大（只动 modulate / scale，不影响按钮命中区）。
+	_confirm_root.modulate.a = 0.0
+	var fade := create_tween()
+	fade.set_trans(Tween.TRANS_SINE)
+	fade.tween_property(_confirm_root, "modulate:a", 1.0, 0.14)
+	if _confirm_panel != null:
+		# 首帧容器还没量出尺寸，缩放要延后一帧取中心点，否则会从左上角弹出。
+		_confirm_panel.scale = Vector2(0.97, 0.97)
+		call_deferred("_pop_confirm_panel")
 	# 确认框期间停用标签栏输入：页签走自绘 _input，仅靠 GUI 层遮挡拦不住点击。
 	if _bar != null:
 		_bar.call("set_input_enabled", false)
 
 func _on_confirm_cancel() -> void:
 	_confirm_root.visible = false
+	_confirm_root.modulate.a = 1.0
+	if _confirm_panel != null:
+		_confirm_panel.scale = Vector2.ONE
 	_confirm_action = ""
 	_confirm_index = -1
 	if _bar != null:
 		_bar.call("set_input_enabled", true)
+
+## 弹窗放大入场（延后一帧执行，保证中心点与尺寸已就绪）。
+func _pop_confirm_panel() -> void:
+	if _confirm_panel == null or not _confirm_root.visible:
+		return
+	_confirm_panel.pivot_offset = _confirm_panel.size * 0.5
+	var pop := _confirm_panel.create_tween()
+	pop.set_trans(Tween.TRANS_SINE)
+	pop.tween_property(_confirm_panel, "scale", Vector2.ONE, 0.14)
 
 func _on_confirm_accept() -> void:
 	var action := _confirm_action
@@ -480,17 +529,24 @@ func _notification(what: int) -> void:
 ## ── Toast ─────────────────────────────────────────────────────────
 
 func show_toast(text: String) -> void:
-	if _toast == null:
+	if _toast == null or _toast_wrap == null:
 		return
 	if _toast_tween != null and _toast_tween.is_valid():
 		_toast_tween.kill()
 	_toast.text = text
-	_toast.modulate = Color(1.0, 1.0, 1.0, 1.0)
-	_toast.visible = true
+	_toast_wrap.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_toast_wrap.visible = true
+	# 入场：由上方 6px 滑入并淡入（150ms），随后停留 1.5s 再淡出；全程只动 modulate 与 offset。
+	var base_top := _bar_height + 10.0
+	_toast_wrap.offset_top = base_top - 6.0
+	_toast_wrap.offset_bottom = base_top + 36.0
 	_toast_tween = create_tween()
+	_toast_tween.tween_property(_toast_wrap, "modulate:a", 1.0, 0.15).from(0.0).set_trans(Tween.TRANS_SINE)
+	_toast_tween.parallel().tween_property(_toast_wrap, "offset_top", base_top, 0.15).set_trans(Tween.TRANS_SINE)
+	_toast_tween.parallel().tween_property(_toast_wrap, "offset_bottom", base_top + 42.0, 0.15).set_trans(Tween.TRANS_SINE)
 	_toast_tween.tween_interval(1.5)
-	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.35)
-	_toast_tween.tween_callback(func() -> void: _toast.visible = false)
+	_toast_tween.tween_property(_toast_wrap, "modulate:a", 0.0, 0.35)
+	_toast_tween.tween_callback(func() -> void: _toast_wrap.visible = false)
 
 ## ── 快捷键：Ctrl+Tab / Ctrl+Shift+Tab / Ctrl+W / Ctrl+1..3 ─────────
 
@@ -574,9 +630,10 @@ func _on_viewport_resized() -> void:
 	if _bar != null:
 		_bar.offset_bottom = _bar_height
 		_bar.call("set_metrics", _bar_height, _tab_height, _font_size)
+	if _toast_wrap != null:
+		_toast_wrap.offset_top = _bar_height + 10.0
+		_toast_wrap.offset_bottom = _bar_height + 52.0
 	if _toast != null:
-		_toast.offset_top = _bar_height + 8.0
-		_toast.offset_bottom = _bar_height + 46.0
 		_toast.add_theme_font_size_override("font_size", _font_size)
 	for tab in _tabs:
 		var page: Node = tab["page"]

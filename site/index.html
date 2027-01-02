@@ -16,6 +16,7 @@
       <a href="#about">玩法</a>
       <a href="#features">特色</a>
       <a href="#shots">截图</a>
+      <a href="#beta">Beta 测试版</a>
       <a href="#requirements">配置</a>
       <a href="/update/">更新说明</a>
       <a href="/version.json">版本清单</a>
@@ -52,6 +53,87 @@
     <div><dt>安装包大小</dt><dd>192.5 MB / 233.8 MB</dd></div>
   </dl>
 </div>
+
+<section id="beta" class="beta-sec">
+  <div class="wrap">
+    <div class="beta-head">
+      <span class="beta-pill">BETA · 测试版 · v1.1.0-beta.2</span>
+      <h2>测试版 1.1.0-beta.2 开放下载（含 90 秒宣传视频）</h2>
+      <p class="beta-warn">
+        ⚠️ <b>这是测试版，不是正式版</b>，仅供抢先体验，画面与玩法可能存在不稳定或缺陷。
+        正式版当前仍为 <b>1.0.1</b>：本站 <a href="/version.json"><code>/version.json</code></a> 未做任何改动，
+        正式版启动器的自动更新通道保持 1.0.1 不变，<b>不会</b>向正式版用户推送本测试版。
+      </p>
+    </div>
+
+    <div class="grid g2 beta-grid">
+      <div class="card">
+        <h3 style="margin-top:0">90 秒宣传视频（配音 + 音乐）</h3>
+        <div class="video-wrap">
+          <video controls playsinline preload="metadata" poster="/assets/graphics-90s-poster.jpg"
+                 src="/assets/graphics-90s-voice-music.mp4">
+            您的浏览器不支持 video 标签，可直接下载 MP4 视频观看。
+          </video>
+        </div>
+        <div class="beta-video-actions">
+          <a class="btn btn-beta" href="/assets/graphics-90s-voice-music.mp4" download="graphics-90s-voice-music.mp4">
+            ↓ 下载宣传视频 · MP4 · 9.5 MB
+          </a>
+          <a class="btn btn-beta-outline" href="/assets/graphics-90s-voice-music.mp4" target="_blank" rel="noopener">在新标签页打开</a>
+        </div>
+        <p class="note">1920×1080 · H.264/AAC · 时长 90 秒 · 文件大小 9,970,042 字节，视频直接托管在本站。</p>
+      </div>
+
+      <div>
+        <div class="beta-dl">
+          <h3>Windows 测试版</h3>
+          <p class="beta-platform">Windows 10 / 11 · 64 位 · 免安装整包</p>
+          <a class="btn btn-beta" rel="noopener"
+             href="https://github.com/renyucheng0430/english-parkour-game/releases/download/v1.1.0-beta.2/english-parkour-game-1.1.0-beta.2-windows.zip">
+            ↓ 下载 english-parkour-game-1.1.0-beta.2-windows.zip
+          </a>
+          <div class="beta-sha">
+            大小：<b>201,963,053 字节（约 192.6 MB）</b><br>
+            SHA-256：<b>f16ef1776336943f8a81d0d63fbb5076e2dabb79f024e7ed84a6dcc841d4d4e8</b>
+          </div>
+        </div>
+
+        <div class="beta-dl">
+          <h3>macOS 测试版</h3>
+          <p class="beta-platform">Universal（Apple Silicon + Intel）· macOS 11+ / 10.13+</p>
+          <a class="btn btn-beta" rel="noopener"
+             href="https://github.com/renyucheng0430/english-parkour-game/releases/download/v1.1.0-beta.2/english-parkour-game-1.1.0-beta.2-macos.zip">
+            ↓ 下载 english-parkour-game-1.1.0-beta.2-macos.zip
+          </a>
+          <div class="beta-sha">
+            大小：<b>245,298,145 字节（约 233.9 MB）</b><br>
+            SHA-256：<b>ccb4ccf82d6d1dec6843699a622c4c4b49c61a1aff651994084525e94ecf3cee</b>
+          </div>
+        </div>
+
+        <p class="beta-channel">
+          测试版安装包通过 GitHub Releases 的 <b>Pre-release（v1.1.0-beta.2）</b>分发，不占用官网静态配额；
+          <a href="https://github.com/renyucheng0430/english-parkour-game/releases/tag/v1.1.0-beta.2" target="_blank" rel="noopener">查看 Release 说明与校验信息 ↗</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="card beta-notes">
+      <h3>这个测试版包含什么</h3>
+      <ul>
+        <li>新增<b>低 / 中 / 高画质档位</b>：菜单右上角一键切换并自动保存，默认「高」；只影响装饰密度、远景层数与粒子数量等表现层，不改变任何玩法数值。</li>
+        <li>修复<b>蛋形角色受击闪红串色</b>（共享材质被一起染红、红色可能残留）的问题。</li>
+        <li>修复<b>高速撞障碍偶尔不掉血</b>的问题（命中回血道具 / 宝箱等非障碍碰撞体后继续推进障碍扫掠）。</li>
+        <li>草原 / 冰雪 / 熔岩 / 星际四图补充赛道细节、路边模型与中景地标；网格材质共享缓存带来性能优化。</li>
+      </ul>
+      <p class="note" style="margin-bottom:0">
+        测试须知：建议将测试版<b>解压到与正式版不同的目录</b>分开使用，不要覆盖正式版安装目录；macOS 包未签名、未公证，首次打开请右键 <code>Launcher.app</code> →「打开」，若提示「已损坏」可执行
+        <code>xattr -dr com.apple.quarantine &lt;解压目录&gt;</code>。遇到问题欢迎记录版本号与复现步骤反馈。
+        正式版 1.0.1 的下载与 <a href="/version.json">version.json</a> 自动更新均不受本次发布影响。
+      </p>
+    </div>
+  </div>
+</section>
 
 <section id="about">
   <div class="wrap">
@@ -278,9 +360,10 @@
   <div class="wrap foot-in">
     <div>英语刷题跑酷 · 基于 Godot 4.7.2 · 面向 PEP 六年级上册 Unit 1–6</div>
     <div>
+      <a href="#beta">Beta 测试版</a> ·
       <a href="/update/">更新说明</a> ·
       <a href="/version.json">version.json</a> ·
-      <a href="#download">下载</a>
+      <a href="#download">正式版下载</a>
     </div>
   </div>
 </footer>

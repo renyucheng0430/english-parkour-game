@@ -536,14 +536,27 @@ func show_toast(text: String) -> void:
 	_toast.text = text
 	_toast_wrap.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	_toast_wrap.visible = true
+	# 长提示先算长度：超过可用宽度就限宽并自动换行，胶囊随行数变高，不会被裁掉。
+	var max_w := maxf(320.0, minf(760.0, get_viewport().get_visible_rect().size.x - 120.0))
+	var est := ThemeDB.fallback_font.get_string_size(
+		text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x
+	var lines := 1
+	if est > max_w:
+		lines = clampi(int(ceil(est / max_w)), 1, 3)
+		_toast.custom_minimum_size = Vector2(max_w, 0)
+		_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		_toast.custom_minimum_size = Vector2(0, 0)
+		_toast.autowrap_mode = TextServer.AUTOWRAP_OFF
 	# 入场：由上方 6px 滑入并淡入（150ms），随后停留 1.5s 再淡出；全程只动 modulate 与 offset。
+	var box_h := 42.0 * float(lines)
 	var base_top := _bar_height + 10.0
 	_toast_wrap.offset_top = base_top - 6.0
-	_toast_wrap.offset_bottom = base_top + 36.0
+	_toast_wrap.offset_bottom = base_top - 6.0 + box_h
 	_toast_tween = create_tween()
 	_toast_tween.tween_property(_toast_wrap, "modulate:a", 1.0, 0.15).from(0.0).set_trans(Tween.TRANS_SINE)
 	_toast_tween.parallel().tween_property(_toast_wrap, "offset_top", base_top, 0.15).set_trans(Tween.TRANS_SINE)
-	_toast_tween.parallel().tween_property(_toast_wrap, "offset_bottom", base_top + 42.0, 0.15).set_trans(Tween.TRANS_SINE)
+	_toast_tween.parallel().tween_property(_toast_wrap, "offset_bottom", base_top + box_h, 0.15).set_trans(Tween.TRANS_SINE)
 	_toast_tween.tween_interval(1.5)
 	_toast_tween.tween_property(_toast_wrap, "modulate:a", 0.0, 0.35)
 	_toast_tween.tween_callback(func() -> void: _toast_wrap.visible = false)

@@ -22,7 +22,6 @@ const UiParts = preload("res://ui/UiParts.gd")
 const BAR_BG := Color(0.020, 0.030, 0.058, 0.90)
 const ACTIVE_BG := Color(0.035, 0.185, 0.250, 0.92)
 const ACTIVE_BORDER := Color(0.62, 0.98, 1.0, 0.95)
-const ACTIVE_GLOW := Color(0.25, 0.88, 1.0, 0.38)
 const ACTIVE_TEXT := Color(0.88, 1.0, 1.0)
 const IDLE_BG := Color(0.045, 0.062, 0.104, 0.72)
 const IDLE_BORDER := Color(0.44, 0.72, 0.94, 0.20)
@@ -606,7 +605,7 @@ func _build_popup_rows() -> void:
 			ACTIVE_BG if i == _active else Color(0, 0, 0, 0),
 			Color(0, 0, 0, 0), 1, 8, 6))
 		b.add_theme_stylebox_override("hover", UiStyle.panel_style(
-			Color(0.08, 0.16, 0.24, 0.95), HOVER_BORDER, 1, 8, 6))
+			IDLE_BG.lightened(0.08), HOVER_BORDER, 1, 8, 6))
 		b.add_theme_stylebox_override("pressed", UiStyle.panel_style(
 			ACTIVE_BG, ACTIVE_BORDER, 1, 8, 6))
 		b.pressed.connect(func() -> void:

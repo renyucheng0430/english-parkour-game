@@ -47,14 +47,14 @@ func _build_ui() -> void:
 	add_child(_root)
 
 	_body = VBoxContainer.new()
-	# 宽屏下内容列封顶 1176px（= 1280 − 两侧留白）并居中，指标卡与看板不会被拉散。
-	_body.custom_minimum_size = Vector2(1176, 0)
+	# 宽屏下内容列封顶 1176px 并居中，窄屏按视口收缩（指标卡与看板不会被拉散 / 裁切）。
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 12)
 	var center := HBoxContainer.new()
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
 	_root.add_child(center)
 	center.add_child(_body)
+	UiParts.bind_content_width(self, _body, 52.0)
 
 	_body.add_child(UiParts.page_header(
 		"L E A R N I N G   D A S H B O A R D   ·   学习数据看板",
@@ -197,7 +197,9 @@ func _weak_row(index: int, row: Dictionary) -> Control:
 
 	var name_label := Label.new()
 	name_label.text = str(row.get("topic", ""))
-	name_label.custom_minimum_size = Vector2(260, 0)
+	name_label.custom_minimum_size = Vector2(200, 0)
+	name_label.clip_text = true
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_label.add_theme_font_size_override("font_size", 15)
 	name_label.add_theme_color_override("font_color", UiStyle.TEXT_MAIN)
 	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -214,13 +216,13 @@ func _weak_row(index: int, row: Dictionary) -> Control:
 	bar.show_percentage = false
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_theme_stylebox_override("background",
-		UiStyle.panel_style(Color(0.030, 0.044, 0.076, 0.90), Color(0.44, 0.72, 0.94, 0.16), 1, 4))
+		UiStyle.panel_style(Color(0.105, 0.130, 0.180, 0.95), Color(0.44, 0.72, 0.94, 0.30), 1, 4))
 	bar.add_theme_stylebox_override("fill", UiStyle.panel_style(color, color.lightened(0.25), 0, 4))
 	hb.add_child(bar)
 
 	var detail := Label.new()
 	detail.text = "%d%%  ·  错 %d / 答 %d" % [pct, int(row.get("wrong", 0)), int(row.get("answered", 0))]
-	detail.custom_minimum_size = Vector2(150, 0)
+	detail.custom_minimum_size = Vector2(180, 0)
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	detail.add_theme_font_size_override("font_size", 13)
 	detail.add_theme_color_override("font_color", UiStyle.text_color(color))

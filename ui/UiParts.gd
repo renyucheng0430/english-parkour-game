@@ -81,6 +81,7 @@ static func page_header(kicker: String, title: String, subtitle: String,
 	row.add_child(texts)
 
 	var kick := UiStyle.kicker_label(kicker, accent, 12)
+	_soft_shadow(kick, 0.55)
 	texts.add_child(kick)
 
 	var t := UiStyle.title_label(title, 34, accent)
@@ -88,6 +89,8 @@ static func page_header(kicker: String, title: String, subtitle: String,
 
 	if not subtitle.is_empty():
 		var sub := UiStyle.text_label(subtitle, 15, UiStyle.TEXT_SUB)
+		# 页头没有底板，文字直接叠在动态极光上：加一层极淡的暗影，亮度波动时仍然清楚。
+		_soft_shadow(sub, 0.50)
 		texts.add_child(sub)
 
 	if status != null:
@@ -98,6 +101,28 @@ static func page_header(kicker: String, title: String, subtitle: String,
 	rule.name = "HeaderRule"
 	box.add_child(rule)
 	return box
+
+## 内容列宽度：宽屏封顶 1176px（= 1280 − 两侧留白），窄屏按视口收缩，避免横向裁切。
+static func content_width(viewport_w: float, side_margin: float) -> float:
+	return maxf(640.0, minf(1176.0, viewport_w - side_margin * 2.0))
+
+## 让内容列宽度跟随窗口尺寸：初始设一次，之后随页面 resized 重算（每个页面只绑定一次）。
+static func bind_content_width(page: Control, box: Control, side_margin: float) -> void:
+	if page == null or box == null:
+		return
+	box.custom_minimum_size.x = content_width(page.get_viewport_rect().size.x, side_margin)
+	page.resized.connect(func() -> void:
+		if is_instance_valid(box):
+			box.custom_minimum_size.x = content_width(page.get_viewport_rect().size.x, side_margin))
+
+## 给文字加极淡的黑色投影：动态背景亮度波动时仍保持可读（不改字号与布局）。
+static func _soft_shadow(l: Label, alpha: float) -> void:
+	if l == null:
+		return
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, alpha))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 1)
+	l.add_theme_constant_override("shadow_outline_size", 2)
 
 ## 数据小卡：一个大数字 + 一行说明，用于学习报告的顶部指标条。
 static func stat_tile(caption: String, value: String, accent: Color = UiStyle.ACCENT) -> PanelContainer:

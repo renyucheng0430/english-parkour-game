@@ -49,14 +49,14 @@ func _build_ui() -> void:
 	add_child(_root)
 
 	var vb := VBoxContainer.new()
-	# 宽屏（1920 / 2560）下内容列封顶 1176px 并居中，避免卡片被拉到屏幕两端、右侧留大块空档。
-	vb.custom_minimum_size = Vector2(1176, 0)
+	# 宽屏（1920 / 2560）下内容列封顶 1176px 并居中；窄屏按视口收缩，不会横向裁切。
 	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 14)
 	var center := HBoxContainer.new()
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
 	_root.add_child(center)
 	center.add_child(vb)
+	UiParts.bind_content_width(self, vb, 52.0)
 
 	# 页头：眉标 + 主标题 + 副标题 + 右侧状态胶囊 + 流光滑条（其它标签页同构）。
 	_status_chip = UiParts.chip("当前词包：—", ACCENT, 12)

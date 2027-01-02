@@ -14,8 +14,6 @@ extends RefCounted
 
 ## ── 设计令牌 ──────────────────────────────────────────────────────
 
-## 深色科技底（MenuFX 的天幕已覆盖整屏，这里给页面内的实体块打底）。
-const BG_DEEP := Color(0.012, 0.018, 0.042)
 ## 玻璃三档：卡片 / 面板 / 浮层（越往上越亮、越不透明）。
 const GLASS_CARD := Color(0.043, 0.062, 0.110, 0.80)
 const GLASS_PANEL := Color(0.051, 0.072, 0.126, 0.88)
@@ -25,7 +23,6 @@ const HAIRLINE := Color(0.44, 0.72, 0.94, 0.22)
 
 ## 霓虹三主色 + 语义色。
 const ACCENT := Color(0.36, 0.94, 1.0)
-const ACCENT_2 := Color(0.66, 0.53, 1.0)
 const ACCENT_3 := Color(1.0, 0.42, 0.84)
 const GOLD := Color(1.0, 0.85, 0.30)
 const OK := Color(0.34, 0.96, 0.63)
@@ -36,7 +33,7 @@ const DANGER := Color(1.0, 0.44, 0.52)
 const TEXT_MAIN := Color(0.93, 0.97, 1.0)
 const TEXT_SUB := Color(0.68, 0.80, 0.92)
 const TEXT_MUTED := Color(0.51, 0.62, 0.75)
-const TEXT_DISABLED := Color(0.40, 0.47, 0.56)
+const TEXT_DISABLED := Color(0.56, 0.62, 0.70)
 
 ## 圆角四档：小控件 / 输入与按钮 / 卡片 / 浮层与胶囊。
 const R_SM := 8
@@ -138,7 +135,8 @@ static func style_button(btn: Button, variant: String = "ghost", radius: int = R
 	if btn == null:
 		return
 	var bg := GLASS_CARD
-	var border := HAIRLINE
+	# 玻璃按钮的空闲态描边要比「卡片发丝线」更实一些，否则深底上几乎看不出按钮边界。
+	var border := alpha_of(ACCENT, 0.42)
 	var glow := Color(0, 0, 0, 0)
 	var text := TEXT_MAIN
 	var hover_bg := GLASS_PANEL.lightened(0.06)
@@ -336,6 +334,3 @@ static func radial_texture(inner: Color, outer: Color) -> GradientTexture2D:
 	t.fill_to = Vector2(1.0, 0.5)
 	return t
 
-## 三色霓虹渐变（青 → 紫 → 品红），标签栏光带与页面分隔线共用。
-static func neon_ramp() -> Array:
-	return [Color(0.36, 0.94, 1.0), Color(0.66, 0.53, 1.0), Color(1.0, 0.42, 0.84)]

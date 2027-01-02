@@ -121,7 +121,7 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	_title_box = title_box
 
 	var kicker := Label.new()
-	kicker.text = "A I  ·  L E A R N I N G   E N G I N E  "
+	kicker.text = "A I   ·   L E A R N I N G   E N G I N E"
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kicker.add_theme_font_size_override("font_size", 12)
 	kicker.add_theme_color_override("font_color", Color(0.52, 0.94, 1.0, 0.85))
@@ -225,9 +225,9 @@ func _build_ui(maps: Array[MapConfig]) -> void:
 	# 两个网页游戏均已部署公网，点击后用系统浏览器打开（Web 导出时新开标签页）。
 	action_row.add_child(VSeparator.new())
 	action_row.add_child(_make_web_button("新联机玩法", WEB_RACING_URL,
-		PartyTheme.STRAWBERRY, Color(1.0, 0.80, 0.90), 170))
+		PartyTheme.STRAWBERRY, 170))
 	action_row.add_child(_make_web_button("单词PK", WEB_PK_URL,
-		PartyTheme.SKY, Color(0.74, 0.90, 1.0), 140))
+		PartyTheme.SKY, 140))
 
 	var tip := Label.new()
 	tip.text = "提示：进入游戏后，推摇杆向上 / 按住 W·↑ 前进，松手即停；A/D 或 ←/→ 换道，空格跳跃。\n平台跳跃：WASD / 方向键全向移动 · 空格跳跃 · 掉下平台自动回到最近还原点"
@@ -394,8 +394,8 @@ func _build_ai_entry() -> void:
 
 	_ai_entry_sub = Label.new()
 	_ai_entry_sub.text = "点击提问 · 老师在线"
-	_ai_entry_sub.add_theme_font_size_override("font_size", 11)
-	_ai_entry_sub.add_theme_color_override("font_color", UiStyle.TEXT_MUTED)
+	_ai_entry_sub.add_theme_font_size_override("font_size", 12)
+	_ai_entry_sub.add_theme_color_override("font_color", UiStyle.TEXT_SUB)
 	text_box.add_child(_ai_entry_sub)
 	_sync_ai_entry()
 
@@ -405,7 +405,7 @@ func _sync_ai_entry() -> void:
 		return
 	if EnglishTeacherClient.is_configured():
 		_ai_entry_sub.text = "点击提问 · 老师在线"
-		_ai_entry_sub.add_theme_color_override("font_color", UiStyle.TEXT_MUTED)
+		_ai_entry_sub.add_theme_color_override("font_color", UiStyle.TEXT_SUB)
 	else:
 		_ai_entry_sub.text = "缺少 API Key · 点击查看"
 		_ai_entry_sub.add_theme_color_override("font_color", UiStyle.WARN)
@@ -488,8 +488,7 @@ func _build_hud() -> void:
 	row.add_child(txt)
 
 ## 联机玩法按钮：玻璃暗底 + 糖果色霓虹描边，与选图/开始按钮同高，hover 时描边与外发光同时变亮。
-func _make_web_button(text: String, url: String, accent: Color, _font_color: Color,
-		width: float) -> Button:
+func _make_web_button(text: String, url: String, accent: Color, width: float) -> Button:
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = Vector2(width, 58)

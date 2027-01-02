@@ -16,8 +16,6 @@ enum Phase { SETUP, STUDYING, DONE }
 const ACCENT := Color(1.0, 0.85, 0.2)
 const TEXT_MAIN := Color(0.93, 0.97, 1.0)
 const TEXT_SUB := Color(0.68, 0.80, 0.92)
-const PANEL_BG := Color(0.051, 0.072, 0.126, 0.88)
-const PANEL_BORDER := Color(0.36, 0.94, 1.0, 0.34)
 
 ## 统一设计令牌与按钮样式：背单词面板是首页的一部分，必须与首页其余控件同一套语言。
 const UiStyle = preload("res://ui/UiStyle.gd")

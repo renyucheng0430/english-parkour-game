@@ -64,9 +64,8 @@ func _build_ui() -> void:
 	add_child(_margin)
 
 	# 一整块紫色玻璃面板：AI 专用的强调色只在 AI 相关界面出现。
-	# 宽屏下封顶 1176px（= 1280 − 两侧留白）并居中：聊天行长不会长到难以阅读。
+	# 宽屏下封顶 1176px 并居中（聊天行长不会长到难以阅读），窄屏按视口收缩。
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(1176, 0)
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.add_theme_stylebox_override("panel",
 		UiStyle.glass(ACCENT, UiStyle.R_LG, 18, 1, 0.34))
@@ -74,6 +73,7 @@ func _build_ui() -> void:
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
 	_margin.add_child(center)
 	center.add_child(panel)
+	UiParts.bind_content_width(self, panel, 52.0)
 
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 10)

@@ -61,9 +61,15 @@ var _bar_height: float = BAR_H_BASE
 var _tab_height: float = TAB_H_BASE
 var _font_size: int = FONT_BASE
 
-## 关闭确认：action = "close"（放弃本局关标签）/ "quit"（退出程序）。
+## 关闭确认：action = "close"（放弃本局关标签）/ "restart"（局中再开局）/ "quit"（退出程序）。
 var _confirm_action: String = ""
 var _confirm_index: int = -1
+## 确认框期间被冻结的游戏页（非游戏页 / 已停用页为 null）；取消时按原状态还原。
+var _confirm_frozen_page: Node = null
+## 局中再开局时暂存的新局参数：确认后用它开局，取消则丢弃。
+var _pending_game: Dictionary = {}
+## 当前这一局启动时实际使用的全局配置快照：取消「再开一局」时回滚，原局才能原样继续跑。
+var _game_config: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -283,10 +289,18 @@ func open_ai_teacher() -> void:
 	if idx >= 0:
 		_activate(idx)
 
-## 打开游戏标签：全局只允许 1 个，已存在则先关掉旧游戏标签（再开新局）。
+## 打开游戏标签：全局只允许 1 个；局中再开局先弹「放弃本局？」确认，已结束的旧局直接替换。
 func open_game(scene_path: String, title: String, accent: Color) -> void:
 	if _game_tab >= 0:
+		# 局中再开局会静默丢弃本局：先走「放弃本局？」确认，取消则不切局。
+		if _game_in_progress():
+			_pending_game = {"scene": scene_path, "title": title, "accent": accent}
+			_show_confirm("restart")
+			return
 		_close_tab(_game_tab)
+	# 调用方（首页 / 学习报告）在 launch 之前就写好了这张图的抽题来源、词包等全局配置，
+	# 这里记下新局实际使用的配置：取消「再开一局」时要靠它把原局的配置还原回去。
+	_game_config = _capture_run_config()
 	var page: Node = GamePageScript.new()
 	page.name = "GamePage"
 	# 先设为禁用再入树：Game._ready 照常执行（建场景、播开场），但不会先跑一帧逻辑。
@@ -469,6 +483,10 @@ func _show_confirm(action: String, index: int = -1) -> void:
 		_confirm_title.text = "退出游戏？"
 		_confirm_body.text = "本局尚未结束，退出程序将放弃本局（得分不计入最高分）"
 		_confirm_ok.text = "放弃并退出"
+	elif action == "restart":
+		_confirm_title.text = "放弃本局？"
+		_confirm_body.text = "本局尚未结束，开始新的一局将放弃当前进度（得分不计入最高分）"
+		_confirm_ok.text = "放弃并开局"
 	else:
 		_confirm_title.text = "放弃本局？"
 		_confirm_body.text = "本局尚未结束，关闭标签将放弃本局（得分不计入最高分）"
@@ -486,14 +504,70 @@ func _show_confirm(action: String, index: int = -1) -> void:
 	# 确认框期间停用标签栏输入：页签走自绘 _input，仅靠 GUI 层遮挡拦不住点击。
 	if _bar != null:
 		_bar.call("set_input_enabled", false)
+	# 确认框期间冻结当前游戏页：否则弹窗挡着画面，物理与里程计分仍在后台继续跑。
+	_freeze_confirm_page()
+
+## 确认框显示期间冻结当前游戏页：复用 GamePage 的冻结/挂起语义（快照 frozen、挂起答题结算），
+## 但保留画面可见（遮罩后仍能看到定格的赛场）。只动当前活动页，不误停其它标签页。
+func _freeze_confirm_page() -> void:
+	# 已经冻结过就不再快照：二次覆盖会把「开场剧情 / 答题中」的原状态冲成 true。
+	if _confirm_frozen_page != null or _active < 0 or _active >= _tabs.size():
+		return
+	var tab: Dictionary = _tabs[_active]
+	if str(tab["kind"]) != "game":
+		return
+	var page: Node = tab["page"]
+	if page == null or not is_instance_valid(page) or page.get_parent() != _pages:
+		return
+	if page.has_method("on_page_deactivate"):
+		page.call("on_page_deactivate", true)
+	page.process_mode = Node.PROCESS_MODE_DISABLED
+	_confirm_frozen_page = page
+
+## 取消确认：把冻结的游戏页按原状态还原（frozen 快照 / 答题结算挂起标志 / 画面）。
+func _restore_confirm_page() -> void:
+	var page := _confirm_frozen_page
+	_confirm_frozen_page = null
+	if page == null or not is_instance_valid(page) or page.get_parent() != _pages:
+		return
+	_activate_page(page)
+
+## 记下开局用到的全局配置（抽题来源 / 词包 / 地图 / 复习开关）。
+## 原局在答下一题、开背包、播结局时都会重新读这些字段，取消开局必须回滚。
+func _capture_run_config() -> Dictionary:
+	return {
+		"map": GameManager.selected_map,
+		"wordpack": GameManager.selected_wordpack,
+		"quiz_source": GameManager.quiz_source,
+		"vocab_unit": GameManager.vocab_unit,
+		"review_mode": GameManager.review_mode,
+		"study_review": StudyTracker.is_review_mode(),
+	}
+
+## 取消「再开一局」：把全局配置还原成原局启动时的样子，避免原局被新局的选择串改。
+func _restore_run_config() -> void:
+	if _game_config.is_empty():
+		return
+	var map: MapConfig = _game_config.get("map")
+	GameManager.selected_map = map
+	GameManager.selected_wordpack = str(_game_config.get("wordpack", ""))
+	GameManager.quiz_source = str(_game_config.get("quiz_source", "bank"))
+	GameManager.vocab_unit = int(_game_config.get("vocab_unit", 0))
+	GameManager.review_mode = bool(_game_config.get("review_mode", false))
+	StudyTracker.set_review_mode(bool(_game_config.get("study_review", false)))
 
 func _on_confirm_cancel() -> void:
+	var action := _confirm_action
 	_confirm_root.visible = false
 	_confirm_root.modulate.a = 1.0
 	if _confirm_panel != null:
 		_confirm_panel.scale = Vector2.ONE
 	_confirm_action = ""
 	_confirm_index = -1
+	_pending_game = {}
+	_restore_confirm_page()
+	if action == "restart":
+		_restore_run_config()
 	if _bar != null:
 		_bar.call("set_input_enabled", true)
 
@@ -509,13 +583,22 @@ func _pop_confirm_panel() -> void:
 func _on_confirm_accept() -> void:
 	var action := _confirm_action
 	var index := _confirm_index
+	var pending := _pending_game
 	_confirm_root.visible = false
 	_confirm_action = ""
 	_confirm_index = -1
+	_pending_game = {}
+	# 确认接受后这一局会被关闭或替换，冻结引用直接丢弃（还原会解冻已放弃的一局）。
+	_confirm_frozen_page = null
 	if _bar != null:
 		_bar.call("set_input_enabled", true)
 	if action == "quit":
 		get_tree().quit()
+	elif action == "restart":
+		if _game_tab >= 0:
+			_close_tab(_game_tab)
+		if not pending.is_empty():
+			open_game(str(pending["scene"]), str(pending["title"]), pending["accent"])
 	elif action == "close" and index >= 0:
 		_close_tab(index)
 

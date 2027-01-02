@@ -44,16 +44,19 @@ func on_page_activate() -> void:
 	if _game != null and _game.has_method("on_page_activate"):
 		_game.call("on_page_activate")
 
-func on_page_deactivate() -> void:
+## 冻结本页：快照当前 frozen、强制冻结、挂起答题结算，并让场景停止 process/physics。
+## keep_visible = true 用于关闭确认弹窗期间：只冻结不隐藏画面，遮罩后仍能看到定格的赛场。
+func on_page_deactivate(keep_visible: bool = false) -> void:
 	_frozen_snapshot = GameManager.frozen
 	_has_deactivated = true
 	GameManager.frozen = true
 	var quiz := _find_quiz()
 	if quiz != null:
 		quiz.call("set_settle_deferred", true)
-	if _game is Node3D:
-		(_game as Node3D).visible = false
-	_stash_layers()
+	if not keep_visible:
+		if _game is Node3D:
+			(_game as Node3D).visible = false
+		_stash_layers()
 	if _game != null and _game.has_method("on_page_deactivate"):
 		_game.call("on_page_deactivate")
 

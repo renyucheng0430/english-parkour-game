@@ -17,7 +17,7 @@ extends Control
 
 const SemVerLib := preload("res://scripts/SemVer.gd")
 
-const DEFAULT_VERSION := "1.0.0"
+const DEFAULT_VERSION := "1.1.0-beta.2"
 const CURRENT_FILE := "current.json"
 const PACKS_DIR := "packs"
 const TEMP_DIR := ".update"
@@ -887,7 +887,7 @@ func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var window := get_window()
 	if window != null:
-		window.title = "英语刷题跑酷 · 启动器"
+		window.title = "英语刷题跑酷 启动器 · 测试版 1.1.0-beta.2"
 
 	var background := ColorRect.new()
 	background.color = Color(0.06, 0.08, 0.13, 1.0)
@@ -907,7 +907,7 @@ func _build_ui() -> void:
 	margin.add_child(box)
 
 	var title := Label.new()
-	title.text = "英语刷题跑酷"
+	title.text = "英语刷题跑酷 · 测试版 1.1.0-beta.2"
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
 	box.add_child(title)

@@ -623,11 +623,9 @@ func _resolve_base_url() -> String:
 		return _normalize_url(env)
 	var paths := _config_paths()
 	for i in range(paths.size() - 1, -1, -1):
-		var cfg := ConfigFile.new()
-		if cfg.load(paths[i]) == OK:
-			var value := str(cfg.get_value("server", "base_url", "")).strip_edges()
-			if not value.is_empty():
-				return _normalize_url(value)
+		var value := _config_value(paths[i], "server", "base_url")
+		if not value.is_empty():
+			return _normalize_url(value)
 	var setting := str(ProjectSettings.get_setting("ai_teacher/base_url", "")).strip_edges()
 	if not setting.is_empty():
 		return _normalize_url(setting)
@@ -640,12 +638,10 @@ func _resolve_api_key() -> String:
 		return env
 	var paths := _config_paths()
 	for i in range(paths.size() - 1, -1, -1):
-		var cfg := ConfigFile.new()
-		if cfg.load(paths[i]) == OK:
-			var key := str(cfg.get_value("auth", "api_key", "")).strip_edges()
-			if not key.is_empty():
-				_key_source = paths[i]
-				return key
+		var key := _config_value(paths[i], "auth", "api_key")
+		if not key.is_empty():
+			_key_source = paths[i]
+			return key
 	_key_source = ""
 	return ""
 
@@ -659,6 +655,37 @@ func _config_paths() -> Array[String]:
 	paths.append(exe_dir.path_join(EXE_CONFIG_NAME))
 	paths.append(CONFIG_FILE)
 	return paths
+
+## 读一个配置项：同时兼容扁平 key=value（随包分发的 ai_teacher.cfg 就是两行）与
+## [section] 段落写法（user:// 手写配置）。不用 ConfigFile：它对未加引号的 URL
+## （base_url=https://…）会解析失败并往日志里刷一条错误。
+func _config_value(path: String, section: String, key: String) -> String:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ""
+	var text := file.get_as_text()
+	file.close()
+	var current := ""
+	for raw_line in text.split("\n"):
+		var line := raw_line.strip_edges()
+		if line.is_empty() or line.begins_with("#") or line.begins_with(";"):
+			continue
+		if line.begins_with("[") and line.ends_with("]"):
+			current = line.substr(1, line.length() - 2).strip_edges()
+			continue
+		var eq := line.find("=")
+		if eq <= 0:
+			continue
+		# 段落写法下只认对应段落；扁平写法（无段落）则所有行都算。
+		if not current.is_empty() and current != section:
+			continue
+		if line.substr(0, eq).strip_edges() != key:
+			continue
+		var value := line.substr(eq + 1).strip_edges()
+		if value.length() >= 2 and value.begins_with("\"") and value.ends_with("\""):
+			value = value.substr(1, value.length() - 2)
+		return value
+	return ""
 
 func _normalize_url(url: String) -> String:
 	var value := url.strip_edges()

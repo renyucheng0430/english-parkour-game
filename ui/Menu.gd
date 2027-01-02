@@ -64,6 +64,8 @@ func _ready() -> void:
 			GameManager.selected_wordpack = str(WordPack.PACKS[0]["id"])
 	_selected_pack = GameManager.selected_wordpack
 	_build_ui(maps)
+	# 右下角版本水印（v1.1.0-beta.2 · 测试版 Beta），取自 project.godot 的 config/version。
+	_build_version_watermark()
 	# 默认选中第一张并高亮
 	_select(maps[0], _cards[0]["panel"])
 	_sync_pack_selection()
@@ -486,6 +488,29 @@ func _build_hud() -> void:
 	txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(txt)
+
+## 首页右下角版本水印：极淡小字，不参与交互；版本号直接读工程设置，避免多处手写。
+func _build_version_watermark() -> void:
+	var version := str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
+	if version.is_empty():
+		return
+	var wm := Label.new()
+	wm.name = "VersionWatermark"
+	wm.text = "v%s · 测试版 Beta" % version
+	wm.add_theme_font_size_override("font_size", 12)
+	wm.add_theme_color_override("font_color", Color(0.60, 0.84, 1.0, 0.38))
+	wm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	wm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	wm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wm.anchor_left = 1.0
+	wm.anchor_top = 1.0
+	wm.anchor_right = 1.0
+	wm.anchor_bottom = 1.0
+	wm.offset_left = -280.0
+	wm.offset_top = -32.0
+	wm.offset_right = -18.0
+	wm.offset_bottom = -10.0
+	add_child(wm)
 
 ## 联机玩法按钮：玻璃暗底 + 糖果色霓虹描边，与选图/开始按钮同高，hover 时描边与外发光同时变亮。
 func _make_web_button(text: String, url: String, accent: Color, width: float) -> Button:
